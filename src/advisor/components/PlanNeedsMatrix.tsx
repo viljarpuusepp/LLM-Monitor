@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { type Lang, pick } from '../../i18n/lang';
 import type { ModelRecord } from '../../types/llm';
 import {
   estimateTurnsPerWindow,
@@ -13,8 +14,10 @@ import {
   SUBSCRIPTION_PLANS,
   type SubscriptionPlan,
 } from '../data/plans';
+import { localizePlan, NEED_LABELS_EN } from '../data/planTranslations';
 
 interface PlanNeedsMatrixProps {
+  lang: Lang;
   isStudent: boolean;
   models: ModelRecord[];
   onFocusProvider: (p: FocusedProviderFilter) => void;
@@ -32,6 +35,7 @@ function styleForScore(score: number): { bg: string; color: string; label: strin
 }
 
 export const PlanNeedsMatrix: React.FC<PlanNeedsMatrixProps> = ({
+  lang,
   isStudent,
   models,
   onFocusProvider,
@@ -103,37 +107,55 @@ export const PlanNeedsMatrix: React.FC<PlanNeedsMatrixProps> = ({
 
   const tierButtons: Array<[PlanTierFilter, string]> = isStudent
     ? [
-        ['all', `Kõik (${visibleBasePlans.length})`],
-        ['free', 'Tasuta / EDU $0'],
-        ['edu', 'EDU valikud'],
-        ['paid-20', '$4–$30/kuu'],
-        ['china', 'Hiina mudelid'],
-        ['heavy-api', 'Raske / API'],
+        ['all', `${pick(lang, 'All', 'Kõik')} (${visibleBasePlans.length})`],
+        ['free', pick(lang, 'Free / EDU $0', 'Tasuta / EDU $0')],
+        ['edu', pick(lang, 'EDU Options', 'EDU valikud')],
+        ['paid-20', pick(lang, '$4–$30/mo', '$4–$30/kuu')],
+        ['china', pick(lang, 'Chinese Models', 'Hiina mudelid')],
+        ['heavy-api', pick(lang, 'Heavy / API', 'Raske / API')],
       ]
     : [
-        ['all', `Kõik (${visibleBasePlans.length})`],
-        ['free', 'Tasuta ($0)'],
-        ['paid-20', '$4–$30/kuu'],
-        ['china', 'Hiina mudelid'],
-        ['heavy-api', 'Raske / API'],
+        ['all', `${pick(lang, 'All', 'Kõik')} (${visibleBasePlans.length})`],
+        ['free', pick(lang, 'Free ($0)', 'Tasuta ($0)')],
+        ['paid-20', pick(lang, '$4–$30/mo', '$4–$30/kuu')],
+        ['china', pick(lang, 'Chinese Models', 'Hiina mudelid')],
+        ['heavy-api', pick(lang, 'Heavy / API', 'Raske / API')],
       ];
+
+  const selLoc = selectedPlan ? localizePlan(selectedPlan, lang) : null;
 
   return (
     <section className="editorial-section" id="plan-matrix" aria-labelledby="plan-matrix-heading">
-      <div className="eyebrow">Joonis 2 / Pakettide × Vajaduste Maatriks</div>
+      <div className="eyebrow">
+        {pick(lang, 'Fig. 2 / Plans × Needs Matrix', 'Joonis 2 / Pakettide × Vajaduste Maatriks')}
+      </div>
       <h2 id="plan-matrix-heading" className="h2-title" style={{ marginTop: 6 }}>
-        Ükski üksik pakett ei võida kõigis {visibleColumns.length} kategoorias
+        {pick(
+          lang,
+          `No single plan wins all ${visibleColumns.length} categories`,
+          `Ükski üksik pakett ei võida kõigis ${visibleColumns.length} kategoorias`
+        )}
       </h2>
       <p className="section-subtitle">
-        Võrdle {visibleBasePlans.length}{' '}
-        {isStudent ? 'tasuta, EDU ja tasulist' : 'tasuta ja tasulist'} paketti (sh{' '}
-        <strong>Meta Muse Free / Power</strong> video ja pildi jaoks). Klõpsa real, et näha
-        täpseid tingimusi ja limiidisoovitust.
+        {lang === 'en' ? (
+          <>
+            Compare {visibleBasePlans.length} {isStudent ? 'free, EDU, and paid' : 'free and paid'}{' '}
+            plans (including <strong>Meta Muse Free / Power</strong> for video and images). Click any
+            row to inspect terms and quota-saving advice.
+          </>
+        ) : (
+          <>
+            Võrdle {visibleBasePlans.length}{' '}
+            {isStudent ? 'tasuta, EDU ja tasulist' : 'tasuta ja tasulist'} paketti (sh{' '}
+            <strong>Meta Muse Free / Power</strong> video ja pildi jaoks). Klõpsa real, et näha
+            täpseid tingimusi ja limiidisoovitust.
+          </>
+        )}
       </p>
 
-      <div className="controls-bar" role="region" aria-label="Pakettide filter">
+      <div className="controls-bar" role="region" aria-label={pick(lang, 'Plan filters', 'Pakettide filter')}>
         <div className="control-group">
-          <span className="control-label">Paketitüüp</span>
+          <span className="control-label">{pick(lang, 'Tier', 'Paketitüüp')}</span>
           <div className="segmented">
             {tierButtons.map(([k, lbl]) => (
               <button
@@ -158,40 +180,44 @@ export const PlanNeedsMatrix: React.FC<PlanNeedsMatrixProps> = ({
                   className={`col-model ${sortKey === 'name' ? 'sorted' : ''}`}
                   onClick={() => handleSort('name')}
                 >
-                  Pakett / Pakkuja
+                  {pick(lang, 'Plan / Provider', 'Pakett / Pakkuja')}
                   {sortKey === 'name' && (
                     <span className="th-sort-ind">{sortDir === 'asc' ? '▲' : '▼'}</span>
                   )}
-                  <span className="th-domain">Klõpsa detailideks</span>
+                  <span className="th-domain">{pick(lang, 'Click for details', 'Klõpsa detailideks')}</span>
                 </th>
                 <th
                   className={`col-num ${sortKey === 'price' ? 'sorted' : ''}`}
                   onClick={() => handleSort('price')}
                 >
-                  {isStudent ? 'EDU hind' : 'Tavahind'}
+                  {isStudent ? pick(lang, 'EDU price', 'EDU hind') : pick(lang, 'Regular', 'Tavahind')}
                   {sortKey === 'price' && (
                     <span className="th-sort-ind">{sortDir === 'asc' ? '▲' : '▼'}</span>
                   )}
-                  <span className="th-domain">Kuus</span>
+                  <span className="th-domain">{pick(lang, 'Monthly', 'Kuus')}</span>
                 </th>
-                {visibleColumns.map((col) => (
-                  <th
-                    key={col.key}
-                    className={sortKey === col.key ? 'sorted' : ''}
-                    onClick={() => handleSort(col.key)}
-                    title={col.description}
-                  >
-                    {col.label}
-                    {sortKey === col.key && (
-                      <span className="th-sort-ind">{sortDir === 'asc' ? '▲' : '▼'}</span>
-                    )}
-                    <span className="th-domain">{col.shortDomain}</span>
-                  </th>
-                ))}
+                {visibleColumns.map((col) => {
+                  const colTr = lang === 'en' ? NEED_LABELS_EN[col.key] : col;
+                  return (
+                    <th
+                      key={col.key}
+                      className={sortKey === col.key ? 'sorted' : ''}
+                      onClick={() => handleSort(col.key)}
+                      title={colTr.description}
+                    >
+                      {colTr.label}
+                      {sortKey === col.key && (
+                        <span className="th-sort-ind">{sortDir === 'asc' ? '▲' : '▼'}</span>
+                      )}
+                      <span className="th-domain">{colTr.shortDomain}</span>
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
-              {filteredPlans.map((plan) => {
+              {filteredPlans.map((rawPlan) => {
+                const plan = localizePlan(rawPlan, lang);
                 const isSelected = selectedPlan?.id === plan.id;
                 const priceLbl = isStudent ? plan.eduPriceDisplay : plan.priceDisplay;
                 const isEduFree = isStudent && plan.eduAvailability === 'individual-free';
@@ -223,7 +249,7 @@ export const PlanNeedsMatrix: React.FC<PlanNeedsMatrixProps> = ({
                         )}
                       </div>
                       <div className="model-org">
-                        {plan.providerLabel} · igapäev: {plan.dailyDriverModel}
+                        {plan.providerLabel} · {pick(lang, 'daily', 'igapäev')}: {plan.dailyDriverModel}
                       </div>
                     </td>
                     <td className="cell-meta" style={{ fontSize: 11.5 }}>
@@ -251,57 +277,63 @@ export const PlanNeedsMatrix: React.FC<PlanNeedsMatrixProps> = ({
           </table>
         </div>
 
-        {selectedPlan && (
-          <div className="plan-detail-drawer" role="region" aria-label="Valitud paketi detailid">
+        {selLoc && (
+          <div className="plan-detail-drawer" role="region" aria-label={pick(lang, 'Selected plan details', 'Valitud paketi detailid')}>
             <div>
               <div className="plan-detail-label">
-                {isStudent ? 'Valitud pakett & EDU reegel' : 'Valitud pakett & märkused'}
+                {isStudent
+                  ? pick(lang, 'Selected plan & EDU rule', 'Valitud pakett & EDU reegel')
+                  : pick(lang, 'Selected plan & notes', 'Valitud pakett & märkused')}
               </div>
               <strong style={{ fontFamily: 'var(--font-display)', fontSize: 15 }}>
-                {selectedPlan.name}
+                {selLoc.name}
               </strong>
               <p style={{ margin: '4px 0 0', color: 'var(--ink-secondary)' }}>
-                {selectedPlan.eduNote}
+                {selLoc.eduNote}
               </p>
             </div>
             <div>
-              <div className="plan-detail-label">Limiidimehhanism &amp; nipp</div>
+              <div className="plan-detail-label">
+                {pick(lang, 'Limit mechanism & tip', 'Limiidimehhanism & nipp')}
+              </div>
               <div style={{ color: 'var(--ink-primary)', fontWeight: 500 }}>
-                {selectedPlan.limitSummary}
+                {selLoc.limitSummary}
               </div>
               <p style={{ margin: '4px 0 0', color: 'var(--ink-secondary)' }}>
-                {selectedPlan.limitTip}
+                {selLoc.limitTip}
               </p>
             </div>
             <div>
-              <div className="plan-detail-label">Mudelijaotus &amp; limiidikulu paketi sees</div>
+              <div className="plan-detail-label">
+                {pick(lang, 'In-plan model split & burn', 'Mudelijaotus & limiidikulu paketi sees')}
+              </div>
               {(() => {
-                const dailyRec = findModelByName(models, selectedPlan.dailyDriverModel);
-                const heavyRec = findModelByName(models, selectedPlan.heavyModel);
+                const dailyRec = findModelByName(models, selLoc.dailyDriverModel);
+                const heavyRec = findModelByName(models, selLoc.heavyModel);
                 const dailyTurns = estimateTurnsPerWindow(dailyRec?.blendedPricePer1M);
                 const heavyTurns = estimateTurnsPerWindow(heavyRec?.blendedPricePer1M);
                 return (
                   <>
                     <div className="mono" style={{ fontSize: 11.5, color: 'var(--accent-open-deep)' }}>
-                      80% töö: {selectedPlan.dailyDriverModel}
+                      {pick(lang, '80% daily:', '80% töö:')} {selLoc.dailyDriverModel}
                       {dailyRec?.blendedPricePer1M
-                        ? ` (${formatBurnSpeed(dailyRec.blendedPricePer1M)} · ~${dailyTurns} pär./5h)`
+                        ? ` (${formatBurnSpeed(dailyRec.blendedPricePer1M)} · ~${dailyTurns} ${pick(lang, 'turns', 'pär.')}/5h)`
                         : ''}
                     </div>
                     <div
                       className="mono"
                       style={{ fontSize: 11.5, color: 'var(--accent-closed-deep)', marginTop: 4 }}
                     >
-                      20% tipp: {selectedPlan.heavyModel}
+                      {pick(lang, '20% peak:', '20% tipp:')} {selLoc.heavyModel}
                       {heavyRec?.blendedPricePer1M
-                        ? ` (${formatBurnSpeed(heavyRec.blendedPricePer1M)} · ~${heavyTurns} pär./5h)`
+                        ? ` (${formatBurnSpeed(heavyRec.blendedPricePer1M)} · ~${heavyTurns} ${pick(lang, 'turns', 'pär.')}/5h)`
                         : ''}
                     </div>
                   </>
                 );
               })()}
               <p style={{ margin: '6px 0 0', color: 'var(--ink-muted)', fontSize: 11.5 }}>
-                {selectedPlan.bestFor}
+                {selLoc.bestFor}
               </p>
             </div>
           </div>
@@ -310,9 +342,9 @@ export const PlanNeedsMatrix: React.FC<PlanNeedsMatrixProps> = ({
 
       <div className="matrix-legend-row">
         <div className="ramp-legend">
-          <span>Sobivuse skaala (1–4):</span>
+          <span>{pick(lang, 'Fit scale (1–4):', 'Sobivuse skaala (1–4):')}</span>
           <span className="mono" style={{ fontSize: 10.5 }}>
-            1 Nõrk
+            {pick(lang, '1 Weak', '1 Nõrk')}
           </span>
           <span className="ramp-bar" aria-hidden="true">
             {RAMP_COLORS.map((hex) => (
@@ -320,11 +352,15 @@ export const PlanNeedsMatrix: React.FC<PlanNeedsMatrixProps> = ({
             ))}
           </span>
           <span className="mono" style={{ fontSize: 10.5 }}>
-            4 Väga hea
+            {pick(lang, '4 Excellent', '4 Väga hea')}
           </span>
         </div>
         <span style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
-          Allikas: teenusepakkujate avalikud lehed ja tingimused (dets 2026).
+          {pick(
+            lang,
+            'Source: official provider pricing & EDU pages (Dec 2026).',
+            'Allikas: teenusepakkujate avalikud lehed ja tingimused (dets 2026).'
+          )}
         </span>
       </div>
     </section>

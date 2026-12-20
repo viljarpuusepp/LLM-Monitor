@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { type Lang, pick } from '../../i18n/lang';
 import type { ModelRecord } from '../../types/llm';
 import { formatPrice, formatPriceShort } from '../../utils/format';
 import {
@@ -16,8 +17,10 @@ import {
   type ProviderKey,
   type ReasoningEffort,
 } from '../data/plans';
+import { localizeBurnTier } from '../data/planTranslations';
 
 interface QuotaBurnChartProps {
+  lang: Lang;
   models: ModelRecord[];
   focusedProvider: FocusedProviderFilter;
   onFocusProviderChange: (p: FocusedProviderFilter) => void;
@@ -44,6 +47,7 @@ const CHINA_SET: ProviderKey[] = ['deepseek', 'glm'];
 const BUDGET_SET: ProviderKey[] = ['mistral', 'deepseek', 'glm', 'meta', 'xai'];
 
 export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
+  lang,
   models,
   focusedProvider,
   onFocusProviderChange,
@@ -275,46 +279,88 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
 
   const xAxisTitle =
     xMetric === 'burn'
-      ? `Limiidi kulumiskiirus (${isCompareMode ? 'Light → Medium → High' : EFFORT_META[activeEffort].label}, 1× = Light $1/1M baas, log-skaala)`
+      ? pick(
+          lang,
+          `Quota burn speed (${isCompareMode ? 'Light → Medium → High' : EFFORT_META[activeEffort].label}, 1× = Light $1/1M base, log scale)`,
+          `Limiidi kulumiskiirus (${isCompareMode ? 'Light → Medium → High' : EFFORT_META[activeEffort].label}, 1× = Light $1/1M baas, log-skaala)`
+        )
       : xMetric === 'turns'
-        ? `Hinnanguline päringute arv 5h aknas (${isCompareMode ? 'Light → Medium → High' : EFFORT_META[activeEffort].label}, ~$1 arvutusmaht, log-skaala)`
-        : `Arvutuskulu ekvivalent (USD / 4k baasturn × 250, log-skaala)`;
+        ? pick(
+            lang,
+            `Estimated turns per 5h window (${isCompareMode ? 'Light → Medium → High' : EFFORT_META[activeEffort].label}, ~$1 compute, log scale)`,
+            `Hinnanguline päringute arv 5h aknas (${isCompareMode ? 'Light → Medium → High' : EFFORT_META[activeEffort].label}, ~$1 arvutusmaht, log-skaala)`
+          )
+        : pick(
+            lang,
+            'Compute cost equivalent (USD / 4k base turn × 250, log scale)',
+            'Arvutuskulu ekvivalent (USD / 4k baasturn × 250, log-skaala)'
+          );
 
   const activeCount = visiblePairs.length;
 
   const headline = isCompareMode
-    ? 'Sama mudel põletab High-režiimis limiiti ~6× kiiremini kui Light-režiimis'
+    ? pick(
+        lang,
+        'The same model burns quota ~6× faster on High than on Light',
+        'Sama mudel põletab High-režiimis limiiti ~6× kiiremini kui Light-režiimis'
+      )
     : yMetric === 'eki'
-      ? 'Eesti keeles kukub osa „Sweet Spot“ mudeleid järsult — võrdle EKI mõõdupuu järgi'
+      ? pick(
+          lang,
+          'Some “Sweet Spot” models drop sharply in Estonian — compare on EKI Mõõdupuu',
+          'Eesti keeles kukub osa „Sweet Spot“ mudeleid järsult — võrdle EKI mõõdupuu järgi'
+        )
       : effortMode === 'high'
-        ? 'High-mõtlemisaste mitmekordistab väljundtokenite kulu — hoia seda vaid 20% jaoks'
+        ? pick(
+            lang,
+            'High reasoning multiplies output-token burn — save it for the hardest 20%',
+            'High-mõtlemisaste mitmekordistab väljundtokenite kulu — hoia seda vaid 20% jaoks'
+          )
         : effortMode === 'medium'
-          ? 'Medium-aste suurendab kulu ~2.4× — jälgi, millal tasub see alla Light peale keerata'
-          : 'Tippmudelid põletavad limiiti 2.7× kuni 57× kiiremini kui sama paketi „Sweet Spot“';
+          ? pick(
+              lang,
+              'Medium effort raises quota burn ~2.4× — step down to Light for routine work',
+              'Medium-aste suurendab kulu ~2.4× — jälgi, millal tasub see alla Light peale keerata'
+            )
+          : pick(
+              lang,
+              'Flagships burn quota 2.7× to 57× faster than the same plan’s Sweet Spot',
+              'Tippmudelid põletavad limiiti 2.7× kuni 57× kiiremini kui sama paketi „Sweet Spot“'
+            );
 
   return (
     <section className="editorial-section" id="burn-chart" aria-labelledby="burn-heading">
-      <div className="eyebrow">Joonis 1 / Limiidi kulumiskiirus &amp; mõtlemisaste</div>
+      <div className="eyebrow">
+        {pick(lang, 'Fig. 1 / Quota Burn Speed & Effort', 'Joonis 1 / Limiidi kulumiskiirus & mõtlemisaste')}
+      </div>
       <h2 id="burn-heading" className="h2-title" style={{ marginTop: 6 }}>
         {headline}
       </h2>
       <p className="section-subtitle">
         {isCompareMode
-          ? 'Horisontaalsed ribad näitavad iga mudeli liikumist Light → Medium → High mõtlemisastmete vahel: peidetud mõtlemistokenid loetakse kõigi suurte pakkujate juures väljundtokeniteks.'
-          : 'Vali mõtlemisaste (Light / Medium / High), et näha, kui kiiresti mudel sama limiidiakna ära põletab, või klõpsa „Võrdle L/M/H“ kõigi kolme võrdluseks korraga.'}
+          ? pick(
+              lang,
+              'Horizontal spans trace each model across Light → Medium → High reasoning: hidden thinking tokens are billed as output tokens by every major lab.',
+              'Horisontaalsed ribad näitavad iga mudeli liikumist Light → Medium → High mõtlemisastmete vahel: peidetud mõtlemistokenid loetakse kõigi suurte pakkujate juures väljundtokeniteks.'
+            )
+          : pick(
+              lang,
+              'Switch reasoning effort (Light / Medium / High) to see how fast a model drains the same window, or click “Compare L/M/H” to view all three side by side.',
+              'Vali mõtlemisaste (Light / Medium / High), et näha, kui kiiresti mudel sama limiidiakna ära põletab, või klõpsa „Võrdle L/M/H“ kõigi kolme võrdluseks korraga.'
+            )}
       </p>
 
       {/* Main filter bar */}
-      <div className="controls-bar" role="region" aria-label="Graafiku filtrid">
+      <div className="controls-bar" role="region" aria-label={pick(lang, 'Chart filters', 'Graafiku filtrid')}>
         <div className="control-group">
-          <span className="control-label">Mõtlemisaste</span>
+          <span className="control-label">{pick(lang, 'Effort', 'Mõtlemisaste')}</span>
           <div className="segmented">
             {(
               [
                 ['light', 'Light'],
                 ['medium', 'Medium'],
                 ['high', 'High'],
-                ['compare', 'Võrdle L/M/H'],
+                ['compare', pick(lang, 'Compare L/M/H', 'Võrdle L/M/H')],
               ] as const
             ).map(([k, lbl]) => (
               <button
@@ -330,14 +376,14 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
         </div>
 
         <div className="control-group">
-          <span className="control-label">Kiirvalik</span>
+          <span className="control-label">{pick(lang, 'Preset', 'Kiirvalik')}</span>
           <div className="segmented">
             {(
               [
                 ['top3', 'Top 3 ($20)'],
-                ['china', 'Hiina (CN)'],
-                ['budget', 'Sääst (≤ $4)'],
-                ['all', 'Kõik (8)'],
+                ['china', pick(lang, 'China (CN)', 'Hiina (CN)')],
+                ['budget', pick(lang, 'Value (≤ $4)', 'Sääst (≤ $4)')],
+                ['all', pick(lang, 'All (8)', 'Kõik (8)')],
               ] as const
             ).map(([k, lbl]) => (
               <button
@@ -353,21 +399,21 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
         </div>
 
         <div className="control-group">
-          <span className="control-label">X-telg</span>
+          <span className="control-label">{pick(lang, 'X-Axis', 'X-telg')}</span>
           <div className="segmented">
             <button
               type="button"
               className={`seg-btn ${xMetric === 'burn' ? 'active' : ''}`}
               onClick={() => setXMetric('burn')}
             >
-              Kulukiirus (×)
+              {pick(lang, 'Burn (×)', 'Kulukiirus (×)')}
             </button>
             <button
               type="button"
               className={`seg-btn ${xMetric === 'turns' ? 'active' : ''}`}
               onClick={() => setXMetric('turns')}
             >
-              Päringuid / 5h
+              {pick(lang, 'Turns / 5h', 'Päringuid / 5h')}
             </button>
             <button
               type="button"
@@ -380,14 +426,14 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
         </div>
 
         <div className="control-group">
-          <span className="control-label">Y-telg</span>
+          <span className="control-label">{pick(lang, 'Y-Axis', 'Y-telg')}</span>
           <div className="segmented">
             <button
               type="button"
               className={`seg-btn ${yMetric === 'eci' ? 'active' : ''}`}
               onClick={() => setYMetric('eci')}
             >
-              Üldine ECI
+              {pick(lang, 'Global ECI', 'Üldine ECI')}
             </button>
             <button
               type="button"
@@ -400,11 +446,11 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
         </div>
 
         <div className="control-group">
-          <span className="control-label">Hinnalagi</span>
+          <span className="control-label">{pick(lang, 'Cap', 'Hinnalagi')}</span>
           <div className="segmented">
             {(
               [
-                ['all', 'Kõik'],
+                ['all', pick(lang, 'All', 'Kõik')],
                 ['4', '≤ $4'],
                 ['1', '≤ $1'],
               ] as const
@@ -428,7 +474,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
               checked={showMidTiers}
               onChange={(e) => setShowMidTiers(e.target.checked)}
             />
-            <span>Vahetasemed</span>
+            <span>{pick(lang, 'Mid-tiers', 'Vahetasemed')}</span>
           </label>
           <label className="toggle-chip">
             <input
@@ -436,14 +482,14 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
               checked={showSavingsLabels}
               onChange={(e) => setShowSavingsLabels(e.target.checked)}
             />
-            <span>Säästusildid</span>
+            <span>{pick(lang, 'Savings labels', 'Säästusildid')}</span>
           </label>
         </div>
       </div>
 
       {/* Multi-select provider chips */}
-      <div className="provider-chip-row" role="group" aria-label="Lülita pakkujaid sisse ja välja">
-        <span className="control-label">Pakkujad:</span>
+      <div className="provider-chip-row" role="group" aria-label={pick(lang, 'Toggle providers', 'Lülita pakkujaid sisse ja välja')}>
+        <span className="control-label">{pick(lang, 'Providers:', 'Pakkujad:')}</span>
         {PROVIDER_TIER_PAIRS.map((pair) => {
           const isOn = selectedProviders.has(pair.provider);
           return (
@@ -631,7 +677,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
               fontSize={13}
               fill="#736d63"
             >
-              ↖ Pikem limiit &amp; kõrge võimekus
+              ↖ {pick(lang, 'Lasts longer & higher score', 'Pikem limiit & kõrge võimekus')}
             </text>
 
             {/* COMPARE L/M/H MODE: horizontal effort span bars */}
@@ -849,7 +895,10 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
                         pointerEvents="none"
                       >
                         {burnRatio >= 10 ? Math.round(burnRatio) : burnRatio.toFixed(1)}×{' '}
-                        {xMetric === 'price' ? 'odavam' : 'aeglasem kulu'} (
+                        {xMetric === 'price'
+                          ? pick(lang, 'cheaper', 'odavam')
+                          : pick(lang, 'slower burn', 'aeglasem kulu')}{' '}
+                        (
                         {yDiff >= 0 ? `+${yDiff.toFixed(1)}` : yDiff.toFixed(1)}
                         {yMetric === 'eki' ? '%' : ''})
                       </text>
@@ -1195,7 +1244,8 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
             </span>
           </div>
           <div className="tt-hint">
-            Režiim: {burnTierLabel(computeEffortBurnRate(hovered.model, activeEffort)).text}
+            {pick(lang, 'Tier:', 'Režiim:')}{' '}
+            {localizeBurnTier(burnTierLabel(computeEffortBurnRate(hovered.model, activeEffort)).text, lang)}
           </div>
         </div>
       )}

@@ -6,9 +6,11 @@ import type {
   ModelRecord,
 } from '../types/llm';
 import { BLOC_SHORT_CODES, computeParetoFrontier, getRegionBloc } from '../utils/analytics';
+import { type Lang, pick } from '../i18n/lang';
 import { formatPrice } from '../utils/format';
 
 interface BenchmarkMatrixProps {
+  lang: Lang;
   models: ModelRecord[];
   benchmarks: BenchmarkDef[];
   selectedModelId: string | null;
@@ -28,6 +30,7 @@ function cellStyleForRatio(ratio: number): { bg: string; color: string } {
 }
 
 export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
+  lang,
   models,
   benchmarks,
   selectedModelId,
@@ -122,28 +125,44 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
 
   return (
     <section className="editorial-section" id="matrix-section" aria-labelledby="matrix-heading">
-      <div className="eyebrow">Fig. 3 / Capability Matrix</div>
+      <div className="eyebrow">
+        {pick(lang, 'Fig. 3 / Capability Matrix', 'Joonis 3 / Võimekustestide maatriks')}
+      </div>
       <h2 id="matrix-heading" className="h2-title" style={{ marginTop: 6 }}>
-        Similar overall ECI scores mask sharp specialist trade-offs across domains
+        {pick(
+          lang,
+          'Similar overall ECI scores mask sharp specialist trade-offs across domains',
+          'Sarnane üldine ECI skoor peidab suuri erinevusi üksiktestide lõikes'
+        )}
       </h2>
       <p className="section-subtitle">
-        Compare models across nine distinct evaluations — including{' '}
-        <strong>EKI Mõõdupuu</strong> Estonian language performance (mõõdupuu.eki.ee) — to see
-        where cheaper open-weight models keep pace versus where frontier labs still pull ahead.
-        Toggle relative scaling to adjust for benchmark difficulty.
+        {lang === 'en' ? (
+          <>
+            Compare models across nine distinct evaluations — including{' '}
+            <strong>EKI Mõõdupuu</strong> Estonian language performance (mõõdupuu.eki.ee) — to see
+            where cheaper open-weight models keep pace versus where frontier labs still pull ahead.
+            Toggle relative scaling to adjust for benchmark difficulty.
+          </>
+        ) : (
+          <>
+            Võrdle mudeleid üheksas testis — sh <strong>EKI Mõõdupuu</strong> eesti keele skooris
+            (mõõdupuu.eki.ee) — et näha, kus soodsamad avatud mudelid püsivad esirinnaga samal
+            tasemel ja kus vahe käriseb. Suhteline skaala korrigeerib testide raskusastet.
+          </>
+        )}
       </p>
 
-      <div className="controls-bar" role="region" aria-label="Benchmark matrix controls">
+      <div className="controls-bar" role="region" aria-label={pick(lang, 'Benchmark matrix controls', 'Maatriksi filtrid')}>
         <div className="control-group">
-          <span className="control-label">Cohort</span>
+          <span className="control-label">{pick(lang, 'Cohort', 'Valim')}</span>
           <div className="segmented">
             {(
               [
-                ['balanced', 'Top 20 Mix'],
-                ['superpowers', 'Superpower Leaders'],
-                ['pareto', 'Pareto Optimal'],
-                ['open', 'Top Open-Weight'],
-                ['closed', 'Top Closed-Weight'],
+                ['balanced', pick(lang, 'Top 20 Mix', 'Top 20')],
+                ['superpowers', pick(lang, 'Superpower Leaders', 'Suurriikide tipud')],
+                ['pareto', pick(lang, 'Pareto Optimal', 'Pareto parimad')],
+                ['open', pick(lang, 'Top Open-Weight', 'Avatud kaalud')],
+                ['closed', pick(lang, 'Top Closed-Weight', 'Suletud kaalud')],
               ] as const
             ).map(([val, label]) => (
               <button
@@ -159,21 +178,21 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
         </div>
 
         <div className="control-group">
-          <span className="control-label">Scale</span>
+          <span className="control-label">{pick(lang, 'Scale', 'Skaala')}</span>
           <div className="segmented">
             <button
               type="button"
               className={`seg-btn ${scale === 'relative' ? 'active' : ''}`}
               onClick={() => setScale('relative')}
             >
-              % of Column Best
+              {pick(lang, '% of Column Best', '% veeru parimast')}
             </button>
             <button
               type="button"
               className={`seg-btn ${scale === 'raw' ? 'active' : ''}`}
               onClick={() => setScale('raw')}
             >
-              Raw Accuracy (%)
+              {pick(lang, 'Raw Accuracy (%)', 'Toortulemus (%)')}
             </button>
           </div>
         </div>
@@ -322,9 +341,13 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
 
       <div className="matrix-legend-row">
         <div className="ramp-legend">
-          <span>{scale === 'relative' ? 'Share of column leader:' : 'Raw accuracy:'}</span>
+          <span>
+            {scale === 'relative'
+              ? pick(lang, 'Share of column leader:', 'Osakaal veeru parimast:')
+              : pick(lang, 'Raw accuracy:', 'Toortulemus:')}
+          </span>
           <span className="mono" style={{ fontSize: 10.5 }}>
-            Low
+            {pick(lang, 'Low', 'Madal')}
           </span>
           <span className="ramp-bar" aria-hidden="true">
             {RAMP_COLORS.map((hex) => (
@@ -332,14 +355,14 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
             ))}
           </span>
           <span className="mono" style={{ fontSize: 10.5 }}>
-            High
+            {pick(lang, 'High', 'Kõrge')}
           </span>
         </div>
 
         <div className="legend-strip" style={{ marginTop: 0, paddingBottom: 0, borderBottom: 'none' }}>
           <span className="legend-item">
             <span className="legend-hatch" />
-            Not evaluated (≠ 0%)
+            {pick(lang, 'Not evaluated (≠ 0%)', 'Hindamata (≠ 0%)')}
           </span>
           <span className="legend-item">
             <span
@@ -352,7 +375,7 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
                 background: '#143a52',
               }}
             />
-            Cohort column leader
+            {pick(lang, 'Cohort column leader', 'Veeru liider')}
           </span>
         </div>
       </div>

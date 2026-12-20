@@ -5,9 +5,11 @@ import {
   computeFrontierRaceTimeline,
   computeSuperpowerSummaries,
 } from '../utils/analytics';
+import { type Lang, pick } from '../i18n/lang';
 import { formatPrice } from '../utils/format';
 
 interface SuperpowerBalanceProps {
+  lang: Lang;
   models: ModelRecord[];
   activeBlocFilter: 'all' | Exclude<RegionBloc, 'Unattributed'>;
   onBlocFilterChange: (bloc: 'all' | Exclude<RegionBloc, 'Unattributed'>) => void;
@@ -15,6 +17,7 @@ interface SuperpowerBalanceProps {
 }
 
 export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
+  lang,
   models,
   activeBlocFilter,
   onBlocFilterChange,
@@ -122,28 +125,46 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
       id="superpowers-section"
       aria-labelledby="superpowers-heading"
     >
-      <div className="eyebrow">Fig. 2 / Geopolitical Frontier</div>
+      <div className="eyebrow">
+        {pick(lang, 'Fig. 2 / Geopolitical Frontier', 'Joonis 2 / Geopoliitiline jõuvahekord')}
+      </div>
       <h2 id="superpowers-heading" className="h2-title" style={{ marginTop: 6 }}>
-        USA and China produce {summary.usChinaSharePct.toFixed(0)}% of audited frontier LLMs.
-        Europe relies on one lab while Russia and India remain absent.
+        {lang === 'en'
+          ? `USA and China produce ${summary.usChinaSharePct.toFixed(0)}% of audited frontier LLMs. Europe relies on one lab while Russia and India remain absent.`
+          : `USA ja Hiina toodavad ${summary.usChinaSharePct.toFixed(0)}% auditeeritud tipp-LLM-idest. Euroopa tugineb ühele laborile ning Venemaa ja India puuduvad.`}
       </h2>
       <p className="section-subtitle">
-        Of <strong>{summary.attributedTotal}</strong> country-attributed models in Epoch AI ECI (
-        {summary.unattributedCount} legacy models unattributed), the frontier is a two-power race
-        with opposite strategies: US labs keep{' '}
-        <strong>{usa ? (100 - usa.openSharePct).toFixed(0) : '—'}%</strong> closed-weight at premium
-        prices, while China releases <strong>{china ? china.openSharePct.toFixed(0) : '—'}%</strong>{' '}
-        open-weight
-        {priceRatio ? ` at a ${priceRatio.toFixed(1)}× lower median API price` : ''}.
+        {lang === 'en' ? (
+          <>
+            Of <strong>{summary.attributedTotal}</strong> country-attributed models in Epoch AI ECI (
+            {summary.unattributedCount} legacy models unattributed), the frontier is a two-power race
+            with opposite strategies: US labs keep{' '}
+            <strong>{usa ? (100 - usa.openSharePct).toFixed(0) : '—'}%</strong> closed-weight at
+            premium prices, while China releases{' '}
+            <strong>{china ? china.openSharePct.toFixed(0) : '—'}%</strong> open-weight
+            {priceRatio ? ` at a ${priceRatio.toFixed(1)}× lower median API price` : ''}.
+          </>
+        ) : (
+          <>
+            <strong>{summary.attributedTotal}</strong> riigiga seotud Epoch AI ECI mudelist (
+            {summary.unattributedCount} vanemat mudelit märkimata) on tipptase kahe suurriigi
+            võidujooks: USA laborid hoiavad{' '}
+            <strong>{usa ? (100 - usa.openSharePct).toFixed(0) : '—'}%</strong> suletud kaaludega,
+            Hiina avaldab <strong>{china ? china.openSharePct.toFixed(0) : '—'}%</strong> avatuna
+            {priceRatio ? ` ja ${priceRatio.toFixed(1)}× madalama mediaanhinnaga` : ''}.
+          </>
+        )}
       </p>
 
       {/* Panel A: Frontier Race Timeline inside crisp white plate */}
       <div className="figure-plate">
         <div className="race-panel-head">
           <div>
-            <div className="h3-title">Peak Capability Over Time (Cumulative Max ECI)</div>
+            <div className="h3-title">
+              {pick(lang, 'Peak Capability Over Time (Cumulative Max ECI)', 'Tippvõimekus ajas (kumulatiivne max ECI)')}
+            </div>
             <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
-              Highest-scoring audited model released by each bloc through each half-year.
+              {pick(lang, 'Highest-scoring audited model released by each bloc through each half-year.', 'Iga bloki parima skooriga auditeeritud mudel poolaasta lõikes.')}
             </div>
           </div>
           {activePt && (
@@ -310,7 +331,11 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
               fontSize={10}
               fill="#736d63"
             >
-              Audited global ECI presence — India: 0 models · Russia: 0 models (not plotted)
+              {pick(
+                lang,
+                'Audited global ECI presence — India: 0 models · Russia: 0 models (not plotted)',
+                'Auditeeritud ECI esindatus — India: 0 mudelit · Venemaa: 0 mudelit (ei kuvata joonel)'
+              )}
             </text>
           </svg>
         </div>
@@ -318,13 +343,15 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
         {activePt && (
           <div className="race-footnote">
             <span>
-              <strong>{activePt.period} leaders:</strong>{' '}
+              <strong>{activePt.period} {pick(lang, 'leaders', 'liidrid')}:</strong>{' '}
               {activePt.usaModel ? `USA: ${activePt.usaModel}` : 'USA: —'} ·{' '}
-              {activePt.chinaModel ? `China: ${activePt.chinaModel}` : 'China: —'} ·{' '}
-              {activePt.euModel ? `EU: ${activePt.euModel}` : 'EU: —'}
+              {activePt.chinaModel ? `${pick(lang, 'China', 'Hiina')}: ${activePt.chinaModel}` : `${pick(lang, 'China', 'Hiina')}: —`} ·{' '}
+              {activePt.euModel ? `${pick(lang, 'EU', 'EL')}: ${activePt.euModel}` : `${pick(lang, 'EU', 'EL')}: —`}
             </span>
             {eu?.hasJointModel && (
-              <span>EU peak includes Franco-US joint model (Mistral AI + Nvidia).</span>
+              <span>
+                {pick(lang, 'EU peak includes Franco-US joint model (Mistral AI + Nvidia).', 'EL tipp sisaldab Prantsusmaa–USA ühismudelit (Mistral AI + Nvidia).')}
+              </span>
             )}
           </div>
         )}
@@ -355,7 +382,7 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
                   </h3>
                 </div>
                 <span className="mono" style={{ fontSize: 11.5, color: 'var(--ink-secondary)' }}>
-                  {b.count} models ({b.sharePct.toFixed(0)}%)
+                  {b.count} {pick(lang, 'models', 'mudelit')} ({b.sharePct.toFixed(0)}%)
                 </span>
               </div>
 
@@ -391,10 +418,10 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
               <div className="weight-split-wrap">
                 <div className="weight-split-labels mono">
                   <span style={{ color: 'var(--accent-open-deep)' }}>
-                    {b.openSharePct.toFixed(0)}% open
+                    {b.openSharePct.toFixed(0)}% {pick(lang, 'open', 'avatud')}
                   </span>
                   <span style={{ color: 'var(--accent-closed-deep)' }}>
-                    {(100 - b.openSharePct).toFixed(0)}% closed
+                    {(100 - b.openSharePct).toFixed(0)}% {pick(lang, 'closed', 'suletud')}
                   </span>
                 </div>
                 <div className="weight-split-bar" aria-hidden="true">

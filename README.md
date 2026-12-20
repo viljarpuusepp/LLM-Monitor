@@ -44,9 +44,9 @@ npm run build
 1. Import the GitHub repository in Vercel (framework preset: **Vite**).
 2. Output directory: `dist`, build command: `npm run build`.
 
-## Preparing the Courses Submission (`<matriklinumber>.zip`)
+## Preparing the Courses Submission (`961250.zip`)
 
-1. Open `public/seletuskiri.html` and replace `[Sinu Nimi]` and `[C12345]` with your name and **matriklinumber**.
-2. Optionally print `seletuskiri.html` to PDF via browser **Print → Save as PDF**.
-3. Zip the project (excluding `node_modules/`), naming the file `<matriklinumber>.zip`.
+1. Confirm author details (**Viljar Puusepp**, matriklinumber **961250**) are up to date in `public/seletuskiri.html` and `public/seletuskiri-advisor.html`.
+2. Optionally print `seletuskiri.html` and `seletuskiri-advisor.html` to PDF via browser **Print → Save as PDF**.
+3. Zip the project (excluding `node_modules/`), naming the file `961250.zip`.
 4. Submit both the live URL and the ZIP file on Courses.

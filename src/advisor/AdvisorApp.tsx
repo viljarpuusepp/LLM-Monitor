@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import rawSnapshot from '../data/models.json';
+import { pick, useLanguage } from '../i18n/lang';
 import type { LiveSyncState, MonitorDataset, OpenRouterApiModel } from '../types/llm';
 import { mergeLiveOpenRouter } from '../utils/analytics';
 import { formatDateFull } from '../utils/format';
@@ -20,6 +21,7 @@ const bundledDataset = rawSnapshot as unknown as MonitorDataset;
 const OPENROUTER_LIVE_URL = 'https://openrouter.ai/api/v1/models';
 
 export const AdvisorApp: React.FC = () => {
+  const [lang, setLang] = useLanguage('et');
   const [dataset, setDataset] = useState<MonitorDataset>(bundledDataset);
   const [isStudent, setIsStudent] = useState<boolean>(true);
   const [selectedUseCases, setSelectedUseCases] = useState<UseCaseId[]>(['study-research']);
@@ -84,6 +86,8 @@ export const AdvisorApp: React.FC = () => {
   return (
     <div className="app-shell">
       <AdvisorHeader
+        lang={lang}
+        onLangChange={setLang}
         isStudent={isStudent}
         onToggleStudent={setIsStudent}
         generatedAt={dataset.generatedAt}
@@ -92,14 +96,16 @@ export const AdvisorApp: React.FC = () => {
       />
 
       <main>
-        <AdvisorKpiStrip isStudent={isStudent} models={dataset.models} />
+        <AdvisorKpiStrip lang={lang} isStudent={isStudent} models={dataset.models} />
 
         <AdvisorSummary
+          lang={lang}
           isStudent={isStudent}
           pricedModelCount={dataset.counts.pricedBenchmarked}
         />
 
         <NeedsRecommender
+          lang={lang}
           selectedUseCases={selectedUseCases}
           onToggleUseCase={handleToggleUseCase}
           onResetUseCases={handleResetUseCases}
@@ -111,29 +117,36 @@ export const AdvisorApp: React.FC = () => {
         />
 
         <QuotaBurnChart
+          lang={lang}
           models={dataset.models}
           focusedProvider={focusedProvider}
           onFocusProviderChange={setFocusedProvider}
         />
 
         <PlanNeedsMatrix
+          lang={lang}
           isStudent={isStudent}
           models={dataset.models}
           onFocusProvider={(p) => setFocusedProvider(p)}
         />
 
-        <RoutingWorkflowDiagram />
+        <RoutingWorkflowDiagram lang={lang} />
       </main>
 
       <footer className="site-footer">
         <div>
-          <strong>Milline LLM valida?</strong> — eraldi versioon LTAT.02.008 projekti raames.
-          Pakettide ja EDU-pakkumiste seis: <span className="mono">detsember 2026</span>.
-          Automaatsed mudeliandmed: Epoch AI ECI + OpenRouter API (
-          {formatDateFull(dataset.generatedAt)}).
+          <strong>{pick(lang, 'Which LLM Should You Choose?', 'Milline LLM valida?')}</strong> —{' '}
+          {pick(
+            lang,
+            'standalone edition for LTAT.02.008 · Viljar Puusepp (961250). Plan & EDU pricing verified Dec 2026. Live model data: Epoch AI ECI + OpenRouter API',
+            'eraldi versioon LTAT.02.008 projekti raames · Viljar Puusepp (961250). Pakettide ja EDU-pakkumiste seis: detsember 2026. Automaatsed mudeliandmed: Epoch AI ECI + OpenRouter API'
+          )}{' '}
+          ({formatDateFull(dataset.generatedAt)}).
         </div>
         <div className="footer-links">
-          <a href="./index.html">FrontierLens vaatleja</a>
+          <a href={`./index.html?lang=${lang}`}>
+            {pick(lang, 'FrontierLens Observatory', 'FrontierLens vaatleja')}
+          </a>
           <a href="./seletuskiri-advisor.html" target="_blank" rel="noopener noreferrer">
             Seletuskiri &amp; CVI
           </a>

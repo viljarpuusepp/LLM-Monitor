@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import type { BenchmarkDef, ModelRecord, OpenRouterRecentModel } from '../types/llm';
+import { type Lang, pick } from '../i18n/lang';
 import {
   downloadModelsCsv,
   formatContext,
@@ -9,6 +10,7 @@ import {
 import { DownloadIcon, SearchIcon } from './Icons';
 
 interface NewModelsRadarProps {
+  lang: Lang;
   models: ModelRecord[];
   recentReleases: OpenRouterRecentModel[];
   benchmarks: BenchmarkDef[];
@@ -16,6 +18,7 @@ interface NewModelsRadarProps {
 }
 
 export const NewModelsRadar: React.FC<NewModelsRadarProps> = ({
+  lang,
   models,
   recentReleases,
   benchmarks,
@@ -49,13 +52,18 @@ export const NewModelsRadar: React.FC<NewModelsRadarProps> = ({
 
   return (
     <section className="editorial-section" id="radar-section" aria-labelledby="radar-heading">
-      <div className="eyebrow">Fig. 5 / Live Model Feed &amp; Catalog</div>
+      <div className="eyebrow">
+        {pick(lang, 'Fig. 5 / Live Model Feed & Catalog', 'Joonis 5 / Uute mudelite radar & kataloog')}
+      </div>
       <h2 id="radar-heading" className="h2-title" style={{ marginTop: 6 }}>
-        New releases radar and searchable benchmark catalog
+        {pick(lang, 'New releases radar and searchable benchmark catalog', 'Uute mudelite radar ja otsitav kataloog')}
       </h2>
       <p className="section-subtitle">
-        Models newly published on OpenRouter appear immediately with live prices and context sizes,
-        even before independent Epoch AI evaluations are complete.
+        {pick(
+          lang,
+          'Models newly published on OpenRouter appear immediately with live prices and context sizes, even before independent Epoch AI evaluations are complete.',
+          'OpenRouterisse lisandunud uued mudelid ilmuvad siia kohe live-hinna ja kontekstiaknaga, ka enne sõltumatute ECI testide valmimist.'
+        )}
       </p>
 
       <div className="tab-bar">
@@ -67,7 +75,7 @@ export const NewModelsRadar: React.FC<NewModelsRadarProps> = ({
             className={`seg-btn ${activeTab === 'recent' ? 'active' : ''}`}
             onClick={() => setActiveTab('recent')}
           >
-            New Releases Feed ({recentReleases.length})
+            {pick(lang, `New Releases Feed (${recentReleases.length})`, `Uued mudelid (${recentReleases.length})`)}
           </button>
           <button
             type="button"
@@ -76,7 +84,7 @@ export const NewModelsRadar: React.FC<NewModelsRadarProps> = ({
             className={`seg-btn ${activeTab === 'catalog' ? 'active' : ''}`}
             onClick={() => setActiveTab('catalog')}
           >
-            Full Benchmarked Catalog ({models.length})
+            {pick(lang, `Full Benchmarked Catalog (${models.length})`, `Kõik testitud (${models.length})`)}
           </button>
         </div>
 
@@ -89,8 +97,8 @@ export const NewModelsRadar: React.FC<NewModelsRadarProps> = ({
               type="search"
               placeholder={
                 activeTab === 'recent'
-                  ? 'Filter recent releases…'
-                  : 'Search model, lab, country…'
+                  ? pick(lang, 'Filter recent releases…', 'Filtreeri uusi mudeleid…')
+                  : pick(lang, 'Search model, lab, country…', 'Otsi mudelit, laborit, riiki…')
               }
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -103,7 +111,7 @@ export const NewModelsRadar: React.FC<NewModelsRadarProps> = ({
             onClick={() => downloadModelsCsv(models, benchmarks)}
           >
             <DownloadIcon size={13} />
-            <span>Export CSV</span>
+            <span>{pick(lang, 'Export CSV', 'Ekspordi CSV')}</span>
           </button>
         </div>
       </div>

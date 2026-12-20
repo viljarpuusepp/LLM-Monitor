@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { type Lang, pick } from '../../i18n/lang';
 import type { ModelRecord } from '../../types/llm';
 import {
   type BudgetTier,
@@ -9,9 +10,11 @@ import {
   USE_CASE_OPTIONS,
   type UseCaseId,
 } from '../data/plans';
+import { localizePlan, USE_CASE_LABELS_EN } from '../data/planTranslations';
 import { formatPrice } from '../../utils/format';
 
 interface NeedsRecommenderProps {
+  lang: Lang;
   selectedUseCases: UseCaseId[];
   onToggleUseCase: (id: UseCaseId) => void;
   onResetUseCases: () => void;
@@ -22,14 +25,21 @@ interface NeedsRecommenderProps {
   onFocusProvider: (p: FocusedProviderFilter) => void;
 }
 
-const BUDGET_OPTIONS: Array<{ id: BudgetTier; label: string; hint: string }> = [
-  { id: 'free', label: '$0 Tasuta', hint: 'Ainult tasuta / EDU $0' },
-  { id: 'under10', label: 'Kuni $10/kuu', hint: 'Mistral Edu, Go, Perplexity' },
-  { id: 'under20', label: 'Kuni $20/kuu', hint: 'Plus, Claude Pro, Muse, API' },
-  { id: 'heavy', label: 'Raske / API', hint: '$100+ või piiramatu kulu' },
+const BUDGET_OPTIONS: Array<{
+  id: BudgetTier;
+  labelEt: string;
+  labelEn: string;
+  hintEt: string;
+  hintEn: string;
+}> = [
+  { id: 'free', labelEt: '$0 Tasuta', labelEn: '$0 Free', hintEt: 'Ainult tasuta / EDU $0', hintEn: 'Free & EDU $0 only' },
+  { id: 'under10', labelEt: 'Kuni $10/kuu', labelEn: 'Up to $10/mo', hintEt: 'Mistral Edu, Go, Qwen', hintEn: 'Mistral Edu, Go, Qwen' },
+  { id: 'under20', labelEt: 'Kuni $20/kuu', labelEn: 'Up to $20/mo', hintEt: 'Plus, Claude Pro, Muse, API', hintEn: 'Plus, Claude Pro, Muse, API' },
+  { id: 'heavy', labelEt: 'Raske / API', labelEn: 'Heavy / API', hintEt: '$100+ või piiramatu kulu', hintEn: '$100+ or pay-as-you-go' },
 ];
 
 export const NeedsRecommender: React.FC<NeedsRecommenderProps> = ({
+  lang,
   selectedUseCases,
   onToggleUseCase,
   onResetUseCases,
@@ -44,21 +54,35 @@ export const NeedsRecommender: React.FC<NeedsRecommenderProps> = ({
     [selectedUseCases, budget, isStudent, models]
   );
 
-  const primaryPrice = isStudent ? rec.primaryPlan.eduPriceDisplay : rec.primaryPlan.priceDisplay;
-  const backupPrice = isStudent
-    ? rec.freeBackupPlan.eduPriceDisplay
-    : rec.freeBackupPlan.priceDisplay;
+  const primary = localizePlan(rec.primaryPlan, lang);
+  const secondary = rec.secondaryPlan ? localizePlan(rec.secondaryPlan, lang) : null;
+  const backup = localizePlan(rec.freeBackupPlan, lang);
+
+  const primaryPrice = isStudent ? primary.eduPriceDisplay : primary.priceDisplay;
+  const backupPrice = isStudent ? backup.eduPriceDisplay : backup.priceDisplay;
 
   return (
     <section className="editorial-section" id="recommender" aria-labelledby="rec-heading">
-      <div className="eyebrow">Otsustustööriist / Isiklik Soovitus</div>
+      <div className="eyebrow">
+        {pick(lang, 'Decision Tool / Personal Pick', 'Otsustustööriist / Isiklik Soovitus')}
+      </div>
       <h2 id="rec-heading" className="h2-title" style={{ marginTop: 6 }}>
-        Vali üks või mitu vajadust ja kuine eelarve
+        {pick(lang, 'Select one or more needs and a monthly budget', 'Vali üks või mitu vajadust ja kuine eelarve')}
       </h2>
       <p className="section-subtitle">
-        Soovitus liidab kõigi valitud vajaduste kaalud, arvestab automaatselt{' '}
-        <strong>{isStudent ? 'Tudeng / EDU' : 'Tavakasutaja'}</strong> staatust ja pakub mitme
-        vajaduse korral ka täiendava teise tööriista.
+        {lang === 'en' ? (
+          <>
+            Combines weights across all selected needs, adjusts for your{' '}
+            <strong>{isStudent ? 'Student / EDU' : 'Standard'}</strong> status, and suggests a
+            complementary second tool when needs span multiple categories.
+          </>
+        ) : (
+          <>
+            Soovitus liidab kõigi valitud vajaduste kaalud, arvestab automaatselt{' '}
+            <strong>{isStudent ? 'Tudeng / EDU' : 'Tavakasutaja'}</strong> staatust ja pakub mitme
+            vajaduse korral ka täiendava teise tööriista.
+          </>
+        )}
       </p>
 
       <div className="recommender-panel">
@@ -66,17 +90,23 @@ export const NeedsRecommender: React.FC<NeedsRecommenderProps> = ({
           <div>
             <div className="rec-label-row">
               <div className="control-label">
-                1. Peamised vajadused (vali üks või mitu · {selectedUseCases.length} valitud)
+                {pick(
+                  lang,
+                  `1. Primary needs (select one or more · ${selectedUseCases.length} selected)`,
+                  `1. Peamised vajadused (vali üks või mitu · ${selectedUseCases.length} valitud)`
+                )}
               </div>
               {selectedUseCases.length > 1 && (
                 <button type="button" className="rec-reset-btn" onClick={onResetUseCases}>
-                  Lähtesta valik
+                  {pick(lang, 'Reset', 'Lähtesta valik')}
                 </button>
               )}
             </div>
-            <div className="rec-option-grid" role="group" aria-label="Peamised vajadused">
+            <div className="rec-option-grid" role="group" aria-label={pick(lang, 'Primary needs', 'Peamised vajadused')}>
               {USE_CASE_OPTIONS.map((opt) => {
                 const active = selectedUseCases.includes(opt.id);
+                const lbl = lang === 'en' ? USE_CASE_LABELS_EN[opt.id].label : opt.label;
+                const hint = lang === 'en' ? USE_CASE_LABELS_EN[opt.id].shortHint : opt.shortHint;
                 return (
                   <button
                     key={opt.id}
@@ -91,9 +121,9 @@ export const NeedsRecommender: React.FC<NeedsRecommenderProps> = ({
                           ✓
                         </span>
                       )}
-                      <span>{opt.label}</span>
+                      <span>{lbl}</span>
                     </span>
-                    <span className="rec-chip-hint">{opt.shortHint}</span>
+                    <span className="rec-chip-hint">{hint}</span>
                   </button>
                 );
               })}
@@ -101,8 +131,8 @@ export const NeedsRecommender: React.FC<NeedsRecommenderProps> = ({
           </div>
 
           <div>
-            <div className="control-label">2. Kuine eelarve</div>
-            <div className="rec-option-grid" role="group" aria-label="Kuine eelarve">
+            <div className="control-label">{pick(lang, '2. Monthly budget', '2. Kuine eelarve')}</div>
+            <div className="rec-option-grid" role="group" aria-label={pick(lang, 'Monthly budget', 'Kuine eelarve')}>
               {BUDGET_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
@@ -111,8 +141,8 @@ export const NeedsRecommender: React.FC<NeedsRecommenderProps> = ({
                   className={`rec-chip ${budget === opt.id ? 'active' : ''}`}
                   onClick={() => onBudgetChange(opt.id)}
                 >
-                  {opt.label}
-                  <span className="rec-chip-hint">{opt.hint}</span>
+                  {lang === 'en' ? opt.labelEn : opt.labelEt}
+                  <span className="rec-chip-hint">{lang === 'en' ? opt.hintEn : opt.hintEt}</span>
                 </button>
               ))}
             </div>
@@ -120,32 +150,37 @@ export const NeedsRecommender: React.FC<NeedsRecommenderProps> = ({
         </div>
 
         {/* 3-Column Hairline Verdict */}
-        <div className="verdict-grid" role="region" aria-live="polite" aria-label="Soovituse tulemus">
+        <div className="verdict-grid" role="region" aria-live="polite" aria-label={pick(lang, 'Recommendation verdict', 'Soovituse tulemus')}>
           <div className="verdict-col">
             <div className="verdict-kicker">
-              01 · Soovitatav pakett ({selectedUseCases.length}{' '}
-              {selectedUseCases.length === 1 ? 'vajadus' : 'vajadust'})
+              {pick(
+                lang,
+                `01 · Recommended plan (${selectedUseCases.length} ${selectedUseCases.length === 1 ? 'need' : 'needs'})`,
+                `01 · Soovitatav pakett (${selectedUseCases.length} ${selectedUseCases.length === 1 ? 'vajadus' : 'vajadust'})`
+              )}
             </div>
-            <div className="verdict-title">{rec.primaryPlan.name}</div>
+            <div className="verdict-title">{primary.name}</div>
             <div className="verdict-price">{primaryPrice}</div>
-            <p className="verdict-copy">{rec.primaryPlan.bestFor}</p>
+            <p className="verdict-copy">{primary.bestFor}</p>
             <div className="verdict-meta">
-              {rec.secondaryPlan ? (
+              {secondary ? (
                 <>
-                  {rec.secondaryReason ? `${rec.secondaryReason}: ` : 'Täiendav / alternatiiv: '}
-                  <strong>{rec.secondaryPlan.name}</strong> (
-                  {isStudent ? rec.secondaryPlan.eduPriceDisplay : rec.secondaryPlan.priceDisplay})
+                  {pick(lang, 'Complementary / alternative: ', rec.secondaryReason ? `${rec.secondaryReason}: ` : 'Täiendav / alternatiiv: ')}
+                  <strong>{secondary.name}</strong> (
+                  {isStudent ? secondary.eduPriceDisplay : secondary.priceDisplay})
                 </>
               ) : (
-                rec.primaryPlan.limitSummary
+                primary.limitSummary
               )}
             </div>
           </div>
 
           <div className="verdict-col">
-            <div className="verdict-kicker vermilion">02 · Mudel limiidi säästmiseks</div>
+            <div className="verdict-kicker vermilion">
+              {pick(lang, '02 · Model to save quota', '02 · Mudel limiidi säästmiseks')}
+            </div>
             <div className="verdict-title">
-              {rec.sweetSpotModel?.name ?? rec.primaryPlan.dailyDriverModel}
+              {rec.sweetSpotModel?.name ?? primary.dailyDriverModel}
             </div>
             <div className="verdict-price">
               {rec.burnMultiplier && rec.eciRetentionPct ? (
@@ -153,19 +188,21 @@ export const NeedsRecommender: React.FC<NeedsRecommenderProps> = ({
                   {rec.burnMultiplier >= 10
                     ? `${Math.round(rec.burnMultiplier)}×`
                     : `${rec.burnMultiplier.toFixed(1)}×`}{' '}
-                  aeglasem limiidikulu · {rec.eciRetentionPct.toFixed(1)}% tipust
+                  {pick(lang, 'slower burn', 'aeglasem limiidikulu')} · {rec.eciRetentionPct.toFixed(1)}%{' '}
+                  {pick(lang, 'of peak', 'tipust')}
                 </>
               ) : (
-                'Igapäevane põhimudel'
+                pick(lang, 'Default daily model', 'Igapäevane põhimudel')
               )}
             </div>
             {rec.sweetSpotModel && rec.heavyModel && (
               <div className="mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
                 ~{estimateTurnsPerWindow(rec.sweetSpotModel.blendedPricePer1M)} vs ~
-                {estimateTurnsPerWindow(rec.heavyModel.blendedPricePer1M)} päringut / 5h (4k tok)
+                {estimateTurnsPerWindow(rec.heavyModel.blendedPricePer1M)}{' '}
+                {pick(lang, 'turns / 5h (4k tok)', 'päringut / 5h (4k tok)')}
               </div>
             )}
-            <p className="verdict-copy">{rec.primaryPlan.limitTip}</p>
+            <p className="verdict-copy">{primary.limitTip}</p>
             <div className="verdict-meta">
               {rec.heavyModel && rec.sweetSpotModel ? (
                 <button
@@ -173,35 +210,40 @@ export const NeedsRecommender: React.FC<NeedsRecommenderProps> = ({
                   className="btn btn-sm"
                   onClick={() => {
                     onFocusProvider(
-                      isChinaProvider(rec.primaryPlan.provider)
-                        ? 'china'
-                        : rec.primaryPlan.provider
+                      isChinaProvider(primary.provider) ? 'china' : primary.provider
                     );
                     document.getElementById('burn-chart')?.scrollIntoView({ behavior: 'smooth' });
                   }}
                 >
-                  Näita graafikul ({formatPrice(rec.sweetSpotModel.blendedPricePer1M)} vs{' '}
+                  {pick(lang, 'Show on chart', 'Näita graafikul')} (
+                  {formatPrice(rec.sweetSpotModel.blendedPricePer1M)} vs{' '}
                   {formatPrice(rec.heavyModel.blendedPricePer1M)}) ↓
                 </button>
               ) : (
-                <span>Tippvaru: {rec.primaryPlan.heavyModel}</span>
+                <span>
+                  {pick(lang, 'Heavy backup:', 'Tippvaru:')} {primary.heavyModel}
+                </span>
               )}
             </div>
           </div>
 
           <div className="verdict-col">
-            <div className="verdict-kicker ochre">03 · Parim $0 varuplaan</div>
-            <div className="verdict-title">{rec.freeBackupPlan.name}</div>
+            <div className="verdict-kicker ochre">
+              {pick(lang, '03 · Best $0 backup', '03 · Parim $0 varuplaan')}
+            </div>
+            <div className="verdict-title">{backup.name}</div>
             <div className="verdict-price">{backupPrice}</div>
-            <p className="verdict-copy">{rec.freeBackupPlan.bestFor}</p>
-            <div className="verdict-meta">{rec.freeBackupPlan.limitSummary}</div>
+            <p className="verdict-copy">{backup.bestFor}</p>
+            <div className="verdict-meta">{backup.limitSummary}</div>
           </div>
         </div>
 
         {isStudent && (
           <div className="edu-callout">
-            <strong>EDU märkus ({rec.primaryPlan.providerLabel}):</strong>{' '}
-            {rec.primaryPlan.eduNote}
+            <strong>
+              {pick(lang, `EDU note (${primary.providerLabel}):`, `EDU märkus (${primary.providerLabel}):`)}
+            </strong>{' '}
+            {primary.eduNote}
           </div>
         )}
       </div>

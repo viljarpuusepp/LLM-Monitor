@@ -15,9 +15,11 @@ import {
   resolveLabelCollisions,
   type LabelCandidate,
 } from '../utils/analytics';
+import { type Lang, pick } from '../i18n/lang';
 import { formatContext, formatDateShort, formatPrice, formatPriceShort } from '../utils/format';
 
 interface ParetoChartProps {
+  lang: Lang;
   models: ModelRecord[];
   latestReleaseDate: string | null;
   selectedModelId: string | null;
@@ -66,6 +68,7 @@ function diamondPath(cx: number, cy: number, r: number): string {
 }
 
 export const ParetoChart: React.FC<ParetoChartProps> = ({
+  lang,
   models,
   latestReleaseDate,
   selectedModelId,
@@ -302,28 +305,30 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
 
   const metricLabel =
     priceMetric === 'input'
-      ? 'Input Price (USD / 1M tokens, log scale)'
+      ? pick(lang, 'Input Price (USD / 1M tokens, log scale)', 'Sisendhind (USD / 1M tokenit, log-skaala)')
       : priceMetric === 'output'
-        ? 'Output Price (USD / 1M tokens, log scale)'
-        : 'Blended 3:1 API Price (USD / 1M tokens, log scale)';
+        ? pick(lang, 'Output Price (USD / 1M tokens, log scale)', 'Väljundhind (USD / 1M tokenit, log-skaala)')
+        : pick(lang, 'Blended 3:1 API Price (USD / 1M tokens, log scale)', '3:1 segahind (USD / 1M tokenit, log-skaala)');
 
   return (
     <section className="editorial-section" id="pareto-section" aria-labelledby="pareto-heading">
-      <div className="eyebrow">Fig. 1 / Capability &amp; Cost</div>
+      <div className="eyebrow">
+        {pick(lang, 'Fig. 1 / Capability & Cost', 'Joonis 1 / Võimekus ja hind')}
+      </div>
       <h2 id="pareto-heading" className="h2-title" style={{ marginTop: 6 }}>
         {storyHeadline}
       </h2>
       <p className="section-subtitle">{storySubheadline}</p>
 
-      <div className="controls-bar" role="region" aria-label="Pareto chart filters">
+      <div className="controls-bar" role="region" aria-label={pick(lang, 'Pareto chart filters', 'Pareto graafiku filtrid')}>
         <div className="control-group">
-          <span className="control-label">Weights</span>
+          <span className="control-label">{pick(lang, 'Weights', 'Kaalud')}</span>
           <div className="segmented">
             {(
               [
-                ['all', 'All'],
-                ['open', 'Open-Weight'],
-                ['closed', 'Closed-Weight'],
+                ['all', pick(lang, 'All', 'Kõik')],
+                ['open', pick(lang, 'Open-Weight', 'Avatud')],
+                ['closed', pick(lang, 'Closed-Weight', 'Suletud')],
               ] as const
             ).map(([val, label]) => (
               <button
@@ -339,13 +344,13 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
         </div>
 
         <div className="control-group">
-          <span className="control-label">Release</span>
+          <span className="control-label">{pick(lang, 'Release', 'Ilmunud')}</span>
           <div className="segmented">
             {(
               [
-                ['all', 'All Years'],
+                ['all', pick(lang, 'All Years', 'Kõik aastad')],
                 ['2026', '2026'],
-                ['6m', 'Last 6 mo'],
+                ['6m', pick(lang, 'Last 6 mo', 'Viim. 6 kuud')],
               ] as const
             ).map(([val, label]) => (
               <button
@@ -361,13 +366,13 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
         </div>
 
         <div className="control-group">
-          <span className="control-label">Price Axis</span>
+          <span className="control-label">{pick(lang, 'Price Axis', 'Hinnatelg')}</span>
           <div className="segmented">
             {(
               [
-                ['blended', 'Blended 3:1'],
-                ['input', 'Input'],
-                ['output', 'Output'],
+                ['blended', pick(lang, 'Blended 3:1', 'Segahind 3:1')],
+                ['input', pick(lang, 'Input', 'Sisend')],
+                ['output', pick(lang, 'Output', 'Väljund')],
               ] as const
             ).map(([val, label]) => (
               <button
@@ -383,14 +388,14 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
         </div>
 
         <div className="control-group">
-          <span className="control-label">Region</span>
+          <span className="control-label">{pick(lang, 'Region', 'Piirkond')}</span>
           <div className="segmented">
             {(
               [
-                ['all', 'All'],
+                ['all', pick(lang, 'All', 'Kõik')],
                 ['USA', 'USA'],
-                ['China', 'China'],
-                ['EU / Europe', 'EU'],
+                ['China', pick(lang, 'China', 'Hiina')],
+                ['EU / Europe', pick(lang, 'EU', 'EL')],
               ] as const
             ).map(([val, label]) => (
               <button
@@ -406,14 +411,14 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
         </div>
 
         <div className="control-group">
-          <span className="control-label">Color</span>
+          <span className="control-label">{pick(lang, 'Color', 'Värv')}</span>
           <div className="segmented">
             {(
               [
-                ['pareto', 'Pareto Story'],
-                ['bloc', 'By Superpower'],
-                ['weight', 'Open vs Closed'],
-                ['lab', 'By Lab'],
+                ['pareto', pick(lang, 'Pareto Story', 'Pareto lugu')],
+                ['bloc', pick(lang, 'By Superpower', 'Suurriigi järgi')],
+                ['weight', pick(lang, 'Open vs Closed', 'Avatud vs suletud')],
+                ['lab', pick(lang, 'By Lab', 'Labori järgi')],
               ] as const
             ).map(([val, label]) => (
               <button
@@ -429,13 +434,13 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
         </div>
 
         <div className="control-group">
-          <span className="control-label">Show</span>
+          <span className="control-label">{pick(lang, 'Show', 'Näita')}</span>
           <div className="segmented">
             {(
               [
                 ['top60', 'Top 60'],
-                ['pareto', 'Pareto Only'],
-                ['all', 'All'],
+                ['pareto', pick(lang, 'Pareto Only', 'Ainult Pareto')],
+                ['all', pick(lang, 'All', 'Kõik')],
               ] as const
             ).map(([val, label]) => (
               <button
@@ -451,34 +456,34 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
         </div>
 
         <div className="control-group">
-          <span className="control-label">Y-Axis</span>
+          <span className="control-label">{pick(lang, 'Y-Axis', 'Y-telg')}</span>
           <div className="segmented">
             <button
               type="button"
               className={`seg-btn ${yAxisMetric === 'eci' ? 'active' : ''}`}
               onClick={() => setYAxisMetric('eci')}
             >
-              Global ECI
+              {pick(lang, 'Global ECI', 'Üldine ECI')}
             </button>
             <button
               type="button"
               className={`seg-btn ${yAxisMetric === 'eki' ? 'active' : ''}`}
               onClick={() => setYAxisMetric('eki')}
             >
-              EKI Estonian (%)
+              {pick(lang, 'EKI Estonian (%)', 'EKI Eesti (%)')}
             </button>
           </div>
         </div>
 
         <div className="control-group">
-          <span className="control-label">Lab</span>
+          <span className="control-label">{pick(lang, 'Lab', 'Labor')}</span>
           <select
             className="cvi-select"
             value={labFilter}
             onChange={(e) => setLabFilter(e.target.value)}
-            aria-label="Filter by AI lab"
+            aria-label={pick(lang, 'Filter by AI lab', 'Filtreeri labori järgi')}
           >
-            <option value="all">All Labs</option>
+            <option value="all">{pick(lang, 'All Labs', 'Kõik laborid')}</option>
             {topLabs.map((lab) => (
               <option key={lab} value={lab}>
                 {lab}
@@ -493,7 +498,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
             checked={showLabels}
             onChange={(e) => setShowLabels(e.target.checked)}
           />
-          <span>Labels</span>
+          <span>{pick(lang, 'Labels', 'Sildid')}</span>
         </label>
 
         <label className="toggle-chip">
@@ -502,17 +507,17 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
             checked={scaleByContext}
             onChange={(e) => setScaleByContext(e.target.checked)}
           />
-          <span>Size by context</span>
+          <span>{pick(lang, 'Size by context', 'Suurus kontekstist')}</span>
         </label>
       </div>
 
       <div className="figure-plate">
-        <div className="legend-strip" aria-label="Chart visual encoding legend">
+        <div className="legend-strip" aria-label={pick(lang, 'Chart visual encoding legend', 'Graafiku legend')}>
           <span className="legend-item">
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
               <circle cx="7" cy="7" r="4.5" fill="#1d4e89" stroke="#ffffff" strokeWidth="1" />
             </svg>
-            Closed-weight
+            {pick(lang, 'Closed-weight', 'Suletud kaalud')}
           </span>
           <span className="legend-item">
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
@@ -523,18 +528,18 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                 strokeWidth="1"
               />
             </svg>
-            Open-weight
+            {pick(lang, 'Open-weight', 'Avatud kaalud')}
           </span>
           <span className="legend-item">
             <span className="legend-swatch-line" />
-            Pareto frontier ({frontier.length} optimal)
+            {pick(lang, `Pareto frontier (${frontier.length} optimal)`, `Pareto piir (${frontier.length} parimat)`)}
           </span>
           {highlightMode === 'pareto' && (
             <span className="legend-item">
               <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
                 <circle cx="7" cy="7" r="4" fill="#c9c3b8" />
               </svg>
-              Dominated (higher cost or lower ECI)
+              {pick(lang, 'Dominated (higher cost or lower ECI)', 'Domineeritud (kallim või nõrgem)')}
             </span>
           )}
           {highlightMode === 'bloc' && (
@@ -549,13 +554,13 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
                   <circle cx="6" cy="6" r="4.5" fill={BLOC_COLORS.China} />
                 </svg>
-                China
+                {pick(lang, 'China', 'Hiina')}
               </span>
               <span className="legend-item">
                 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
                   <circle cx="6" cy="6" r="4.5" fill={BLOC_COLORS['EU / Europe']} />
                 </svg>
-                EU / Europe
+                {pick(lang, 'EU / Europe', 'EL / Euroopa')}
               </span>
             </>
           )}
@@ -658,7 +663,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
               fontSize={13}
               fill="#736d63"
             >
-              ↖ Higher capability, lower cost
+              ↖ {pick(lang, 'Higher capability, lower cost', 'Suurem võimekus, madalam hind')}
             </text>
 
             {/* Pareto Frontier Line */}
@@ -867,12 +872,22 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
 
         <div className="chart-footnote">
           <span>
-            Showing <strong>{filteredModels.length}</strong> models with verified pricing &gt;
-            $0.005/1M. Click any point to highlight it in the matrix below.
+            {lang === 'en' ? (
+              <>
+                Showing <strong>{filteredModels.length}</strong> models with verified pricing &gt;
+                $0.005/1M. Click any point to highlight it in the matrix below.
+              </>
+            ) : (
+              <>
+                Näidatakse <strong>{filteredModels.length}</strong> mudelit hinnaga &gt;
+                $0.005/1M. Klõpsa punktil, et tõsta mudel maatriksis esile.
+              </>
+            )}
           </span>
           <span>
-            Blended price = <span className="mono">(3 × Input + Output) / 4</span> · Y-axis
-            truncated to active ECI range (non-zero baseline noted).
+            {pick(lang, 'Blended price =', 'Segahind =')}{' '}
+            <span className="mono">(3 × Input + Output) / 4</span> ·{' '}
+            {pick(lang, 'Y-axis truncated to active range (non-zero baseline noted).', 'Y-telg lõigatud aktiivsesse vahemikku (mitte-null algus).')}
           </span>
         </div>
       </div>
@@ -939,7 +954,9 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
               </>
             )}
           </div>
-          <div className="tt-hint">Click to highlight in Capability Matrix ↓</div>
+          <div className="tt-hint">
+            {pick(lang, 'Click to highlight in Capability Matrix ↓', 'Klõpsa, et tõsta maatriksis esile ↓')}
+          </div>
         </div>
       )}
     </section>

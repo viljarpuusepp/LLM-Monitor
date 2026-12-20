@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import rawSnapshot from './data/models.json';
 import type { LiveSyncState, MonitorDataset, OpenRouterApiModel, RegionBloc } from './types/llm';
+import { pick, useLanguage } from './i18n/lang';
 import {
   computeStoryMetrics,
   computeSuperpowerSummaries,
@@ -20,6 +21,7 @@ const bundledDataset = rawSnapshot as unknown as MonitorDataset;
 const OPENROUTER_LIVE_URL = 'https://openrouter.ai/api/v1/models';
 
 export const App: React.FC = () => {
+  const [lang, setLang] = useLanguage('en');
   const [dataset, setDataset] = useState<MonitorDataset>(bundledDataset);
   const [selectedModelId, setSelectedModelId] = useState<string | null>(null);
   const [blocFilter, setBlocFilter] = useState<'all' | Exclude<RegionBloc, 'Unattributed'>>('all');
@@ -112,9 +114,33 @@ export const App: React.FC = () => {
   const chinaSharePct = superpowerSummary.blocs.find((b) => b.bloc === 'China')?.sharePct ?? 0;
   const euSharePct = superpowerSummary.blocs.find((b) => b.bloc === 'EU / Europe')?.sharePct ?? 0;
 
+  const localizedHeadline =
+    storyMetrics.frontierLeader && storyMetrics.topOpenValue && storyMetrics.costSavingsMultiplier >= 2
+      ? pick(
+          lang,
+          storyMetrics.headline,
+          `Avatud kaaludega mudelid annavad ${storyMetrics.openShareOfFrontierPct.toFixed(0)}% tipptasemest ${storyMetrics.costSavingsMultiplier >= 10 ? `${Math.round(storyMetrics.costSavingsMultiplier)}×` : `${storyMetrics.costSavingsMultiplier.toFixed(1)}×`} odavamalt`
+        )
+      : pick(lang, storyMetrics.headline, 'Võimekus kasvab API tokenihinnaga logaritmiliselt');
+
+  const localizedSubheadline =
+    storyMetrics.frontierLeader && storyMetrics.topOpenValue
+      ? pick(
+          lang,
+          storyMetrics.subheadline,
+          `${storyMetrics.topOpenValue.name} saavutab ECI ${storyMetrics.topOpenValue.eci.toFixed(1)} hinnaga $${(storyMetrics.topOpenValue.blendedPricePer1M ?? 0).toFixed(2)}/1M vs ${storyMetrics.frontierLeader.name} ECI ${storyMetrics.frontierLeader.eci.toFixed(1)} ($${(storyMetrics.frontierLeader.blendedPricePer1M ?? 0).toFixed(2)}/1M).`
+        )
+      : pick(
+          lang,
+          storyMetrics.subheadline,
+          'Võrdle Epoch AI ECI skoori 3:1 segahinnaga (USD / 1M tokenit).'
+        );
+
   return (
     <div className="app-shell">
       <Header
+        lang={lang}
+        onLangChange={setLang}
         generatedAt={dataset.generatedAt}
         syncState={syncState}
         onSync={() => void runLiveSync()}
@@ -122,6 +148,7 @@ export const App: React.FC = () => {
 
       <main>
         <KpiStrip
+          lang={lang}
           metrics={storyMetrics}
           counts={dataset.counts}
           latestReleaseDate={dataset.latestReleaseDate}
@@ -131,6 +158,7 @@ export const App: React.FC = () => {
         />
 
         <ExecutiveSummary
+          lang={lang}
           metrics={storyMetrics}
           counts={dataset.counts}
           usChinaSharePct={superpowerSummary.usChinaSharePct}
@@ -140,17 +168,19 @@ export const App: React.FC = () => {
         />
 
         <ParetoChart
+          lang={lang}
           models={dataset.models}
           latestReleaseDate={dataset.latestReleaseDate}
           selectedModelId={selectedModelId}
           onSelectModel={(id) => setSelectedModelId((prev) => (prev === id ? null : id))}
           blocFilter={blocFilter}
           onBlocFilterChange={setBlocFilter}
-          storyHeadline={storyMetrics.headline}
-          storySubheadline={storyMetrics.subheadline}
+          storyHeadline={localizedHeadline}
+          storySubheadline={localizedSubheadline}
         />
 
         <SuperpowerBalance
+          lang={lang}
           models={dataset.models}
           activeBlocFilter={blocFilter}
           onBlocFilterChange={setBlocFilter}
@@ -158,15 +188,17 @@ export const App: React.FC = () => {
         />
 
         <BenchmarkMatrix
+          lang={lang}
           models={dataset.models}
           benchmarks={dataset.benchmarks}
           selectedModelId={selectedModelId}
           onSelectModel={setSelectedModelId}
         />
 
-        <PipelineDiagram />
+        <PipelineDiagram lang={lang} />
 
         <NewModelsRadar
+          lang={lang}
           models={dataset.models}
           recentReleases={dataset.recentOpenRouterModels}
           benchmarks={dataset.benchmarks}
@@ -176,7 +208,7 @@ export const App: React.FC = () => {
 
       <footer className="site-footer">
         <div>
-          <strong>FrontierLens</strong> — UT LTAT.02.008 Data Visualization Project (2026). Data
+          <strong>FrontierLens</strong> — UT LTAT.02.008 Data Visualization Project (2026) · Viljar Puusepp (961250). Data
           snapshot generated <span className="mono">{formatDateFull(dataset.generatedAt)}</span>.
           Live sync status: <strong>{syncState.message}</strong>.
         </div>
