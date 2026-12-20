@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import type { ModelRecord } from '../../types/llm';
 import {
   type BudgetTier,
+  estimateTurnsPerWindow,
   type FocusedProviderFilter,
   isChinaProvider,
   recommendPlans,
@@ -152,12 +153,18 @@ export const NeedsRecommender: React.FC<NeedsRecommenderProps> = ({
                   {rec.burnMultiplier >= 10
                     ? `${Math.round(rec.burnMultiplier)}×`
                     : `${rec.burnMultiplier.toFixed(1)}×`}{' '}
-                  vähem kulu · {rec.eciRetentionPct.toFixed(1)}% tipust
+                  aeglasem limiidikulu · {rec.eciRetentionPct.toFixed(1)}% tipust
                 </>
               ) : (
                 'Igapäevane põhimudel'
               )}
             </div>
+            {rec.sweetSpotModel && rec.heavyModel && (
+              <div className="mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                ~{estimateTurnsPerWindow(rec.sweetSpotModel.blendedPricePer1M)} vs ~
+                {estimateTurnsPerWindow(rec.heavyModel.blendedPricePer1M)} päringut / 5h (4k tok)
+              </div>
+            )}
             <p className="verdict-copy">{rec.primaryPlan.limitTip}</p>
             <div className="verdict-meta">
               {rec.heavyModel && rec.sweetSpotModel ? (

@@ -2,12 +2,19 @@ import React, { useEffect, useMemo, useState } from 'react';
 import type { ModelRecord } from '../../types/llm';
 import { formatPrice, formatPriceShort } from '../../utils/format';
 import {
+  burnTierLabel,
   CHINA_SPOTLIGHT_MODELS,
+  computeEffortBurnRate,
+  EFFORT_META,
+  type EffortMode,
+  estimateTurnsForEffort,
   findModelByName,
   type FocusedProviderFilter,
+  formatBurnSpeed,
   isChinaProvider,
   PROVIDER_TIER_PAIRS,
   type ProviderKey,
+  type ReasoningEffort,
 } from '../data/plans';
 
 interface QuotaBurnChartProps {
@@ -17,6 +24,7 @@ interface QuotaBurnChartProps {
 }
 
 type YMetric = 'eci' | 'eki';
+type XMetric = 'burn' | 'turns' | 'price';
 type PriceCeiling = 'all' | '4' | '1';
 type PresetKey = 'top3' | 'china' | 'budget' | 'all' | 'custom';
 
@@ -40,12 +48,13 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
   focusedProvider,
   onFocusProviderChange,
 }) => {
-  // Calm default: Top 3 ($20 subscriptions) instead of all 7 overlapping arrows
   const [selectedProviders, setSelectedProviders] = useState<Set<ProviderKey>>(
     () => new Set<ProviderKey>(TOP3_SET)
   );
   const [preset, setPreset] = useState<PresetKey>('top3');
   const [yMetric, setYMetric] = useState<YMetric>('eci');
+  const [xMetric, setXMetric] = useState<XMetric>('burn');
+  const [effortMode, setEffortMode] = useState<EffortMode>('light');
   const [priceCeiling, setPriceCeiling] = useState<PriceCeiling>('all');
   const [showMidTiers, setShowMidTiers] = useState<boolean>(true);
   const [showSavingsLabels, setShowSavingsLabels] = useState<boolean>(true);
@@ -58,7 +67,6 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
     y: number;
   } | null>(null);
 
-  // Sync external clicks from NeedsRecommender or PlanNeedsMatrix
   useEffect(() => {
     if (focusedProvider === 'all') return;
     if (focusedProvider === 'china') {
@@ -73,6 +81,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
   const applyPreset = (key: Exclude<PresetKey, 'custom'>) => {
     setPreset(key);
     onFocusProviderChange(key === 'china' ? 'china' : 'all');
+    setShowSavingsLabels(key !== 'all');
     if (key === 'top3') {
       setSelectedProviders(new Set<ProviderKey>(TOP3_SET));
       setPriceCeiling('all');
@@ -101,6 +110,9 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
     });
   };
 
+  const activeEffort: ReasoningEffort = effortMode === 'compare' ? 'light' : effortMode;
+  const isCompareMode = effortMode === 'compare';
+
   const getY = (m: ModelRecord): number | null => {
     if (yMetric === 'eki') {
       const v = m.benchmarks.eki_et;
@@ -109,9 +121,13 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
     return m.eci;
   };
 
+  // X coordinate value in normalized burn-rate units (1× = Light turn at $1/1M blended)
+  const getXRate = (m: ModelRecord, eff: ReasoningEffort = activeEffort): number | null => {
+    return computeEffortBurnRate(m, eff);
+  };
+
   const maxPriceVal = priceCeiling === '1' ? 1.05 : priceCeiling === '4' ? 4.2 : Infinity;
 
-  // Build provider series (for EKI mode, fall back gracefully to provider's top/sweet EKI-evaluated models)
   const visiblePairs = useMemo(() => {
     return PROVIDER_TIER_PAIRS.filter((pair) => selectedProviders.has(pair.provider))
       .map((pair) => {
@@ -121,7 +137,6 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
           .map((n) => findModelByName(models, n))
           .filter((m): m is ModelRecord => m !== null && m.blendedPricePer1M !== null);
 
-        // Gather all candidate models in this provider ladder
         const ladder = [heavyOrig, ...midsOrig, sweetOrig].filter(
           (m): m is ModelRecord =>
             m !== null &&
@@ -130,7 +145,6 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
             getY(m) !== null
         );
 
-        // For EKI mode, if fewer than 2 ladder models have EKI scores, pull all EKI-scored models from same org
         let points = ladder;
         if (yMetric === 'eki' && points.length < 2) {
           const refOrg = heavyOrig?.organization ?? sweetOrig?.organization;
@@ -152,7 +166,6 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
 
         if (points.length === 0) return null;
 
-        // Sort by price descending so heavy (rightmost) -> sweet (leftmost)
         const byPriceDesc = [...points].sort(
           (a, b) => (b.blendedPricePer1M ?? 0) - (a.blendedPricePer1M ?? 0)
         );
@@ -160,14 +173,16 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
         const sweet = byPriceDesc[byPriceDesc.length - 1];
         const mids = byPriceDesc.slice(1, -1);
 
-        const canArrow = heavy.id !== sweet.id && !!heavy.blendedPricePer1M && !!sweet.blendedPricePer1M;
-        const burnRatio = canArrow ? heavy.blendedPricePer1M! / sweet.blendedPricePer1M! : null;
+        const hRate = getXRate(heavy, activeEffort);
+        const sRate = getXRate(sweet, activeEffort);
+        const canArrow = heavy.id !== sweet.id && !!hRate && !!sRate;
+        const burnRatio = canArrow && hRate && sRate ? hRate / sRate : null;
         const yDiff = canArrow ? getY(sweet)! - getY(heavy)! : null;
 
         return { pair, heavy, mids, sweet, canArrow, burnRatio, yDiff };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null);
-  }, [models, selectedProviders, yMetric, maxPriceVal]);
+  }, [models, selectedProviders, yMetric, maxPriceVal, activeEffort]);
 
   const showChinaSpotlights =
     preset === 'china' || (selectedProviders.has('deepseek') && selectedProviders.has('glm'));
@@ -188,29 +203,39 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
     }).filter((x): x is NonNullable<typeof x> => x !== null);
   }, [models, showChinaSpotlights, yMetric, maxPriceVal]);
 
-  // Dynamic axis scaling so filtered views fill the frame cleanly
   const { minLogX, maxLogX, minY, maxY, xTicks, yTicks } = useMemo(() => {
-    const prices: number[] = [];
+    const rates: number[] = [];
     const ys: number[] = [];
+    const effortsToInclude: ReasoningEffort[] = isCompareMode
+      ? ['light', 'high']
+      : [activeEffort];
+
     for (const vp of visiblePairs) {
-      for (const m of [vp.heavy, ...vp.mids, vp.sweet]) {
-        if (m.blendedPricePer1M) prices.push(m.blendedPricePer1M);
+      const ms = isCompareMode ? [vp.heavy, vp.sweet, ...vp.mids] : [vp.heavy, ...vp.mids, vp.sweet];
+      for (const m of ms) {
+        for (const eff of effortsToInclude) {
+          const r = getXRate(m, eff);
+          if (r && r > 0) rates.push(r);
+        }
         const y = getY(m);
         if (y !== null) ys.push(y);
       }
     }
     for (const s of spotlightModels) {
-      if (s.model.blendedPricePer1M) prices.push(s.model.blendedPricePer1M);
+      for (const eff of effortsToInclude) {
+        const r = getXRate(s.model, eff);
+        if (r && r > 0) rates.push(r);
+      }
       const y = getY(s.model);
       if (y !== null) ys.push(y);
     }
 
-    const minP = prices.length ? Math.min(...prices) : 0.08;
-    const maxP = prices.length ? Math.max(...prices) : 16;
-    const xLo = Math.log10(Math.max(0.05, minP * 0.65));
-    const xHi = Math.log10(Math.max(minP * 2, maxP * 1.45));
+    const minR = rates.length ? Math.min(...rates) : 0.08;
+    const maxR = rates.length ? Math.max(...rates) : 16;
+    const xLo = Math.log10(Math.max(0.05, minR * 0.65));
+    const xHi = Math.log10(Math.max(minR * 2.5, maxR * 1.48));
 
-    const candX = [0.06, 0.08, 0.1, 0.15, 0.2, 0.3, 0.5, 1, 2, 4, 8, 16];
+    const candX = [0.06, 0.1, 0.2, 0.5, 1, 2, 4, 8, 16, 32, 64, 128];
     const xt = candX.filter((v) => Math.log10(v) >= xLo && Math.log10(v) <= xHi);
 
     const rawMinY = ys.length ? Math.min(...ys) : yMetric === 'eki' ? 45 : 152;
@@ -223,38 +248,87 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
     for (let v = yLo; v <= yHi; v += yStep) yt.push(v);
 
     return { minLogX: xLo, maxLogX: xHi, minY: yLo, maxY: yHi, xTicks: xt, yTicks: yt };
-  }, [visiblePairs, spotlightModels, yMetric]);
+  }, [visiblePairs, spotlightModels, yMetric, isCompareMode, activeEffort]);
 
   const W = 980;
-  const H = 440;
-  const pad = { top: 34, right: 76, bottom: 56, left: 60 };
+  const H = 446;
+  const pad = { top: 34, right: 80, bottom: 56, left: 60 };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
 
-  const xScale = (p: number) =>
-    pad.left + ((Math.log10(p) - minLogX) / (maxLogX - minLogX || 1)) * plotW;
+  const xScale = (rate: number) =>
+    pad.left + ((Math.log10(rate) - minLogX) / (maxLogX - minLogX || 1)) * plotW;
   const yScale = (v: number) =>
     pad.top + plotH - ((v - minY) / (maxY - minY || 1)) * plotH;
 
-  // Keep mid-tier text labels quiet unless focused (<= 2 providers) or hovered
+  const formatXTick = (rateVal: number): string => {
+    if (xMetric === 'burn') {
+      if (rateVal >= 1) return `${Number.isInteger(rateVal) ? rateVal : rateVal.toFixed(1)}×`;
+      return `${rateVal.toFixed(2).replace(/0$/, '')}×`;
+    }
+    if (xMetric === 'turns') {
+      const t = Math.max(1, Math.round(250 / rateVal));
+      return `~${t}`;
+    }
+    return formatPriceShort(rateVal);
+  };
+
+  const xAxisTitle =
+    xMetric === 'burn'
+      ? `Limiidi kulumiskiirus (${isCompareMode ? 'Light → Medium → High' : EFFORT_META[activeEffort].label}, 1× = Light $1/1M baas, log-skaala)`
+      : xMetric === 'turns'
+        ? `Hinnanguline päringute arv 5h aknas (${isCompareMode ? 'Light → Medium → High' : EFFORT_META[activeEffort].label}, ~$1 arvutusmaht, log-skaala)`
+        : `Arvutuskulu ekvivalent (USD / 4k baasturn × 250, log-skaala)`;
+
   const activeCount = visiblePairs.length;
+
+  const headline = isCompareMode
+    ? 'Sama mudel põletab High-režiimis limiiti ~6× kiiremini kui Light-režiimis'
+    : yMetric === 'eki'
+      ? 'Eesti keeles kukub osa „Sweet Spot“ mudeleid järsult — võrdle EKI mõõdupuu järgi'
+      : effortMode === 'high'
+        ? 'High-mõtlemisaste mitmekordistab väljundtokenite kulu — hoia seda vaid 20% jaoks'
+        : effortMode === 'medium'
+          ? 'Medium-aste suurendab kulu ~2.4× — jälgi, millal tasub see alla Light peale keerata'
+          : 'Tippmudelid põletavad limiiti 2.7× kuni 57× kiiremini kui sama paketi „Sweet Spot“';
 
   return (
     <section className="editorial-section" id="burn-chart" aria-labelledby="burn-heading">
-      <div className="eyebrow">Joonis 1 / Limiidikulu ja võimekuse redel</div>
+      <div className="eyebrow">Joonis 1 / Limiidi kulumiskiirus &amp; mõtlemisaste</div>
       <h2 id="burn-heading" className="h2-title" style={{ marginTop: 6 }}>
-        {yMetric === 'eki'
-          ? 'Eesti keeles kukub osa „Sweet Spot“ mudeleid järsult — võrdle EKI mõõdupuu järgi'
-          : 'Paketi sees säästab „Sweet Spot“ mudel 2.7× kuni 57× kulu väikese ECI kaotusega'}
+        {headline}
       </h2>
       <p className="section-subtitle">
-        {yMetric === 'eki'
-          ? 'Lülitusid EKI Keelemudelite mõõdupuu (%) teljele: näiteks GPT-6.1 Terra (67.6%) ja Gemini 3.8 Flash (68.9%) püsivad eesti keeles tugevad, Claude Sonnet 5.5 (52.1%) langeb aga järsult.'
-          : 'Vaikimisi on ees ainult 3 põhipakkujat (ChatGPT, Claude, Gemini), et graafik püsiks puhas. Kasuta allolevaid kiirvalikuid või lülita üksikuid pakkujaid sisse ja välja.'}
+        {isCompareMode
+          ? 'Horisontaalsed ribad näitavad iga mudeli liikumist Light → Medium → High mõtlemisastmete vahel: peidetud mõtlemistokenid loetakse kõigi suurte pakkujate juures väljundtokeniteks.'
+          : 'Vali mõtlemisaste (Light / Medium / High), et näha, kui kiiresti mudel sama limiidiakna ära põletab, või klõpsa „Võrdle L/M/H“ kõigi kolme võrdluseks korraga.'}
       </p>
 
       {/* Main filter bar */}
       <div className="controls-bar" role="region" aria-label="Graafiku filtrid">
+        <div className="control-group">
+          <span className="control-label">Mõtlemisaste</span>
+          <div className="segmented">
+            {(
+              [
+                ['light', 'Light'],
+                ['medium', 'Medium'],
+                ['high', 'High'],
+                ['compare', 'Võrdle L/M/H'],
+              ] as const
+            ).map(([k, lbl]) => (
+              <button
+                key={k}
+                type="button"
+                className={`seg-btn ${effortMode === k ? 'active' : ''}`}
+                onClick={() => setEffortMode(k)}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="control-group">
           <span className="control-label">Kiirvalik</span>
           <div className="segmented">
@@ -279,6 +353,33 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
         </div>
 
         <div className="control-group">
+          <span className="control-label">X-telg</span>
+          <div className="segmented">
+            <button
+              type="button"
+              className={`seg-btn ${xMetric === 'burn' ? 'active' : ''}`}
+              onClick={() => setXMetric('burn')}
+            >
+              Kulukiirus (×)
+            </button>
+            <button
+              type="button"
+              className={`seg-btn ${xMetric === 'turns' ? 'active' : ''}`}
+              onClick={() => setXMetric('turns')}
+            >
+              Päringuid / 5h
+            </button>
+            <button
+              type="button"
+              className={`seg-btn ${xMetric === 'price' ? 'active' : ''}`}
+              onClick={() => setXMetric('price')}
+            >
+              API $/1M
+            </button>
+          </div>
+        </div>
+
+        <div className="control-group">
           <span className="control-label">Y-telg</span>
           <div className="segmented">
             <button
@@ -293,7 +394,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
               className={`seg-btn ${yMetric === 'eki' ? 'active' : ''}`}
               onClick={() => setYMetric('eki')}
             >
-              EKI Eesti keel (%)
+              EKI (%)
             </button>
           </div>
         </div>
@@ -370,33 +471,58 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
 
       <div className="figure-plate">
         <div className="legend-strip">
-          <span className="legend-item">
-            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-              <circle cx="7" cy="7" r="4.5" fill="#ffffff" stroke="#161616" strokeWidth="1.8" />
-            </svg>
-            Raske tippmudel (20% jaoks)
-          </span>
-          {showMidTiers && (
-            <span className="legend-item">
-              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                <circle cx="6" cy="6" r="3.5" fill="#736d63" stroke="#ffffff" strokeWidth="1" />
-              </svg>
-              Vahetase (hiirega peal näed nime)
-            </span>
+          {isCompareMode ? (
+            <>
+              <span className="legend-item">
+                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                  <circle cx="6" cy="6" r="4" fill="#1d4e89" />
+                </svg>
+                Light (+0 mõtlemist)
+              </span>
+              <span className="legend-item">
+                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                  <circle cx="7" cy="7" r="4.5" fill="#7baac2" stroke="#161616" strokeWidth="1" />
+                </svg>
+                Medium (+2.5k väljundit)
+              </span>
+              <span className="legend-item">
+                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                  <circle cx="7" cy="7" r="5" fill="#ffffff" stroke="#161616" strokeWidth="2.2" />
+                </svg>
+                High (+9k väljundit)
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="legend-item">
+                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                  <circle cx="7" cy="7" r="4.5" fill="#ffffff" stroke="#161616" strokeWidth="1.8" />
+                </svg>
+                Raske tippmudel (20% jaoks)
+              </span>
+              {showMidTiers && (
+                <span className="legend-item">
+                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                    <circle cx="6" cy="6" r="3.5" fill="#736d63" stroke="#ffffff" strokeWidth="1" />
+                  </svg>
+                  Vahetase
+                </span>
+              )}
+              <span className="legend-item">
+                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                  <path
+                    d="M7 1.2 L12.8 7 L7 12.8 L1.2 7 Z"
+                    fill="#1d4e89"
+                    stroke="#161616"
+                    strokeWidth="1"
+                  />
+                </svg>
+                „Sweet Spot“ (80% igapäev)
+              </span>
+            </>
           )}
-          <span className="legend-item">
-            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-              <path
-                d="M7 1.2 L12.8 7 L7 12.8 L1.2 7 Z"
-                fill="#1d4e89"
-                stroke="#161616"
-                strokeWidth="1"
-              />
-            </svg>
-            „Sweet Spot“ (80% igapäev)
-          </span>
           <span style={{ marginLeft: 'auto', fontSize: 11.5, color: 'var(--ink-muted)' }}>
-            Liigu hiirega punkti peale, et teised pakkujad hajutada.
+            Liigu hiirega punkti peale, et näha kõiki 3 mõtlemisastet.
           </span>
         </div>
 
@@ -405,7 +531,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
             className="pareto-svg"
             viewBox={`0 0 ${W} ${H}`}
             role="img"
-            aria-label="Filtreeritav limiidikulu ja võimekuse graafik"
+            aria-label="Filtreeritav limiidikulu ja mõtlemisastme võrdlusgraafik"
             onMouseLeave={() => {
               setHovered(null);
               setHoveredProvider(null);
@@ -482,7 +608,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
                     fontSize={10.5}
                     fill="#736d63"
                   >
-                    {formatPriceShort(v)}
+                    {formatXTick(v)}
                   </text>
                 </g>
               );
@@ -508,111 +634,135 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
               ↖ Pikem limiit &amp; kõrge võimekus
             </text>
 
-            {/* Visible provider arrows & models */}
-            {visiblePairs.map(({ pair, heavy, mids, sweet, canArrow, burnRatio, yDiff }) => {
-              const isDimmed = hoveredProvider !== null && hoveredProvider !== pair.provider;
-              const isFocused = hoveredProvider === pair.provider;
-              const x1 = xScale(heavy.blendedPricePer1M!);
-              const y1 = yScale(getY(heavy)!);
-              const x2 = xScale(sweet.blendedPricePer1M!);
-              const y2 = yScale(getY(sweet)!);
+            {/* COMPARE L/M/H MODE: horizontal effort span bars */}
+            {isCompareMode &&
+              visiblePairs.map(({ pair, heavy, mids, sweet }) => {
+                const modelsToSpan = [
+                  { model: heavy, role: 'heavy' as const },
+                  { model: sweet, role: 'sweet' as const },
+                  ...(showMidTiers && activeCount <= 2
+                    ? mids.map((m) => ({ model: m, role: 'mid' as const }))
+                    : []),
+                ].filter(
+                  (item, idx, arr) =>
+                    arr.findIndex((a) => a.model.id === item.model.id) === idx
+                );
 
-              const dx = x2 - x1;
-              const dy = y2 - y1;
-              const dist = Math.hypot(dx, dy) || 1;
-              const sx = x1 + (dx / dist) * 10;
-              const sy = y1 + (dy / dist) * 10;
-              const ex = x2 - (dx / dist) * 12;
-              const ey = y2 - (dy / dist) * 12;
-              const mx = (sx + ex) / 2;
-              const my = (sy + ey) / 2;
+                const isDimmed = hoveredProvider !== null && hoveredProvider !== pair.provider;
+                const isFocused = hoveredProvider === pair.provider;
 
-              const showSavings =
-                canArrow && burnRatio && yDiff !== null && (showSavingsLabels && (activeCount <= 3 || isFocused));
-              const showMidText = isFocused || activeCount <= 2;
+                return (
+                  <g
+                    key={pair.provider}
+                    style={{ opacity: isDimmed ? 0.14 : 1, transition: 'opacity 0.16s ease' }}
+                  >
+                    {modelsToSpan.map(({ model, role }) => {
+                      const rL = getXRate(model, 'light');
+                      const rM = getXRate(model, 'medium');
+                      const rH = getXRate(model, 'high');
+                      if (!rL || !rM || !rH) return null;
+                      const xL = xScale(rL);
+                      const xM = xScale(rM);
+                      const xH = xScale(rH);
+                      const py = yScale(getY(model)!);
+                      const tL = estimateTurnsForEffort(model, 'light');
+                      const tH = estimateTurnsForEffort(model, 'high');
+                      const showTag = showSavingsLabels || isFocused;
 
-              return (
-                <g
-                  key={pair.provider}
-                  style={{ opacity: isDimmed ? 0.14 : 1, transition: 'opacity 0.16s ease' }}
-                >
-                  {canArrow && (
-                    <line
-                      x1={sx}
-                      y1={sy}
-                      x2={ex}
-                      y2={ey}
-                      stroke={pair.color}
-                      strokeWidth={isFocused ? 2.8 : 2.1}
-                      markerEnd={`url(#arrow-${pair.provider})`}
-                    />
-                  )}
-
-                  {showSavings && burnRatio && yDiff !== null && (
-                    <text
-                      x={mx}
-                      y={my + (pair.provider === 'anthropic' || pair.provider === 'glm' || pair.provider === 'meta' ? 18 : -13)}
-                      textAnchor="middle"
-                      fontFamily="IBM Plex Mono, monospace"
-                      fontSize={9.5}
-                      fontWeight={700}
-                      fill={pair.color}
-                      stroke="#ffffff"
-                      strokeWidth={3.5}
-                      paintOrder="stroke"
-                      pointerEvents="none"
-                    >
-                      {burnRatio >= 10 ? Math.round(burnRatio) : burnRatio.toFixed(1)}× odavam (
-                      {yDiff >= 0 ? `+${yDiff.toFixed(1)}` : yDiff.toFixed(1)}
-                      {yMetric === 'eki' ? '%' : ''})
-                    </text>
-                  )}
-
-                  {showMidTiers &&
-                    mids.map((m, idx) => {
-                      const mxp = xScale(m.blendedPricePer1M!);
-                      const myp = yScale(getY(m)!);
                       return (
-                        <g key={m.id}>
+                        <g key={`${pair.provider}-${model.id}`}>
+                          <line
+                            x1={xL}
+                            y1={py}
+                            x2={xH}
+                            y2={py}
+                            stroke={pair.color}
+                            strokeWidth={role === 'heavy' ? 2.4 : 2.8}
+                            strokeOpacity={0.7}
+                          />
+                          {/* Light dot */}
                           <circle
-                            cx={mxp}
-                            cy={myp}
-                            r={4.8}
+                            cx={xL}
+                            cy={py}
+                            r={4.2}
                             fill={pair.color}
-                            stroke="#ffffff"
-                            strokeWidth={1.3}
                             className="chart-point"
                             onMouseEnter={(e) => {
                               setHoveredProvider(pair.provider);
-                              setHovered({
-                                model: m,
-                                providerLabel: pair.label,
-                                role: 'mid',
-                                x: e.clientX,
-                                y: e.clientY,
-                              });
+                              setHovered({ model, providerLabel: pair.label, role, x: e.clientX, y: e.clientY });
                             }}
                             onMouseMove={(e) =>
-                              setHovered({
-                                model: m,
-                                providerLabel: pair.label,
-                                role: 'mid',
-                                x: e.clientX,
-                                y: e.clientY,
-                              })
+                              setHovered({ model, providerLabel: pair.label, role, x: e.clientX, y: e.clientY })
                             }
                             onMouseLeave={() => {
                               setHovered(null);
                               setHoveredProvider(null);
                             }}
                           />
-                          {showMidText && (
+                          {/* Medium ringed dot */}
+                          <circle
+                            cx={xM}
+                            cy={py}
+                            r={4.8}
+                            fill="#ffffff"
+                            stroke={pair.color}
+                            strokeWidth={2}
+                            className="chart-point"
+                            onMouseEnter={(e) => {
+                              setHoveredProvider(pair.provider);
+                              setHovered({ model, providerLabel: pair.label, role, x: e.clientX, y: e.clientY });
+                            }}
+                            onMouseMove={(e) =>
+                              setHovered({ model, providerLabel: pair.label, role, x: e.clientX, y: e.clientY })
+                            }
+                            onMouseLeave={() => {
+                              setHovered(null);
+                              setHoveredProvider(null);
+                            }}
+                          />
+                          {/* High bold ring */}
+                          <circle
+                            cx={xH}
+                            cy={py}
+                            r={5.8}
+                            fill="#ffffff"
+                            stroke="#161616"
+                            strokeWidth={2.2}
+                            className="chart-point"
+                            onMouseEnter={(e) => {
+                              setHoveredProvider(pair.provider);
+                              setHovered({ model, providerLabel: pair.label, role, x: e.clientX, y: e.clientY });
+                            }}
+                            onMouseMove={(e) =>
+                              setHovered({ model, providerLabel: pair.label, role, x: e.clientX, y: e.clientY })
+                            }
+                            onMouseLeave={() => {
+                              setHovered(null);
+                              setHoveredProvider(null);
+                            }}
+                          />
+                          <text
+                            x={xL - 9}
+                            y={py + 4}
+                            textAnchor="end"
+                            fontFamily="IBM Plex Sans, sans-serif"
+                            fontSize={10.5}
+                            fontWeight={role === 'sweet' ? 700 : 600}
+                            fill={pair.color}
+                            stroke="#ffffff"
+                            strokeWidth={3}
+                            paintOrder="stroke"
+                            pointerEvents="none"
+                          >
+                            {model.name}
+                          </text>
+                          {showTag && tL && tH && (
                             <text
-                              x={mxp}
-                              y={myp + (idx % 2 === 0 ? -11 : 16)}
-                              textAnchor="middle"
+                              x={xH + 10}
+                              y={py + 4}
+                              textAnchor="start"
                               fontFamily="IBM Plex Mono, monospace"
-                              fontSize={9.2}
+                              fontSize={9.5}
                               fontWeight={600}
                               fill="#4a463f"
                               stroke="#ffffff"
@@ -620,180 +770,320 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
                               paintOrder="stroke"
                               pointerEvents="none"
                             >
-                              {m.name}
+                              {xMetric === 'turns'
+                                ? `~${tL}→~${tH}`
+                                : `${(rH / rL).toFixed(1)}×`}
                             </text>
                           )}
                         </g>
                       );
                     })}
+                  </g>
+                );
+              })}
 
-                  {/* Heavy flagship */}
-                  {canArrow && (
-                    <>
-                      <circle
-                        cx={x1}
-                        cy={y1}
-                        r={6.5}
-                        fill="#ffffff"
+            {/* SINGLE EFFORT MODE (Light / Medium / High) */}
+            {!isCompareMode &&
+              visiblePairs.map(({ pair, heavy, mids, sweet, canArrow, burnRatio, yDiff }) => {
+                const isDimmed = hoveredProvider !== null && hoveredProvider !== pair.provider;
+                const isFocused = hoveredProvider === pair.provider;
+                const rHeavy = getXRate(heavy, activeEffort);
+                const rSweet = getXRate(sweet, activeEffort);
+                if (!rHeavy || !rSweet) return null;
+
+                const x1 = xScale(rHeavy);
+                const y1 = yScale(getY(heavy)!);
+                const x2 = xScale(rSweet);
+                const y2 = yScale(getY(sweet)!);
+
+                const dx = x2 - x1;
+                const dy = y2 - y1;
+                const dist = Math.hypot(dx, dy) || 1;
+                const sx = x1 + (dx / dist) * 10;
+                const sy = y1 + (dy / dist) * 10;
+                const ex = x2 - (dx / dist) * 12;
+                const ey = y2 - (dy / dist) * 12;
+                const mx = (sx + ex) / 2;
+                const my = (sy + ey) / 2;
+
+                const showSavings =
+                  canArrow && burnRatio !== null && yDiff !== null && (showSavingsLabels || isFocused);
+                const showMidText = isFocused || activeCount <= 2;
+
+                return (
+                  <g
+                    key={pair.provider}
+                    style={{ opacity: isDimmed ? 0.14 : 1, transition: 'opacity 0.16s ease' }}
+                  >
+                    {canArrow && (
+                      <line
+                        x1={sx}
+                        y1={sy}
+                        x2={ex}
+                        y2={ey}
                         stroke={pair.color}
-                        strokeWidth={2.4}
-                        className="chart-point"
-                        onMouseEnter={(e) => {
-                          setHoveredProvider(pair.provider);
-                          setHovered({
-                            model: heavy,
-                            providerLabel: pair.label,
-                            role: 'heavy',
-                            x: e.clientX,
-                            y: e.clientY,
-                          });
-                        }}
-                        onMouseMove={(e) =>
-                          setHovered({
-                            model: heavy,
-                            providerLabel: pair.label,
-                            role: 'heavy',
-                            x: e.clientX,
-                            y: e.clientY,
-                          })
-                        }
-                        onMouseLeave={() => {
-                          setHovered(null);
-                          setHoveredProvider(null);
-                        }}
+                        strokeWidth={isFocused ? 2.8 : 2.1}
+                        markerEnd={`url(#arrow-${pair.provider})`}
                       />
-                      {(activeCount <= 5 || isFocused) && (
-                        <text
-                          x={x1}
-                          y={y1 + (pair.provider === 'anthropic' ? 18 : -11)}
-                          textAnchor={x1 > W - pad.right - 70 ? 'end' : 'middle'}
-                          fontFamily="IBM Plex Sans, sans-serif"
-                          fontSize={10.5}
-                          fontWeight={600}
-                          fill="#4a463f"
-                          stroke="#ffffff"
-                          strokeWidth={3}
-                          paintOrder="stroke"
-                          pointerEvents="none"
-                        >
-                          {heavy.name}
-                        </text>
-                      )}
-                    </>
-                  )}
+                    )}
 
-                  {/* Sweet Spot diamond */}
-                  <path
-                    d={`M ${x2} ${y2 - 7.5} L ${x2 + 7.5} ${y2} L ${x2} ${y2 + 7.5} L ${x2 - 7.5} ${y2} Z`}
-                    fill={pair.color}
-                    stroke="#161616"
-                    strokeWidth={1.2}
-                    className="chart-point"
-                    onMouseEnter={(e) => {
-                      setHoveredProvider(pair.provider);
-                      setHovered({
-                        model: sweet,
-                        providerLabel: pair.label,
-                        role: 'sweet',
-                        x: e.clientX,
-                        y: e.clientY,
-                      });
-                    }}
-                    onMouseMove={(e) =>
-                      setHovered({
-                        model: sweet,
-                        providerLabel: pair.label,
-                        role: 'sweet',
-                        x: e.clientX,
-                        y: e.clientY,
-                      })
-                    }
-                    onMouseLeave={() => {
-                      setHovered(null);
-                      setHoveredProvider(null);
-                    }}
-                  />
-                  <text
-                    x={x2 < pad.left + 115 ? x2 + 12 : x2 - 11}
-                    y={y2 + (pair.provider === 'anthropic' ? 17 : 4)}
-                    textAnchor={x2 < pad.left + 115 ? 'start' : 'end'}
-                    fontFamily="IBM Plex Sans, sans-serif"
-                    fontSize={10.8}
-                    fontWeight={700}
-                    fill={pair.color}
-                    stroke="#ffffff"
-                    strokeWidth={3.5}
-                    paintOrder="stroke"
-                    pointerEvents="none"
-                  >
-                    {sweet.name}
-                  </text>
-                </g>
-              );
-            })}
+                    {showSavings && burnRatio && yDiff !== null && (
+                      <text
+                        x={mx}
+                        y={
+                          my +
+                          (pair.provider === 'anthropic' ||
+                          pair.provider === 'glm' ||
+                          pair.provider === 'meta'
+                            ? 18
+                            : -13)
+                        }
+                        textAnchor="middle"
+                        fontFamily="IBM Plex Mono, monospace"
+                        fontSize={9.5}
+                        fontWeight={700}
+                        fill={pair.color}
+                        stroke="#ffffff"
+                        strokeWidth={3.5}
+                        paintOrder="stroke"
+                        pointerEvents="none"
+                      >
+                        {burnRatio >= 10 ? Math.round(burnRatio) : burnRatio.toFixed(1)}×{' '}
+                        {xMetric === 'price' ? 'odavam' : 'aeglasem kulu'} (
+                        {yDiff >= 0 ? `+${yDiff.toFixed(1)}` : yDiff.toFixed(1)}
+                        {yMetric === 'eki' ? '%' : ''})
+                      </text>
+                    )}
 
-            {/* China spotlight standalone models */}
-            {spotlightModels.map(({ model, org, color }) => {
-              const isDimmed = hoveredProvider !== null && hoveredProvider !== model.id;
-              const cx = xScale(model.blendedPricePer1M!);
-              const cy = yScale(getY(model)!);
-              return (
-                <g
-                  key={model.id}
-                  style={{ opacity: isDimmed ? 0.14 : 1, transition: 'opacity 0.16s ease' }}
-                >
-                  <rect
-                    x={cx - 5.5}
-                    y={cy - 5.5}
-                    width={11}
-                    height={11}
-                    rx={1.5}
-                    fill={color}
-                    stroke="#161616"
-                    strokeWidth={1.1}
-                    className="chart-point"
-                    onMouseEnter={(e) => {
-                      setHoveredProvider(model.id);
-                      setHovered({
-                        model,
-                        providerLabel: `${org} (Hiina)`,
-                        role: 'mid',
-                        x: e.clientX,
-                        y: e.clientY,
-                      });
-                    }}
-                    onMouseMove={(e) =>
-                      setHovered({
-                        model,
-                        providerLabel: `${org} (Hiina)`,
-                        role: 'mid',
-                        x: e.clientX,
-                        y: e.clientY,
-                      })
-                    }
-                    onMouseLeave={() => {
-                      setHovered(null);
-                      setHoveredProvider(null);
-                    }}
-                  />
-                  <text
-                    x={cx + (model.name === 'Tencent Hy4' ? -9 : 9)}
-                    y={cy - 6}
-                    textAnchor={model.name === 'Tencent Hy4' ? 'end' : 'start'}
-                    fontFamily="IBM Plex Sans, sans-serif"
-                    fontSize={10.5}
-                    fontWeight={700}
-                    fill={color}
-                    stroke="#ffffff"
-                    strokeWidth={3.5}
-                    paintOrder="stroke"
-                    pointerEvents="none"
+                    {showMidTiers &&
+                      mids.map((m, idx) => {
+                        const rMid = getXRate(m, activeEffort);
+                        if (!rMid) return null;
+                        const mxp = xScale(rMid);
+                        const myp = yScale(getY(m)!);
+                        return (
+                          <g key={m.id}>
+                            <circle
+                              cx={mxp}
+                              cy={myp}
+                              r={4.8}
+                              fill={pair.color}
+                              stroke="#ffffff"
+                              strokeWidth={1.3}
+                              className="chart-point"
+                              onMouseEnter={(e) => {
+                                setHoveredProvider(pair.provider);
+                                setHovered({
+                                  model: m,
+                                  providerLabel: pair.label,
+                                  role: 'mid',
+                                  x: e.clientX,
+                                  y: e.clientY,
+                                });
+                              }}
+                              onMouseMove={(e) =>
+                                setHovered({
+                                  model: m,
+                                  providerLabel: pair.label,
+                                  role: 'mid',
+                                  x: e.clientX,
+                                  y: e.clientY,
+                                })
+                              }
+                              onMouseLeave={() => {
+                                setHovered(null);
+                                setHoveredProvider(null);
+                              }}
+                            />
+                            {showMidText && (
+                              <text
+                                x={mxp}
+                                y={myp + (idx % 2 === 0 ? -11 : 16)}
+                                textAnchor="middle"
+                                fontFamily="IBM Plex Mono, monospace"
+                                fontSize={9.2}
+                                fontWeight={600}
+                                fill="#4a463f"
+                                stroke="#ffffff"
+                                strokeWidth={3}
+                                paintOrder="stroke"
+                                pointerEvents="none"
+                              >
+                                {m.name}
+                              </text>
+                            )}
+                          </g>
+                        );
+                      })}
+
+                    {canArrow && (
+                      <>
+                        <circle
+                          cx={x1}
+                          cy={y1}
+                          r={6.5}
+                          fill="#ffffff"
+                          stroke={pair.color}
+                          strokeWidth={2.4}
+                          className="chart-point"
+                          onMouseEnter={(e) => {
+                            setHoveredProvider(pair.provider);
+                            setHovered({
+                              model: heavy,
+                              providerLabel: pair.label,
+                              role: 'heavy',
+                              x: e.clientX,
+                              y: e.clientY,
+                            });
+                          }}
+                          onMouseMove={(e) =>
+                            setHovered({
+                              model: heavy,
+                              providerLabel: pair.label,
+                              role: 'heavy',
+                              x: e.clientX,
+                              y: e.clientY,
+                            })
+                          }
+                          onMouseLeave={() => {
+                            setHovered(null);
+                            setHoveredProvider(null);
+                          }}
+                        />
+                        {(activeCount <= 5 || isFocused) && (
+                          <text
+                            x={x1}
+                            y={y1 + (pair.provider === 'anthropic' ? 18 : -11)}
+                            textAnchor={x1 > W - pad.right - 70 ? 'end' : 'middle'}
+                            fontFamily="IBM Plex Sans, sans-serif"
+                            fontSize={10.5}
+                            fontWeight={600}
+                            fill="#4a463f"
+                            stroke="#ffffff"
+                            strokeWidth={3}
+                            paintOrder="stroke"
+                            pointerEvents="none"
+                          >
+                            {heavy.name}
+                          </text>
+                        )}
+                      </>
+                    )}
+
+                    <path
+                      d={`M ${x2} ${y2 - 7.5} L ${x2 + 7.5} ${y2} L ${x2} ${y2 + 7.5} L ${x2 - 7.5} ${y2} Z`}
+                      fill={pair.color}
+                      stroke="#161616"
+                      strokeWidth={1.2}
+                      className="chart-point"
+                      onMouseEnter={(e) => {
+                        setHoveredProvider(pair.provider);
+                        setHovered({
+                          model: sweet,
+                          providerLabel: pair.label,
+                          role: 'sweet',
+                          x: e.clientX,
+                          y: e.clientY,
+                        });
+                      }}
+                      onMouseMove={(e) =>
+                        setHovered({
+                          model: sweet,
+                          providerLabel: pair.label,
+                          role: 'sweet',
+                          x: e.clientX,
+                          y: e.clientY,
+                        })
+                      }
+                      onMouseLeave={() => {
+                        setHovered(null);
+                        setHoveredProvider(null);
+                      }}
+                    />
+                    <text
+                      x={x2 < pad.left + 115 ? x2 + 12 : x2 - 11}
+                      y={y2 + (pair.provider === 'anthropic' ? 17 : 4)}
+                      textAnchor={x2 < pad.left + 115 ? 'start' : 'end'}
+                      fontFamily="IBM Plex Sans, sans-serif"
+                      fontSize={10.8}
+                      fontWeight={700}
+                      fill={pair.color}
+                      stroke="#ffffff"
+                      strokeWidth={3.5}
+                      paintOrder="stroke"
+                      pointerEvents="none"
+                    >
+                      {sweet.name}
+                    </text>
+                  </g>
+                );
+              })}
+
+            {/* China spotlight standalone models (in single-effort mode) */}
+            {!isCompareMode &&
+              spotlightModels.map(({ model, org, color }) => {
+                const rVal = getXRate(model, activeEffort);
+                if (!rVal) return null;
+                const isDimmed = hoveredProvider !== null && hoveredProvider !== model.id;
+                const cx = xScale(rVal);
+                const cy = yScale(getY(model)!);
+                return (
+                  <g
+                    key={model.id}
+                    style={{ opacity: isDimmed ? 0.14 : 1, transition: 'opacity 0.16s ease' }}
                   >
-                    {model.name}
-                  </text>
-                </g>
-              );
-            })}
+                    <rect
+                      x={cx - 5.5}
+                      y={cy - 5.5}
+                      width={11}
+                      height={11}
+                      rx={1.5}
+                      fill={color}
+                      stroke="#161616"
+                      strokeWidth={1.1}
+                      className="chart-point"
+                      onMouseEnter={(e) => {
+                        setHoveredProvider(model.id);
+                        setHovered({
+                          model,
+                          providerLabel: `${org} (Hiina)`,
+                          role: 'mid',
+                          x: e.clientX,
+                          y: e.clientY,
+                        });
+                      }}
+                      onMouseMove={(e) =>
+                        setHovered({
+                          model,
+                          providerLabel: `${org} (Hiina)`,
+                          role: 'mid',
+                          x: e.clientX,
+                          y: e.clientY,
+                        })
+                      }
+                      onMouseLeave={() => {
+                        setHovered(null);
+                        setHoveredProvider(null);
+                      }}
+                    />
+                    <text
+                      x={cx + (model.name === 'Tencent Hy4' ? -9 : 9)}
+                      y={cy - 6}
+                      textAnchor={model.name === 'Tencent Hy4' ? 'end' : 'start'}
+                      fontFamily="IBM Plex Sans, sans-serif"
+                      fontSize={10.5}
+                      fontWeight={700}
+                      fill={color}
+                      stroke="#ffffff"
+                      strokeWidth={3.5}
+                      paintOrder="stroke"
+                      pointerEvents="none"
+                    >
+                      {model.name}
+                    </text>
+                  </g>
+                );
+              })}
 
             {visiblePairs.length === 0 && spotlightModels.length === 0 && (
               <text
@@ -817,7 +1107,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
               fontWeight={600}
               fill="#4a463f"
             >
-              Suhteline arvutuskulu / limiidikoormus (3:1 segahind USD / 1M tokenit, log-skaala)
+              {xAxisTitle}
             </text>
             <text
               transform={`translate(16 ${pad.top + plotH / 2}) rotate(-90)`}
@@ -836,14 +1126,13 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
 
         <div className="chart-footnote">
           <span>
-            NB: videomudel <strong>Muse Video 2</strong> ($0.08/sek) on võrdluses{' '}
-            <strong>Joonisel 2 (Video &amp; pilt)</strong>.
+            Mõtlemistokenid loetakse väljundiks: <strong>Light +0</strong> ·{' '}
+            <strong>Medium +2.5k</strong> · <strong>High +9k</strong> tokenit (3k sisend + 1k nähtav
+            väljund). Y-telg jääb ametlikuks ECI/EKI skooriks.
           </span>
           <span>
-            Näidatakse <strong>{visiblePairs.length}</strong> pakkuja redelit ·{' '}
-            {visiblePairs.length === 1
-              ? visiblePairs[0].pair.quotaContext
-              : 'Mida vähem pakkujaid valid, seda selgemalt paistavad vahetasemete nimed.'}
+            Näidatakse <strong>{visiblePairs.length}</strong> pakkujat · Videomudel{' '}
+            <strong>Muse Video 2</strong> ($0.08/sek) on Joonisel 2.
           </span>
         </div>
       </div>
@@ -852,8 +1141,8 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
         <div
           className="floating-tooltip"
           style={{
-            left: Math.min(window.innerWidth - 305, hovered.x + 16),
-            top: Math.max(12, Math.min(window.innerHeight - 230, hovered.y - 16)),
+            left: Math.min(window.innerWidth - 315, hovered.x + 16),
+            top: Math.max(12, Math.min(window.innerHeight - 280, hovered.y - 16)),
           }}
         >
           <div className="tt-head">
@@ -887,14 +1176,26 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
                   <span className="tt-val">{hovered.model.benchmarks.eki_et.toFixed(1)}%</span>
                 </>
               )}
-            <span className="tt-key">Segahind (3:1)</span>
+            <span className="tt-key">API segahind (3:1)</span>
             <span className="tt-val">{formatPrice(hovered.model.blendedPricePer1M)} / 1M</span>
-            <span className="tt-key">$20 API maht</span>
+            <span className="tt-key">Light (+0 mõtl.)</span>
             <span className="tt-val">
-              {hovered.model.blendedPricePer1M
-                ? `~${(20 / hovered.model.blendedPricePer1M).toFixed(1)}M tok.`
-                : '—'}
+              {formatBurnSpeed(computeEffortBurnRate(hovered.model, 'light'))} · ~
+              {estimateTurnsForEffort(hovered.model, 'light') ?? '—'}/5h
             </span>
+            <span className="tt-key">Medium (+2.5k)</span>
+            <span className="tt-val">
+              {formatBurnSpeed(computeEffortBurnRate(hovered.model, 'medium'))} · ~
+              {estimateTurnsForEffort(hovered.model, 'medium') ?? '—'}/5h
+            </span>
+            <span className="tt-key">High (+9k mõtl.)</span>
+            <span className="tt-val" style={{ color: '#e6c681' }}>
+              {formatBurnSpeed(computeEffortBurnRate(hovered.model, 'high'))} · ~
+              {estimateTurnsForEffort(hovered.model, 'high') ?? '—'}/5h
+            </span>
+          </div>
+          <div className="tt-hint">
+            Režiim: {burnTierLabel(computeEffortBurnRate(hovered.model, activeEffort)).text}
           </div>
         </div>
       )}

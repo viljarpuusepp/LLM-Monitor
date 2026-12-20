@@ -118,6 +118,7 @@ export const AdvisorApp: React.FC = () => {
 
         <PlanNeedsMatrix
           isStudent={isStudent}
+          models={dataset.models}
           onFocusProvider={(p) => setFocusedProvider(p)}
         />
 

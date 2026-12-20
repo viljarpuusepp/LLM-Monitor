@@ -1,6 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import type { ModelRecord } from '../../types/llm';
 import {
+  estimateTurnsPerWindow,
+  findModelByName,
   type FocusedProviderFilter,
+  formatBurnSpeed,
   getEffectivePrice,
   isChinaProvider,
   NEED_COLUMNS,
@@ -12,6 +16,7 @@ import {
 
 interface PlanNeedsMatrixProps {
   isStudent: boolean;
+  models: ModelRecord[];
   onFocusProvider: (p: FocusedProviderFilter) => void;
 }
 
@@ -28,6 +33,7 @@ function styleForScore(score: number): { bg: string; color: string; label: strin
 
 export const PlanNeedsMatrix: React.FC<PlanNeedsMatrixProps> = ({
   isStudent,
+  models,
   onFocusProvider,
 }) => {
   const [tierFilter, setTierFilter] = useState<PlanTierFilter>('all');
@@ -268,16 +274,32 @@ export const PlanNeedsMatrix: React.FC<PlanNeedsMatrixProps> = ({
               </p>
             </div>
             <div>
-              <div className="plan-detail-label">Mudelijaotus paketi sees</div>
-              <div className="mono" style={{ fontSize: 11.5, color: 'var(--accent-open-deep)' }}>
-                80% töö: {selectedPlan.dailyDriverModel}
-              </div>
-              <div
-                className="mono"
-                style={{ fontSize: 11.5, color: 'var(--accent-closed-deep)', marginTop: 4 }}
-              >
-                20% tipp: {selectedPlan.heavyModel}
-              </div>
+              <div className="plan-detail-label">Mudelijaotus &amp; limiidikulu paketi sees</div>
+              {(() => {
+                const dailyRec = findModelByName(models, selectedPlan.dailyDriverModel);
+                const heavyRec = findModelByName(models, selectedPlan.heavyModel);
+                const dailyTurns = estimateTurnsPerWindow(dailyRec?.blendedPricePer1M);
+                const heavyTurns = estimateTurnsPerWindow(heavyRec?.blendedPricePer1M);
+                return (
+                  <>
+                    <div className="mono" style={{ fontSize: 11.5, color: 'var(--accent-open-deep)' }}>
+                      80% töö: {selectedPlan.dailyDriverModel}
+                      {dailyRec?.blendedPricePer1M
+                        ? ` (${formatBurnSpeed(dailyRec.blendedPricePer1M)} · ~${dailyTurns} pär./5h)`
+                        : ''}
+                    </div>
+                    <div
+                      className="mono"
+                      style={{ fontSize: 11.5, color: 'var(--accent-closed-deep)', marginTop: 4 }}
+                    >
+                      20% tipp: {selectedPlan.heavyModel}
+                      {heavyRec?.blendedPricePer1M
+                        ? ` (${formatBurnSpeed(heavyRec.blendedPricePer1M)} · ~${heavyTurns} pär./5h)`
+                        : ''}
+                    </div>
+                  </>
+                );
+              })()}
               <p style={{ margin: '6px 0 0', color: 'var(--ink-muted)', fontSize: 11.5 }}>
                 {selectedPlan.bestFor}
               </p>

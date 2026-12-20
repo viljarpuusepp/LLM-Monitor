@@ -928,6 +928,87 @@ export function getEffectivePrice(plan: SubscriptionPlan, isStudent: boolean): n
   return isStudent ? plan.eduPriceUsd : plan.standardPriceUsd;
 }
 
+// Transparent quota-burn helpers (baseline: $1.00 / 1M blended tokens = 1× burn speed;
+// illustrative 5-hour rolling window assumes ~$1 compute equivalent at 4,000 tokens/turn -> 250 / price)
+export function estimateTurnsPerWindow(blendedPricePer1M: number | null | undefined): number | null {
+  if (!blendedPricePer1M || blendedPricePer1M <= 0) return null;
+  return Math.max(1, Math.round(250 / blendedPricePer1M));
+}
+
+export function formatBurnSpeed(blendedPricePer1M: number | null | undefined): string {
+  if (!blendedPricePer1M || blendedPricePer1M <= 0) return '—';
+  if (blendedPricePer1M >= 10) return `${Math.round(blendedPricePer1M)}×`;
+  if (blendedPricePer1M >= 1) return `${blendedPricePer1M.toFixed(1).replace(/\.0$/, '')}×`;
+  return `${blendedPricePer1M.toFixed(2)}×`;
+}
+
+export function burnTierLabel(
+  blendedPricePer1M: number | null | undefined
+): { text: string; tone: 'heavy' | 'mid' | 'light' } {
+  if (!blendedPricePer1M || blendedPricePer1M >= 6) {
+    return { text: 'Põletab kiirelt', tone: 'heavy' };
+  }
+  if (blendedPricePer1M >= 1) {
+    return { text: 'Tasakaalus', tone: 'mid' };
+  }
+  return { text: 'Kestab kaua', tone: 'light' };
+}
+
+// Reasoning-effort (Light / Medium / High) quota-burn helpers.
+// OpenAI, Anthropic, and Google all bill hidden thinking tokens as output tokens.
+// Standard turn = 3,000 input tokens + 1,000 visible output tokens + hidden thinking tokens.
+export type ReasoningEffort = 'light' | 'medium' | 'high';
+export type EffortMode = ReasoningEffort | 'compare';
+
+export const EFFORT_META: Record<
+  ReasoningEffort,
+  { label: string; short: string; inputTok: number; outputTok: number; thinkingTok: number }
+> = {
+  light: { label: 'Light', short: 'L', inputTok: 3000, outputTok: 1000, thinkingTok: 0 },
+  medium: { label: 'Medium', short: 'M', inputTok: 3000, outputTok: 3500, thinkingTok: 2500 },
+  high: { label: 'High', short: 'H', inputTok: 3000, outputTok: 10000, thinkingTok: 9000 },
+};
+
+export function computeTurnCostUsd(
+  model: ModelRecord | null | undefined,
+  effort: ReasoningEffort
+): number | null {
+  if (!model) return null;
+  const meta = EFFORT_META[effort];
+  const inP = model.inputPricePer1M;
+  const outP = model.outputPricePer1M;
+  if (inP !== null && outP !== null && inP >= 0 && outP >= 0) {
+    const cost = (meta.inputTok * inP + meta.outputTok * outP) / 1_000_000;
+    return cost > 0 ? cost : null;
+  }
+  if (model.blendedPricePer1M && model.blendedPricePer1M > 0) {
+    // Fallback multiplier if split input/output pricing missing
+    const mult = effort === 'light' ? 1 : effort === 'medium' ? 2.25 : 5.5;
+    return (4000 * model.blendedPricePer1M * mult) / 1_000_000;
+  }
+  return null;
+}
+
+// Normalized so 1× = Light turn (4,000 tok) at $1.00 / 1M blended (= $0.004 / turn)
+export function computeEffortBurnRate(
+  model: ModelRecord | null | undefined,
+  effort: ReasoningEffort
+): number | null {
+  const turnCost = computeTurnCostUsd(model, effort);
+  if (turnCost === null) return null;
+  return turnCost / 0.004;
+}
+
+// Illustrative turns in a ~$1 compute-equivalent 5-hour rolling window
+export function estimateTurnsForEffort(
+  model: ModelRecord | null | undefined,
+  effort: ReasoningEffort
+): number | null {
+  const turnCost = computeTurnCostUsd(model, effort);
+  if (turnCost === null || turnCost <= 0) return null;
+  return Math.max(1, Math.round(1.0 / turnCost));
+}
+
 export function recommendPlans(
   useCaseIds: UseCaseId[],
   budget: BudgetTier,
