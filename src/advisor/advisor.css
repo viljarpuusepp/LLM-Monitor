@@ -1,0 +1,240 @@
+/* ==========================================================================
+   LLM Paketi- ja Limiidijuhend — Advisor-specific broadsheet layout classes
+   Inherits all CVI tokens from ../styles/cvi.css
+   ========================================================================== */
+
+.edu-switch-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.edu-switch-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--ink-muted);
+}
+
+/* Interactive Needs Recommender */
+.recommender-panel {
+  margin-top: 16px;
+  border-top: 2px solid var(--ink-primary);
+  border-bottom: 1px solid var(--ink-primary);
+  padding: 18px 0;
+}
+
+.rec-controls-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 24px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.rec-option-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.rec-chip {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  padding: 7px 11px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.rec-chip:hover {
+  border-color: var(--ink-primary);
+  color: var(--ink-primary);
+}
+
+.rec-chip.active {
+  background: var(--ink-primary);
+  border-color: var(--ink-primary);
+  color: #f6f4ef;
+}
+
+.rec-chip-hint {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 400;
+  opacity: 0.78;
+  margin-top: 1px;
+}
+
+.rec-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rec-reset-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent-open-deep);
+  cursor: pointer;
+  border-bottom: 1px solid transparent;
+}
+
+.rec-reset-btn:hover {
+  border-bottom-color: var(--accent-open-deep);
+}
+
+.rec-chip-title-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rec-chip-check {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #e6c681;
+}
+
+/* 3-Column Hairline Verdict Strip */
+.verdict-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1.2fr 1fr;
+  margin-top: 18px;
+}
+
+.verdict-col {
+  padding: 4px 20px 4px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.verdict-col + .verdict-col {
+  border-left: 1px solid var(--border);
+  padding-left: 20px;
+}
+
+.verdict-kicker {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-closed);
+}
+
+.verdict-kicker.vermilion {
+  color: var(--accent-open-deep);
+}
+
+.verdict-kicker.ochre {
+  color: var(--accent-signal-ink);
+}
+
+.verdict-title {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.18;
+  color: var(--ink-primary);
+}
+
+.verdict-price {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.verdict-copy {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: var(--ink-secondary);
+}
+
+.verdict-meta {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+/* EDU Alert Line */
+.edu-callout {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--accent-signal-tint);
+  border-left: 3px solid var(--accent-signal);
+  font-size: 12.5px;
+  color: var(--accent-signal-ink);
+  line-height: 1.48;
+}
+
+/* Matrix inline detail drawer */
+.plan-detail-drawer {
+  padding: 14px 18px;
+  background: #faf8f4;
+  border-top: 1.5px solid var(--ink-primary);
+  display: grid;
+  grid-template-columns: 1.1fr 1.2fr 1fr;
+  gap: 20px;
+  font-size: 12.5px;
+}
+
+.plan-detail-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+/* Rating box inside Plan Matrix */
+.score-box {
+  height: 30px;
+  margin: 5px 3px;
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+@media (max-width: 1024px) {
+  .rec-controls-grid,
+  .verdict-grid,
+  .plan-detail-drawer {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .verdict-col + .verdict-col {
+    border-left: none;
+    padding-left: 0;
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+  }
+}

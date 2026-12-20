@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="et">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Seletuskiri ja CVI — Milline LLM valida? (LTAT.02.008)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-canvas: #f6f4ef;
+        --bg-surface: #ffffff;
+        --bg-subtle: #ece8df;
+        --border: #dcd6ca;
+        --border-strong: #b9b1a2;
+        --ink-primary: #161616;
+        --ink-secondary: #4a463f;
+        --ink-muted: #736d63;
+        --accent-closed: #1d4e89;
+        --accent-open: #c84b31;
+        --accent-signal: #b57c14;
+        --font-display: 'Newsreader', Georgia, serif;
+        --font-body: 'IBM Plex Sans', -apple-system, sans-serif;
+        --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg-canvas);
+        color: var(--ink-primary);
+        font-family: var(--font-body);
+        font-size: 14.5px;
+        line-height: 1.6;
+      }
+      .page { max-width: 980px; margin: 0 auto; padding: 24px 28px 64px; }
+      .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+      .top-bar {
+        display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+        padding-bottom: 14px; border-bottom: 1px solid var(--border);
+      }
+      .btn {
+        display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 2px;
+        font-size: 12.5px; font-weight: 500; text-decoration: none; cursor: pointer;
+        border: 1px solid var(--border-strong); background: var(--bg-surface); color: var(--ink-primary);
+      }
+      .btn-primary { background: var(--ink-primary); border-color: var(--ink-primary); color: #f6f4ef; }
+      .hero { border-top: 3px solid var(--ink-primary); padding: 12px 0 24px; border-bottom: 1px solid var(--border); }
+      .eyebrow {
+        font-family: var(--font-mono); font-size: 10.5px; font-weight: 600;
+        letter-spacing: 0.09em; text-transform: uppercase; color: #8f2f1b;
+      }
+      h1 { font-family: var(--font-display); font-size: clamp(28px, 3.6vw, 40px); font-weight: 600; margin: 10px 0 8px; line-height: 1.1; letter-spacing: -0.025em; }
+      h2 { font-family: var(--font-display); font-size: 22px; font-weight: 600; margin: 4px 0 8px; letter-spacing: -0.015em; }
+      h3 { font-family: var(--font-display); font-size: 16px; font-weight: 600; margin: 0 0 6px; }
+      .meta-ledger {
+        display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+        margin-top: 20px; border-top: 2px solid var(--ink-primary); border-bottom: 1px solid var(--border);
+      }
+      .meta-item { padding: 12px 14px 12px 0; }
+      .meta-item + .meta-item { border-left: 1px solid var(--border); padding-left: 14px; }
+      .meta-label { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; color: var(--ink-muted); }
+      .meta-val { font-weight: 600; font-size: 13px; margin-top: 2px; }
+      .section { padding: 28px 0; border-bottom: 1px solid var(--border); }
+      .swatch-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+      .swatch-card { border: 1px solid var(--border); background: var(--bg-surface); }
+      .swatch-color { height: 48px; display: flex; align-items: flex-end; padding: 6px 8px; font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; }
+      .swatch-info { padding: 8px 10px; font-size: 11.5px; color: var(--ink-secondary); }
+      .swatch-name { font-weight: 600; color: var(--ink-primary); }
+      .type-list { border-top: 1.5px solid var(--ink-primary); border-bottom: 1px solid var(--border); background: var(--bg-surface); margin-top: 10px; }
+      .type-row { display: grid; grid-template-columns: 185px minmax(0, 1fr); gap: 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+      .type-row:last-child { border-bottom: none; }
+      .type-role { font-family: var(--font-mono); font-size: 10px; font-weight: 700; color: var(--accent-closed); text-transform: uppercase; }
+      .decision-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1.5px solid var(--ink-primary); border-bottom: 1px solid var(--border); }
+      .decision-card { padding: 15px 18px 15px 0; border-bottom: 1px solid var(--border); }
+      .decision-card:nth-child(even) { border-left: 1px solid var(--border); padding-left: 18px; padding-right: 0; }
+      .decision-card:nth-last-child(-n + 2) { border-bottom: none; }
+      .decision-card p { margin: 5px 0 0; font-size: 13.5px; color: var(--ink-secondary); }
+      .alt-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; background: var(--bg-surface); border: 1px solid var(--border); }
+      .alt-table th { text-align: left; background: var(--bg-subtle); padding: 9px 12px; border-bottom: 1.5px solid var(--ink-primary); font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; }
+      .alt-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--ink-secondary); vertical-align: top; }
+      .alt-table td:first-child { font-weight: 600; color: var(--ink-primary); width: 26%; }
+      .note-box { margin-top: 16px; padding: 14px 18px; border-left: 3px solid var(--accent-closed); background: var(--bg-surface); border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: 13.5px; color: var(--ink-secondary); }
+      .ramp-row { display: flex; margin-top: 8px; border: 1px solid var(--border-strong); }
+      .ramp-cell { flex: 1; height: 26px; display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 10px; font-weight: 600; }
+      footer { margin-top: 24px; padding-top: 14px; border-top: 2px solid var(--ink-primary); display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-muted); }
+      @media (max-width: 760px) { .meta-ledger, .swatch-grid, .decision-grid, .type-row { grid-template-columns: 1fr; } .meta-item + .meta-item, .decision-card:nth-child(even) { border-left: none; padding-left: 0; } }
+      @media print { body { background: #fff; } .top-bar { display: none; } .page { padding: 0; max-width: 100%; } .section { break-inside: avoid; } }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="hero">
+        <div class="top-bar">
+          <a href="./advisor.html" class="btn">← Tagasi paketi- ja limiidijuhendisse</a>
+          <button type="button" class="btn btn-primary" onclick="window.print()">Prindi / Salvesta PDF-ina</button>
+        </div>
+        <div class="eyebrow" style="margin-top: 16px;">Tartu Ülikool · LTAT.02.008 · Seletuskiri ja CVI (Eraldi versioon)</div>
+        <h1>Milline LLM valida? — Tasuta, EDU ja tasuliste pakettide juhend</h1>
+        <p style="margin: 0; color: var(--ink-secondary); max-width: 74ch;">
+          Visuaalne stiilileht (CVI), disainivalikute põhjendused, kaalutud alternatiivid ning
+          andmeallikate ja piirangute dokumentatsioon (seisuga detsember 2026).
+        </p>
+        <div class="meta-ledger">
+          <div class="meta-item"><div class="meta-label">Autor</div><div class="meta-val">[Sinu Nimi]</div></div>
+          <div class="meta-item"><div class="meta-label">Matriklinumber</div><div class="meta-val mono">[C12345]</div></div>
+          <div class="meta-item"><div class="meta-label">Formaat</div><div class="meta-val">Interaktiivne dashboard</div></div>
+          <div class="meta-item"><div class="meta-label">Sihtrühm</div><div class="meta-val">Tudengid ja igapäevakasutajad</div></div>
+        </div>
+      </header>
+
+      <section class="section">
+        <div class="eyebrow">01 / Visuaalne stiilileht (CVI)</div>
+        <h2>Värvipalett, tüpograafia ja kodeerimisreeglid</h2>
+        <div class="swatch-grid">
+          <div class="swatch-card"><div class="swatch-color" style="background:#f6f4ef;color:#161616;border-bottom:1px solid #dcd6ca;">#F6F4EF</div><div class="swatch-info"><div class="swatch-name">Archival Paper</div>Põhitaust</div></div>
+          <div class="swatch-card"><div class="swatch-color" style="background:#ffffff;color:#161616;border-bottom:1px solid #dcd6ca;">#FFFFFF</div><div class="swatch-info"><div class="swatch-name">Figure Plate</div>Graafikud &amp; tabelid</div></div>
+          <div class="swatch-card"><div class="swatch-color" style="background:#1d4e89;color:#fff;">#1D4E89</div><div class="swatch-info"><div class="swatch-name">Prussian Navy</div>ChatGPT / tippmudelid</div></div>
+          <div class="swatch-card"><div class="swatch-color" style="background:#c84b31;color:#fff;">#C84B31</div><div class="swatch-info"><div class="swatch-name">Editorial Vermilion</div>Claude / „Sweet Spot“</div></div>
+          <div class="swatch-card"><div class="swatch-color" style="background:#2e6b8a;color:#fff;">#2E6B8A</div><div class="swatch-info"><div class="swatch-name">Slate Cerulean</div>Google / Gemini</div></div>
+          <div class="swatch-card"><div class="swatch-color" style="background:#b57c14;color:#fff;">#B57C14</div><div class="swatch-info"><div class="swatch-name">Ochre Brass</div>Mistral / EDU soodus</div></div>
+          <div class="swatch-card"><div class="swatch-color" style="background:#161616;color:#f6f4ef;">#161616</div><div class="swatch-info"><div class="swatch-name">Carbon Ink</div>Pealkirjad &amp; jooned</div></div>
+          <div class="swatch-card"><div class="swatch-color" style="background:#4a463f;color:#fff;">#4A463F</div><div class="swatch-info"><div class="swatch-name">Warm Charcoal</div>Sisutekst &amp; märkused</div></div>
+        </div>
+
+        <div class="type-list">
+          <div class="type-row"><div><div class="type-role">H1 / H2</div><div style="font-size:11.5px;color:var(--ink-muted);">Newsreader SemiBold 600</div></div><div style="font-family:var(--font-display);font-size:24px;font-weight:600;">Milline LLM valida?</div></div>
+          <div class="type-row"><div><div class="type-role">Sisu</div><div style="font-size:11.5px;color:var(--ink-muted);">IBM Plex Sans 400 / 500</div></div><div style="font-size:14.5px;color:var(--ink-secondary);">Õige mudelivalik paketi sees säästab 4× kuni 8× limiiti vähem kui 5% võimekuse kaotusega.</div></div>
+          <div class="type-row"><div><div class="type-role">Esiletõst</div><div style="font-size:11.5px;color:var(--ink-muted);">IBM Plex Mono 600 tabular</div></div><div class="mono" style="font-size:20px;font-weight:600;">$0 EDU · $5.99 · 4×–8× · ~114M tok.</div></div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <strong style="font-size:13px;">Maatriksi sobivusskaala (1–4)</strong>
+          <div class="ramp-row">
+            <div class="ramp-cell" style="background:#f3f1ec;color:#4a463f;">1 Nõrk</div>
+            <div class="ramp-cell" style="background:#d5e4eb;color:#161616;">2 Piiratud</div>
+            <div class="ramp-cell" style="background:#7baac2;color:#161616;">3 Hea</div>
+            <div class="ramp-cell" style="background:#143a52;color:#ffffff;">4 Väga hea</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="eyebrow">02 / Valikute põhjendused</div>
+        <h2>Miks just sellised visualiseeringud ja struktuur?</h2>
+        <div class="decision-grid">
+          <div class="decision-card">
+            <h3>1. Limiidikulu üleminekugraafik (Joonis 1)</h3>
+            <p>Nooled ühendavad iga pakkuja raske tippmudeli sama paketi „Sweet Spot“ mudeliga (nt <em>GPT-6.3 Astra → GPT-6.1 Terra</em>) ning näitavad ka vahetasemeid (<em>GPT-6.2 Astra, GPT-6.2 Sol, Claude Opus 5.5, Gemini 4 Neon</em>). Nool teeb ühe pilguga selgeks, et väike ECI kaotus (&lt; 5%) annab kordades pikema limiidivaru.</p>
+          </div>
+          <div class="decision-card">
+            <h3>2. Pakettide × vajaduste maatriks (Joonis 2)</h3>
+            <p>14 paketti ja 8 kriteeriumi kõrvuti (sh <em>Video &amp; pilt</em> Meta Muse Video 2 jaoks) väldivad ühe skooriga lihtsustamist. Globaalne <em>Tudeng / EDU</em> lüliti uuendab korraga nii hinnaveeru, KPI-riba kui ka mitmevalikulise otsustussoovituse.</p>
+          </div>
+          <div class="decision-card">
+            <h3>3. Interaktiivne vajadustepõhine soovitaja</h3>
+            <p>Vastab otse kasutaja küsimusele: vali tööliik ja eelarve ning näed korraga parimat paketti, limiidisäästlikku mudelit ja tasuta varuplaani.</p>
+          </div>
+          <div class="decision-card">
+            <h3>4. 80/20 protsessi kaardistus (Joonis 3)</h3>
+            <p>Visuaalne tegevuskava selgitab, kuidas kombineerida tasuta EDU-baasi, Sweet Spot mudelit ja konteksti hügieeni ilma $100+ paketti ostmata.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="eyebrow">03 / Kõrvale jäetud alternatiivid</div>
+        <table class="alt-table">
+          <thead><tr><th>Alternatiiv</th><th>Miks jäi kõrvale?</th></tr></thead>
+          <tbody>
+            <tr><td>Staatiline hinnakastide võrdlus (SaaS pricing table)</td><td>Ei näita mudelite sisemist limiidikulu ega võimalda võrrelda kasutusjuhte ja EDU reegleid süstemaatiliselt.</td></tr>
+            <tr><td>Üks koondskoor kõigile pakettidele</td><td>Peidab olulised erisused (nt GitHub Copilot on suurepärane koodis, kuid ei tee viidetega uurimistööd).</td></tr>
+            <tr><td>Radargraafik pakettide võrdlemiseks</td><td>Üle 3–4 paketi kattuvad jooned loetamatult; värvitud maatriks on kergemini sorteeritav ja täpsem.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="section" style="border-bottom:none;">
+        <div class="eyebrow">04 / Andmeallikad ja piirangud</div>
+        <ul>
+          <li><strong>Epoch AI ECI &amp; OpenRouter API</strong> (otseandmed jagatud failist <span class="mono">src/data/models.json</span>) — mudelite ECI skoorid ja 3:1 API segahinnad.</li>
+          <li><strong>Eesti Keele Instituudi Keelemudelite mõõdupuu:</strong> <a href="https://xn--mdupuu-pxaa.eki.ee/" target="_blank" rel="noopener noreferrer">https://mõõdupuu.eki.ee/</a> (andmed: <a href="https://github.com/keeleinstituut/leaderboard-data-ui" target="_blank" rel="noopener noreferrer">GitHub – keeleinstituut/leaderboard-data-ui</a>) — 7 eestikeelset testi (<em>Keelenõu, Oskussõnavara, Kujundlikud väljendid, Eesti mäng, Mälumäng, Raamatusoovitused, Propagandakindlus</em>). Näiteks Claude Fable 5.2 (74.6%) vs Sonnet 5.5 (52.1%) näitab eesti keeles suuremat langust kui GPT-6.1 Terra (67.6%) või Gemini 3.8 Flash (68.9%).</li>
+          <li><strong>Teenusepakkujate avalikud hinnakirjad ja EDU-tingimused (dets 2026):</strong> OpenAI (Free / Go $8 / Plus $20 / Pro $100+ / ChatGPT Edu), Anthropic (Free / Pro $20 / Max $100+ / Claude for Education), Google (EL Gemini AI Plus EDU $0 / 12k, USA AI Pro EDU $0 / 12k), xAI (The X Subscription: Free / Plus $8 / Premium $30; vana tudengisoodustus lõpetatud), Meta (Muse Free $0 / Power $20 / API <em>Muse Video 2</em> $0.08/sek), Mistral (Vibe Education Pro $5.99/kuu), Perplexity (Education Pro $10/kuu), GitHub Copilot (Student $0), ning Hiina mudelid: Alibaba Qwen Chat (Free / Lite $4 / Plus $19), Moonshot Kimi (Free / Plus $19), Z.ai / GLM (Free / Coding Plan Lite $18) ja DeepSeek Web/API.</li>
+        </ul>
+        <div class="note-box">
+          <strong>Ausad piirangud:</strong>
+          <ul style="margin:6px 0 0;padding-left:18px;">
+            <li><strong>Modaalsuste eraldamine (video vs tekst):</strong> <em>Muse Video 2</em> on videomudel, mida hinnastatakse sekundite kaupa ($0.08/sek), mitte tokenite eest. Seetõttu puudub sellel teksti-ECI skoor ja seda võrreldakse maatriksi veerus <em>Video &amp; pilt</em>, samas kui Joonisel 1 kuvatakse Meta tekstirivi (<em>Muse Wonder → Muse Ember 1.1</em>).</li>
+            <li><strong>Pehmed limiidid ei ole avalikud:</strong> pakettide täpsed sõnumilimiidid kõiguvad serverikoormusest; graafikus kasutatakse 3:1 API hinda arvutuskulu asendusmõõdikuna.</li>
+            <li><strong>Regionaalsed EDU erisused:</strong> Google’i tasuta 12-kuuline EDU-pakkumine annab EL-is (sh Eestis) <em>AI Plus</em> paketi (2× limiit, 400 GB), USA-s aga <em>AI Pro</em> (4× limiit, 5 TB). Registreerimisel tuleb lisada kaart ja tellimus enne aasta lõppu tühistada, kui ei soovi pikendamist.</li>
+            <li><strong>Kampaaniate muutlikkus:</strong> OpenAI 4-kuuline USA tudengikampaania lõppes 31.10.2026; Google’i EDU-pakkumise tähtaeg on 31.12.2026.</li>
+          </ul>
+        </div>
+      </section>
+
+      <footer>
+        <span>Milline LLM valida? · Tartu Ülikool, LTAT.02.008</span>
+        <span class="mono">Dets 2026</span>
+      </footer>
+    </div>
+  </body>
+</html>

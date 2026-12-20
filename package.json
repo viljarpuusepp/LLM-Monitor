@@ -1,0 +1,24 @@
+{
+  "name": "frontierlens-llm-monitor",
+  "private": true,
+  "version": "1.0.0",
+  "description": "FrontierLens — LLM Capability & Cost Monitor (UT LTAT.02.008 Data Visualization Project)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "update-data": "python scripts/update_data.py"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "~5.7.2",
+    "vite": "^6.1.0"
+  }
+}
