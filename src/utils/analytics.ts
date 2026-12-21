@@ -210,13 +210,15 @@ export interface LabelCandidate {
   subtext: string;
   side: 'left' | 'right';
   color: string;
+  preferredY?: number;
 }
 
 export function resolveLabelCollisions(
   items: LabelCandidate[],
   minGapPx: number,
   minY: number,
-  maxY: number
+  maxY: number,
+  avoidPoints: Array<{ x: number; y: number }> = []
 ): LabelCandidate[] {
   const bySide = (side: 'left' | 'right') => {
     const group = items
@@ -224,6 +226,33 @@ export function resolveLabelCollisions(
       .sort((a, b) => a.labelY - b.labelY)
       .map((i) => ({ ...i }));
 
+    // Nudge each label vertically away from nearby scatter points (F3)
+    for (const item of group) {
+      const approxWidth = Math.max(item.text.length * 7.8, item.subtext.length * 7.2) + 12;
+      const boxLeft = side === 'left' ? item.anchorX - 18 - approxWidth : item.anchorX + 18;
+      const boxRight = side === 'left' ? item.anchorX - 18 : item.anchorX + 18 + approxWidth;
+      const hitsPoint = (cy: number) =>
+        avoidPoints.some(
+          (pt) =>
+            Math.hypot(pt.x - item.anchorX, pt.y - item.anchorY) > 6 &&
+            pt.x >= boxLeft - 6 &&
+            pt.x <= boxRight + 6 &&
+            pt.y >= cy - 16 &&
+            pt.y <= cy + 20
+        );
+      if (hitsPoint(item.labelY)) {
+        const shifts = [-22, -34, 22, -46, 36];
+        for (const dy of shifts) {
+          const candY = Math.max(minY, Math.min(maxY, item.labelY + dy));
+          if (!hitsPoint(candY)) {
+            item.labelY = candY;
+            break;
+          }
+        }
+      }
+    }
+
+    group.sort((a, b) => a.labelY - b.labelY);
     for (let i = 1; i < group.length; i += 1) {
       if (group[i].labelY - group[i - 1].labelY < minGapPx) {
         group[i].labelY = group[i - 1].labelY + minGapPx;
@@ -479,6 +508,14 @@ export const BLOC_SHORT_CODES: Record<RegionBloc, string> = {
   Russia: 'RU',
   Unattributed: '—',
 };
+
+export function getBlocShortCode(bloc: RegionBloc, lang: Lang = 'en'): string {
+  if (lang === 'et') {
+    if (bloc === 'EU / Europe') return 'EL';
+    if (bloc === 'UAE & RoW') return 'AÜE';
+  }
+  return BLOC_SHORT_CODES[bloc];
+}
 
 export function isJointCountry(model: ModelRecord): boolean {
   return (model.country || '').includes(',');

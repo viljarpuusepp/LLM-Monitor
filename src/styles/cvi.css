@@ -260,11 +260,26 @@ textarea {
   gap: 8px 12px;
 }
 
-.overhead-left {
+.overhead-top-row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.oh-nav-link.mobile-pin-cta {
+  display: none;
+}
+
+.btn.mobile-popover-cvi {
+  display: none;
+}
+
+.overhead-nav-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
 }
 
 .brand-lockup {
@@ -1237,7 +1252,7 @@ button.status-pill:hover {
 
 .pareto-svg {
   width: 100%;
-  min-width: 880px;
+  min-width: 0;
   height: auto;
   display: block;
 }
@@ -1417,19 +1432,48 @@ button.status-pill:hover {
   font-weight: 600;
 }
 
-/* Selection Banner */
+/* Selection Banner with full inline metadata for touch & keyboard (F7, F8) */
 .selection-banner {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  flex-direction: column;
+  gap: 8px;
   margin: 10px 0 6px;
-  padding: 8px 14px;
+  padding: 9px 14px;
   background: var(--sign-yellow-tint);
   border: 2px solid var(--sign-black);
   color: var(--sign-black);
   font-size: 12.5px;
+}
+
+.selection-banner-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.selection-meta-strip,
+.selection-raw-scores {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(17, 18, 20, 0.22);
+  font-size: 11.5px;
+  color: #24282e;
+}
+
+.raw-score-chip strong {
+  color: var(--sign-black);
+}
+
+.glossary-panel-top {
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: var(--bg-subtle);
+  border: 2px solid var(--sign-black);
 }
 
 /* Superpower Balance */
@@ -1743,7 +1787,7 @@ button.status-pill:hover {
 .th-sort-ind {
   display: inline-block;
   margin-left: 4px;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--sign-black);
 }
 
@@ -2189,7 +2233,12 @@ button.status-pill:hover {
   .cvi-select,
   .oh-nav-link,
   .board-row-btn,
-  .bloc-flagship-btn {
+  .bloc-flagship-btn,
+  button.status-pill,
+  .rail-reset-btn,
+  .th-sort-btn,
+  .dt-sort-btn,
+  .model-select-btn {
     min-height: 44px;
   }
   .search-box input {
@@ -2208,31 +2257,59 @@ button.status-pill:hover {
     padding-left: 14px;
     padding-right: 14px;
   }
+  /* Compact 2-row mobile header: Row 1 = Brand + Advisor + Status/Lang, Row 2 = 01-05 fade-scroll nav (F2) */
   .overhead-bar {
     padding-top: 8px;
-    padding-bottom: 8px;
-    gap: 8px;
+    padding-bottom: 6px;
+    gap: 6px;
   }
-  .overhead-left {
+  .overhead-top-row {
     width: 100%;
-    gap: 8px;
+  }
+  .oh-nav-link.mobile-pin-cta {
+    display: inline-flex;
+    margin-left: 0;
+  }
+  .oh-nav-link.desktop-nav-cta,
+  .btn.desktop-only-cvi {
+    display: none;
+  }
+  .btn.mobile-popover-cvi {
+    display: inline-flex;
+    margin-right: auto;
+  }
+  .overhead-nav-wrap {
+    width: 100%;
+  }
+  .overhead-nav-wrap::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 28px;
+    background: linear-gradient(90deg, rgba(245, 196, 0, 0), var(--sign-yellow));
+    pointer-events: none;
   }
   .overhead-nav {
     width: 100%;
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
-    padding-bottom: 2px;
+    padding-right: 26px;
+    gap: 2px;
   }
   .overhead-nav::-webkit-scrollbar {
     display: none;
   }
-  .oh-nav-link.cta-link {
-    margin-left: 2px;
-  }
   .overhead-right {
     width: 100%;
     justify-content: space-between;
+    gap: 8px;
+  }
+  .sync-popover {
+    left: 0;
+    right: auto;
   }
   .mobile-filter-toggle {
     display: flex;

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { BenchmarkDef, ModelRecord, OpenRouterRecentModel } from '../types/llm';
 import { type Lang, pick } from '../i18n/lang';
 import {
@@ -9,6 +9,32 @@ import {
   scrollToSection,
 } from '../utils/format';
 import { DownloadIcon, SearchIcon } from './Icons';
+
+const RADAR_STORAGE_KEY = 'frontierlens_radar_state';
+
+function normModelName(s: string): string {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, '');
+}
+
+// Localized Estonian & English country/bloc aliases for search (F9)
+function matchesCountryOrBlocAlias(country: string, q: string): boolean {
+  const c = country.toLowerCase();
+  if (c.includes(q)) return true;
+  const aliases: Array<{ match: string[]; terms: string[] }> = [
+    { match: ['china', 'hong kong'], terms: ['hiina', 'china', 'cn'] },
+    { match: ['united states', 'usa'], terms: ['usa', 'ameerika', 'ühendriigid', 'us'] },
+    { match: ['france'], terms: ['prantsusmaa', 'france', 'euroopa', 'europe', 'el', 'eu'] },
+    { match: ['united kingdom', 'uk'], terms: ['suurbritannia', 'uk', 'briti', 'euroopa', 'europe', 'el', 'eu'] },
+    { match: ['germany'], terms: ['saksamaa', 'germany', 'euroopa', 'europe', 'el', 'eu'] },
+    { match: ['netherlands', 'sweden', 'finland', 'estonia', 'spain', 'italy', 'poland', 'switzerland', 'denmark', 'norway', 'austria', 'belgium', 'ireland'], terms: ['euroopa', 'europe', 'el', 'eu'] },
+    { match: ['united arab emirates', 'uae'], terms: ['aüe', 'uae', 'emiraadid'] },
+    { match: ['russia'], terms: ['venemaa', 'russia', 'ru'] },
+    { match: ['india'], terms: ['india', 'in'] },
+  ];
+  return aliases.some(
+    (entry) => entry.match.some((m) => c.includes(m)) && entry.terms.some((t) => t.includes(q) || q === t)
+  );
+}
 
 interface NewModelsRadarProps {
   lang: Lang;
@@ -28,8 +54,35 @@ export const NewModelsRadar: React.FC<NewModelsRadarProps> = ({
   benchmarks,
   onSelectModel,
 }) => {
-  const [activeTab, setActiveTab] = useState<'recent' | 'catalog'>('recent');
-  const [query, setQuery] = useState('');
+  const [activeTab, setActiveTab] = useState<'recent' | 'catalog'>(() => {
+    try {
+      const raw = window.sessionStorage.getItem(RADAR_STORAGE_KEY);
+      if (!raw) return 'recent';
+      return (JSON.parse(raw) as { tab?: string }).tab === 'catalog' ? 'catalog' : 'recent';
+    } catch {
+      return 'recent';
+    }
+  });
+  const [query, setQuery] = useState(() => {
+    try {
+      const raw = window.sessionStorage.getItem(RADAR_STORAGE_KEY);
+      if (!raw) return '';
+      return (JSON.parse(raw) as { query?: string }).query || '';
+    } catch {
+      return '';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(
+        RADAR_STORAGE_KEY,
+        JSON.stringify({ tab: activeTab, query })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [activeTab, query]);
   const [showAllCatalog, setShowAllCatalog] = useState(false);
   const [csvFeedback, setCsvFeedback] = useState(false);
 
@@ -53,7 +106,7 @@ export const NewModelsRadar: React.FC<NewModelsRadarProps> = ({
           (m) =>
             m.name.toLowerCase().includes(q) ||
             m.organization.toLowerCase().includes(q) ||
-            m.country.toLowerCase().includes(q) ||
+            matchesCountryOrBlocAlias(m.country, q) ||
             matchesWeightAlias(m.weightType, q)
         );
     const copy = [...base];
@@ -136,16 +189,16 @@ export const NewModelsRadar: React.FC<NewModelsRadarProps> = ({
     return copy;
   }, [recentReleases, query, recentSortKey, recentSortDir]);
 
+  // Strict matching avoids linking a short base name to the wrong variant (F14)
   const findMatchedModelId = (r: OpenRouterRecentModel): string | null => {
     if (!r.matchedEciModel) return null;
-    const hit = models.find(
-      (m) =>
-        m.id === r.id ||
-        m.name.toLowerCase() === r.name.toLowerCase() ||
-        r.name.toLowerCase().includes(m.name.toLowerCase()) ||
-        m.name.toLowerCase().includes(r.name.toLowerCase())
-    );
-    return hit ? hit.id : null;
+    const byOrId = models.find((m) => m.openRouterId && m.openRouterId === r.id);
+    if (byOrId) return byOrId.id;
+    const byId = models.find((m) => m.id === r.id);
+    if (byId) return byId.id;
+    const rNorm = normModelName(r.name);
+    const byExact = models.find((m) => normModelName(m.name) === rNorm);
+    return byExact ? byExact.id : null;
   };
 
   const toggleRecentSort = (key: RecentSortKey) => {
@@ -279,8 +332,8 @@ export const NewModelsRadar: React.FC<NewModelsRadarProps> = ({
               )}
               placeholder={
                 activeTab === 'recent'
-                  ? pick(lang, 'Filter recent releases…', 'Filtreeri uusi mudeleid…')
-                  : pick(lang, 'Search model, lab, country…', 'Otsi mudelit, laborit, riiki…')
+                  ? pick(lang, 'Filter recent releases… (/)', 'Filtreeri uusi mudeleid… (/)')
+                  : pick(lang, 'Search model, lab, country… (/)', 'Otsi mudelit, laborit, riiki… (/)')
               }
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -298,9 +351,17 @@ export const NewModelsRadar: React.FC<NewModelsRadarProps> = ({
           <span className="sr-only" role="status" aria-live="polite">
             {csvFeedback
               ? pick(lang, `Exported ${models.length} models to CSV.`, `${models.length} mudelit eksporditi CSV-faili.`)
-              : ''}
+              : query.trim()
+                ? activeTab === 'recent'
+                  ? pick(lang, `${filteredRecent.length} matching recent releases.`, `${filteredRecent.length} sobivat uut mudelit.`)
+                  : pick(lang, `${filteredCatalogAll.length} matching benchmarked models.`, `${filteredCatalogAll.length} sobivat testitud mudelit.`)
+                : ''}
           </span>
         </div>
+      </div>
+
+      <div className="mobile-scroll-cue" aria-hidden="true">
+        {pick(lang, '← Swipe table horizontally →', '← Keri tabelit horisontaalselt →')}
       </div>
 
       <div className="figure-plate-flush">

@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import rawSnapshot from './data/models.json';
 import type {
+  EraFilter,
   LiveSyncState,
   ModelRecord,
   MonitorDataset,
   OpenRouterApiModel,
+  PriceMetric,
   RegionBloc,
   WeightType,
 } from './types/llm';
@@ -12,6 +14,7 @@ import { pick, useLanguage } from './i18n/lang';
 import {
   computeStoryMetrics,
   computeSuperpowerSummaries,
+  getModelPrice,
   getRegionBloc,
   mergeLiveOpenRouter,
 } from './utils/analytics';
@@ -46,6 +49,10 @@ function readInitialUrlState(): {
   y: 'eci' | 'eki';
   weights: 'all' | WeightType;
   bloc: 'all' | Exclude<RegionBloc, 'Unattributed'>;
+  era: EraFilter;
+  price: PriceMetric;
+  lab: string;
+  density: 'all' | 'top60' | 'pareto';
   model: string | null;
 } {
   try {
@@ -53,6 +60,10 @@ function readInitialUrlState(): {
     const yParam = params.get('y');
     const wParam = params.get('weights');
     const bParam = params.get('bloc');
+    const eParam = params.get('era');
+    const pParam = params.get('price');
+    const lParam = params.get('lab');
+    const dParam = params.get('density');
     const mParam = params.get('model');
     return {
       y: yParam === 'eki' ? 'eki' : 'eci',
@@ -61,20 +72,34 @@ function readInitialUrlState(): {
         bParam && VALID_BLOCS.includes(bParam as Exclude<RegionBloc, 'Unattributed'>)
           ? (bParam as Exclude<RegionBloc, 'Unattributed'>)
           : 'all',
+      era: eParam === '2026' || eParam === '6m' ? eParam : 'all',
+      price: pParam === 'input' || pParam === 'output' ? pParam : 'blended',
+      lab: lParam ? lParam : 'all',
+      density: dParam === 'all' || dParam === 'pareto' ? dParam : 'top60',
       model: mParam ? mParam : null,
     };
   } catch {
-    return { y: 'eci', weights: 'all', bloc: 'all', model: null };
+    return {
+      y: 'eci',
+      weights: 'all',
+      bloc: 'all',
+      era: 'all',
+      price: 'blended',
+      lab: 'all',
+      density: 'top60',
+      model: null,
+    };
   }
 }
 
 function computeFrontierForMetric(
   list: ModelRecord[],
-  getY: (m: ModelRecord) => number | null
+  getY: (m: ModelRecord) => number | null,
+  priceMetric: PriceMetric
 ): ModelRecord[] {
   const sorted = [...list].sort((a, b) => {
-    const pa = a.blendedPricePer1M ?? Infinity;
-    const pb = b.blendedPricePer1M ?? Infinity;
+    const pa = getModelPrice(a, priceMetric) ?? Infinity;
+    const pb = getModelPrice(b, priceMetric) ?? Infinity;
     if (pa !== pb) return pa - pb;
     return (getY(b) ?? 0) - (getY(a) ?? 0);
   });
@@ -91,17 +116,43 @@ function computeFrontierForMetric(
   return out;
 }
 
+function blocTagLabel(bloc: Exclude<RegionBloc, 'Unattributed'>, lang: 'en' | 'et'): string {
+  if (lang === 'en') {
+    return bloc === 'EU / Europe' ? 'EU' : bloc;
+  }
+  switch (bloc) {
+    case 'China':
+      return 'Hiina';
+    case 'EU / Europe':
+      return 'EL';
+    case 'UAE & RoW':
+      return 'AÜE/muu';
+    case 'Russia':
+      return 'Venemaa';
+    default:
+      return bloc;
+  }
+}
+
 export const App: React.FC = () => {
   const [lang, setLang] = useLanguage('en', PAGE_TITLES);
   const [dataset, setDataset] = useState<MonitorDataset>(bundledDataset);
   const initialUrl = useMemo(() => readInitialUrlState(), []);
+
+  // Single-source-of-truth filter state shared by headline, Pareto chart, and telemetry rail (F1, F4, F16)
   const [yAxisMetric, setYAxisMetric] = useState<'eci' | 'eki'>(initialUrl.y);
   const [weightFilter, setWeightFilter] = useState<'all' | WeightType>(initialUrl.weights);
   const [blocFilter, setBlocFilter] = useState<'all' | Exclude<RegionBloc, 'Unattributed'>>(
     initialUrl.bloc
   );
+  const [eraFilter, setEraFilter] = useState<EraFilter>(initialUrl.era);
+  const [priceMetric, setPriceMetric] = useState<PriceMetric>(initialUrl.price);
+  const [labFilter, setLabFilter] = useState<string>(initialUrl.lab);
+  const [density, setDensity] = useState<'all' | 'top60' | 'pareto'>(initialUrl.density);
+  const [resetNonce, setResetNonce] = useState(0);
   const [selectedModelId, setSelectedModelId] = useState<string | null>(initialUrl.model);
   const [showBackToTop, setShowBackToTop] = useState(false);
+
   const [syncState, setSyncState] = useState<LiveSyncState>({
     status: 'snapshot',
     lastSyncAt: bundledDataset.generatedAt,
@@ -111,27 +162,27 @@ export const App: React.FC = () => {
     message: '',
   });
 
-  // Sync key view state to URL without breaking ?lang=
+  // Sync analytical view state to URL without disturbing ?lang=
   useEffect(() => {
     try {
       const url = new URL(window.location.href);
-      if (yAxisMetric === 'eki') url.searchParams.set('y', 'eki');
-      else url.searchParams.delete('y');
-
-      if (weightFilter !== 'all') url.searchParams.set('weights', weightFilter);
-      else url.searchParams.delete('weights');
-
-      if (blocFilter !== 'all') url.searchParams.set('bloc', blocFilter);
-      else url.searchParams.delete('bloc');
-
-      if (selectedModelId) url.searchParams.set('model', selectedModelId);
-      else url.searchParams.delete('model');
-
+      const setOrDelete = (k: string, v: string | null, def: string | null) => {
+        if (v && v !== def) url.searchParams.set(k, v);
+        else url.searchParams.delete(k);
+      };
+      setOrDelete('y', yAxisMetric, 'eci');
+      setOrDelete('weights', weightFilter, 'all');
+      setOrDelete('bloc', blocFilter, 'all');
+      setOrDelete('era', eraFilter, 'all');
+      setOrDelete('price', priceMetric, 'blended');
+      setOrDelete('lab', labFilter, 'all');
+      setOrDelete('density', density, 'top60');
+      setOrDelete('model', selectedModelId, null);
       window.history.replaceState(null, '', url.toString());
     } catch {
       // Ignore history errors in restricted contexts
     }
-  }, [yAxisMetric, weightFilter, blocFilter, selectedModelId]);
+  }, [yAxisMetric, weightFilter, blocFilter, eraFilter, priceMetric, labFilter, density, selectedModelId]);
 
   // Global keyboard shortcuts (F15): '/' focuses Radar search, 'Escape' clears selected model
   useEffect(() => {
@@ -145,6 +196,8 @@ export const App: React.FC = () => {
         Boolean(target?.isContentEditable);
 
       if (e.key === 'Escape' && tag !== 'SELECT') {
+        // Don't clear selection if sync dialog popover handles Escape first
+        if (e.defaultPrevented) return;
         setSelectedModelId(null);
       } else if (e.key === '/' && !isEditable && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
@@ -159,7 +212,6 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Floating back-to-top button visibility
   useEffect(() => {
     const onScroll = () => {
       setShowBackToTop(window.scrollY > 700);
@@ -269,7 +321,7 @@ export const App: React.FC = () => {
   const chinaSharePct = superpowerSummary.blocs.find((b) => b.bloc === 'China')?.sharePct ?? 0;
   const euSharePct = superpowerSummary.blocs.find((b) => b.bloc === 'EU / Europe')?.sharePct ?? 0;
 
-  // Reactive Telemetry Board calculations responding to active filters (F6)
+  // Unified reactive telemetry across ALL analytical filters (F4, F5)
   const reactiveTelemetry = useMemo(() => {
     const getY = (m: ModelRecord): number | null => {
       if (yAxisMetric === 'eki') {
@@ -279,16 +331,34 @@ export const App: React.FC = () => {
       return m.eci;
     };
 
-    const activePriced = dataset.models.filter((m) => {
-      const p = m.blendedPricePer1M;
-      if (p === null || p === undefined || p <= 0.005) return false;
+    const refMs = dataset.latestReleaseDate
+      ? new Date(`${dataset.latestReleaseDate}T00:00:00Z`).getTime()
+      : Date.now();
+    const sixMonthsMs = refMs - 183 * 24 * 60 * 60 * 1000;
+
+    // Pool matching ALL filters except weightFilter (so Weights: Open compares vs. overall/closed peak, F5)
+    const weightUnfilteredPool = dataset.models.filter((m) => {
+      const p = getModelPrice(m, priceMetric);
+      if (p === null || p <= 0.005) return false;
       if (getY(m) === null) return false;
-      if (weightFilter !== 'all' && m.weightType !== weightFilter) return false;
       if (blocFilter !== 'all' && getRegionBloc(m) !== blocFilter) return false;
+      if (labFilter !== 'all' && m.organization !== labFilter) return false;
+      if (eraFilter === '2026') {
+        if (!m.releaseDate || !m.releaseDate.startsWith('2026')) return false;
+      } else if (eraFilter === '6m') {
+        if (!m.releaseDate) return false;
+        const t = new Date(`${m.releaseDate}T00:00:00Z`).getTime();
+        if (t < sixMonthsMs) return false;
+      }
       return true;
     });
 
-    const activeFrontier = computeFrontierForMetric(activePriced, getY);
+    const activePriced =
+      weightFilter === 'all'
+        ? weightUnfilteredPool
+        : weightUnfilteredPool.filter((m) => m.weightType === weightFilter);
+
+    const activeFrontier = computeFrontierForMetric(activePriced, getY, priceMetric);
     const frontierDesc = [...activeFrontier].sort((a, b) => (getY(b) ?? 0) - (getY(a) ?? 0));
 
     // Guarantee both top closed and top open frontier models (e.g. Tencent Hy4) appear in Pareto Board
@@ -303,25 +373,37 @@ export const App: React.FC = () => {
       }
     }
 
-    const sortedAll = [...activePriced].sort((a, b) => (getY(b) ?? 0) - (getY(a) ?? 0));
-    const activeLeader = sortedAll[0] ?? null;
+    const sortedActive = [...activePriced].sort((a, b) => (getY(b) ?? 0) - (getY(a) ?? 0));
+    const activeLeader = sortedActive[0] ?? null;
+
+    const overallSorted = [...weightUnfilteredPool].sort(
+      (a, b) => (getY(b) ?? 0) - (getY(a) ?? 0)
+    );
+    const closedOverall = overallSorted.find((m) => m.weightType === 'closed') ?? overallSorted[0] ?? null;
+
+    // Reference leader for Open-Weight Efficiency avoids 100.0% self-division in Weights: Open (F5)
+    const efficiencyLeader = weightFilter === 'open' ? closedOverall : activeLeader;
+    const efficiencyCompareNote =
+      weightFilter === 'open' && closedOverall && activeLeader && closedOverall.id !== activeLeader.id
+        ? pick(lang, 'vs. closed peak', 'vs suletud tipp')
+        : null;
 
     const openCandidates = activePriced
       .filter((m) => m.weightType === 'open')
       .sort((a, b) => (getY(b) ?? 0) - (getY(a) ?? 0));
-    const valueOpenPool = openCandidates.filter((m) => (m.blendedPricePer1M ?? Infinity) <= 2);
+    const valueOpenPool = openCandidates.filter((m) => (getModelPrice(m, priceMetric) ?? Infinity) <= 2);
     const activeOpenBest = valueOpenPool[0] ?? openCandidates[0] ?? null;
 
-    const leaderScore = activeLeader ? getY(activeLeader) ?? 0 : 0;
+    const refScore = efficiencyLeader ? getY(efficiencyLeader) ?? 0 : 0;
     const openScore = activeOpenBest ? getY(activeOpenBest) ?? 0 : 0;
+    const refPrice = efficiencyLeader ? getModelPrice(efficiencyLeader, priceMetric) ?? 0 : 0;
+    const openPrice = activeOpenBest ? getModelPrice(activeOpenBest, priceMetric) ?? 0 : 0;
+
     const activeOpenSharePct =
-      activeLeader && activeOpenBest && leaderScore > 0 ? (openScore / leaderScore) * 100 : 0;
+      efficiencyLeader && activeOpenBest && refScore > 0 ? (openScore / refScore) * 100 : 0;
     const activeCostMultiple =
-      activeLeader &&
-      activeOpenBest &&
-      (activeOpenBest.blendedPricePer1M ?? 0) > 0 &&
-      (activeLeader.blendedPricePer1M ?? 0) > 0
-        ? (activeLeader.blendedPricePer1M ?? 0) / (activeOpenBest.blendedPricePer1M ?? 1)
+      efficiencyLeader && activeOpenBest && openPrice > 0 && refPrice > 0
+        ? refPrice / openPrice
         : 0;
 
     const activeBlocEntry =
@@ -334,19 +416,50 @@ export const App: React.FC = () => {
       activeOpenBest,
       activeOpenSharePct,
       activeCostMultiple,
+      efficiencyCompareNote,
       paretoBoardModels,
       activeBlocCount: activeBlocEntry?.count ?? null,
       activeBlocSharePct: activeBlocEntry?.sharePct ?? null,
     };
-  }, [dataset.models, yAxisMetric, weightFilter, blocFilter, superpowerSummary.blocs]);
+  }, [
+    dataset.models,
+    dataset.latestReleaseDate,
+    yAxisMetric,
+    weightFilter,
+    blocFilter,
+    eraFilter,
+    priceMetric,
+    labFilter,
+    superpowerSummary.blocs,
+    lang,
+  ]);
 
-  const isBoardFiltered =
-    yAxisMetric !== 'eci' || weightFilter !== 'all' || blocFilter !== 'all';
+  const filterScopeTags = useMemo(() => {
+    const tags: string[] = [];
+    if (yAxisMetric === 'eki') tags.push('EKI');
+    if (weightFilter !== 'all') {
+      tags.push(weightFilter === 'open' ? pick(lang, 'Open', 'Avatud') : pick(lang, 'Closed', 'Suletud'));
+    }
+    if (blocFilter !== 'all') tags.push(blocTagLabel(blocFilter, lang));
+    if (eraFilter !== 'all') tags.push(eraFilter === '2026' ? '2026' : pick(lang, '6 mo', '6 kuud'));
+    if (priceMetric !== 'blended') {
+      tags.push(priceMetric === 'input' ? pick(lang, 'Input $', 'Sisend $') : pick(lang, 'Output $', 'Väljund $'));
+    }
+    if (labFilter !== 'all') tags.push(labFilter);
+    return tags;
+  }, [yAxisMetric, weightFilter, blocFilter, eraFilter, priceMetric, labFilter, lang]);
 
-  const resetPrimaryFilters = useCallback(() => {
+  const isBoardFiltered = filterScopeTags.length > 0;
+
+  const resetAllFilters = useCallback(() => {
     setYAxisMetric('eci');
     setWeightFilter('all');
     setBlocFilter('all');
+    setEraFilter('all');
+    setPriceMetric('blended');
+    setLabFilter('all');
+    setDensity('top60');
+    setResetNonce((n) => n + 1);
   }, []);
 
   const localizedHeadline =
@@ -385,7 +498,10 @@ export const App: React.FC = () => {
       yAxisMetric={yAxisMetric}
       weightFilter={weightFilter}
       blocFilter={blocFilter}
+      priceMetric={priceMetric}
       isFiltered={isBoardFiltered}
+      filterScopeTags={filterScopeTags}
+      efficiencyCompareNote={reactiveTelemetry.efficiencyCompareNote}
       activeLeader={reactiveTelemetry.activeLeader}
       activeOpenBest={reactiveTelemetry.activeOpenBest}
       activeOpenSharePct={reactiveTelemetry.activeOpenSharePct}
@@ -395,7 +511,7 @@ export const App: React.FC = () => {
       paretoTop={reactiveTelemetry.paretoBoardModels}
       selectedModelId={selectedModelId}
       onSelectModel={(id) => setSelectedModelId((prev) => (prev === id ? null : id))}
-      onResetFilters={resetPrimaryFilters}
+      onResetFilters={resetAllFilters}
     />
   );
 
@@ -423,6 +539,16 @@ export const App: React.FC = () => {
           onWeightFilterChange={setWeightFilter}
           blocFilter={blocFilter}
           onBlocFilterChange={setBlocFilter}
+          eraFilter={eraFilter}
+          onEraFilterChange={setEraFilter}
+          priceMetric={priceMetric}
+          onPriceMetricChange={setPriceMetric}
+          labFilter={labFilter}
+          onLabFilterChange={setLabFilter}
+          density={density}
+          onDensityChange={setDensity}
+          resetNonce={resetNonce}
+          onResetAllFilters={resetAllFilters}
           storyHeadline={localizedHeadline}
           storySubheadline={localizedSubheadline}
           sideBoard={sideBoard}

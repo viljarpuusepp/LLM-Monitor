@@ -1,13 +1,27 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type {
   BenchmarkDef,
   MatrixCohort,
   MatrixScale,
   ModelRecord,
 } from '../types/llm';
-import { BLOC_SHORT_CODES, computeParetoFrontier, getRegionBloc } from '../utils/analytics';
+import { computeParetoFrontier, getBlocShortCode, getRegionBloc } from '../utils/analytics';
 import { type Lang, pick } from '../i18n/lang';
 import { formatPrice, scrollToSection } from '../utils/format';
+
+const MATRIX_STORAGE_KEY = 'frontierlens_matrix_state';
+
+function readMatrixPref<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
+  try {
+    const raw = window.sessionStorage.getItem(MATRIX_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Record<string, string>;
+    const val = parsed[key] as T;
+    return allowed.includes(val) ? val : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 interface BenchmarkMatrixProps {
   lang: Lang;
@@ -79,10 +93,40 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
   selectedModelId,
   onSelectModel,
 }) => {
-  const [scale, setScale] = useState<MatrixScale>('relative');
-  const [cohort, setCohort] = useState<MatrixCohort>('balanced');
-  const [sortKey, setSortKey] = useState<SortKey>('eci');
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [scale, setScale] = useState<MatrixScale>(() =>
+    readMatrixPref('scale', ['relative', 'raw'] as const, 'relative')
+  );
+  const [cohort, setCohort] = useState<MatrixCohort>(() =>
+    readMatrixPref(
+      'cohort',
+      ['balanced', 'superpowers', 'pareto', 'open', 'closed'] as const,
+      'balanced'
+    )
+  );
+  const [sortKey, setSortKey] = useState<SortKey>(() => {
+    try {
+      const raw = window.sessionStorage.getItem(MATRIX_STORAGE_KEY);
+      if (!raw) return 'eci';
+      return (JSON.parse(raw) as Record<string, string>).sortKey || 'eci';
+    } catch {
+      return 'eci';
+    }
+  });
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>(() =>
+    readMatrixPref('sortDir', ['asc', 'desc'] as const, 'desc')
+  );
+  const [glossaryOpen, setGlossaryOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(
+        MATRIX_STORAGE_KEY,
+        JSON.stringify({ scale, cohort, sortKey, sortDir })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [scale, cohort, sortKey, sortDir]);
 
   const paretoIds = useMemo(
     () => new Set(computeParetoFrontier(models, 'blended').map((m) => m.id)),
@@ -255,38 +299,84 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
               {pick(lang, 'Raw Accuracy (%)', 'Toortulemus (%)')}
             </button>
           </div>
+          <button
+            type="button"
+            className="btn btn-sm"
+            aria-expanded={glossaryOpen}
+            aria-controls="matrix-glossary-panel"
+            onClick={() => setGlossaryOpen((prev) => !prev)}
+          >
+            {pick(
+              lang,
+              `Glossary (${benchmarks.length}) ${glossaryOpen ? '▴' : '▾'}`,
+              `Sõnastik (${benchmarks.length}) ${glossaryOpen ? '▴' : '▾'}`
+            )}
+          </button>
         </div>
       </div>
 
-      {selectedModel && (
-        <div className="selection-banner" role="status" aria-live="polite">
-          <span>
-            {pick(lang, 'Highlighted:', 'Esile tõstetud:')} <strong>{selectedModel.name}</strong>{' '}
-            (ECI <span className="mono">{selectedModel.eci.toFixed(1)}</span> ·{' '}
-            <span className="mono">{formatPrice(selectedModel.blendedPricePer1M)}</span>/1M ·{' '}
-            {selectedModel.weightType === 'open'
-              ? pick(lang, 'Open-weight', 'Avatud kaalud')
-              : pick(lang, 'Closed-weight', 'Suletud kaalud')}
-            )
-          </span>
-          <span style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => scrollToSection('pareto-section')}
-            >
-              {pick(lang, 'Jump to 01 Pareto ↑', 'Hüppa 01 Paretole ↑')}
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => onSelectModel(null)}
-            >
-              {pick(lang, 'Clear highlight', 'Eemalda valik')}
-            </button>
-          </span>
+      {glossaryOpen && (
+        <div id="matrix-glossary-panel" className="glossary-panel-top">
+          <div className="glossary-grid" style={{ marginTop: 0, paddingTop: 0, borderTop: 'none' }}>
+            {benchmarks.map((b) => (
+              <div key={b.id} className="glossary-item">
+                <strong>{b.label}</strong>{' '}
+                <span className="mono" style={{ fontSize: 11, color: 'var(--ink-secondary)' }}>
+                  ({localizeDomain(b.domain, lang)} · n={b.coverage})
+                </span>
+                <div>{localizeBenchmarkDesc(b, lang)}</div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
+
+      {selectedModel && (
+        <div className="selection-banner" role="status" aria-live="polite">
+          <div className="selection-banner-top">
+            <span>
+              {pick(lang, 'Highlighted:', 'Esile tõstetud:')} <strong>{selectedModel.name}</strong>{' '}
+              (ECI <span className="mono">{selectedModel.eci.toFixed(1)}</span> ·{' '}
+              <span className="mono">{formatPrice(selectedModel.blendedPricePer1M)}</span>/1M ·{' '}
+              {selectedModel.weightType === 'open'
+                ? pick(lang, 'Open-weight', 'Avatud kaalud')
+                : pick(lang, 'Closed-weight', 'Suletud kaalud')}
+              )
+            </span>
+            <span style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => scrollToSection('pareto-section')}
+              >
+                {pick(lang, 'Jump to 01 Pareto ↑', 'Hüppa 01 Paretole ↑')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => onSelectModel(null)}
+              >
+                {pick(lang, 'Clear (Esc)', 'Eemalda (Esc)')}
+              </button>
+            </span>
+          </div>
+          {/* Raw scores readout accessible without hover title tooltips (F8) */}
+          <div className="selection-raw-scores mono">
+            {benchmarks.map((b) => {
+              const raw = selectedModel.benchmarks[b.id];
+              return (
+                <span key={b.id} className="raw-score-chip">
+                  {b.label}: <strong>{raw !== null && raw !== undefined ? `${raw.toFixed(1)}%` : '—'}</strong>
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="mobile-scroll-cue" aria-hidden="true">
+        {pick(lang, '← Swipe table horizontally →', '← Keri tabelit horisontaalselt →')}
+      </div>
 
       <div className="figure-plate-flush">
         <div className="matrix-scroll">
@@ -405,7 +495,7 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
                       </div>
                       <div className="model-org">
                         <span className="mono" style={{ fontSize: 11, fontWeight: 600 }}>
-                          {BLOC_SHORT_CODES[getRegionBloc(m)]}
+                          {getBlocShortCode(getRegionBloc(m), lang)}
                         </span>{' '}
                         · {m.organization}
                         {paretoIds.has(m.id) ? ' · ★ Pareto' : ''}
@@ -513,27 +603,6 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
           )}
         </div>
       </div>
-
-      <details className="glossary-details">
-        <summary>
-          {pick(
-            lang,
-            `Benchmark glossary & coverage (${benchmarks.length} evaluations)`,
-            `Testide sõnastik ja katvus (${benchmarks.length} hindamistesti)`
-          )}
-        </summary>
-        <div className="glossary-grid">
-          {benchmarks.map((b) => (
-            <div key={b.id} className="glossary-item">
-              <strong>{b.label}</strong>{' '}
-              <span className="mono" style={{ fontSize: 11, color: 'var(--ink-secondary)' }}>
-                ({localizeDomain(b.domain, lang)} · n={b.coverage})
-              </span>
-              <div>{localizeBenchmarkDesc(b, lang)}</div>
-            </div>
-          ))}
-        </div>
-      </details>
     </section>
   );
 };

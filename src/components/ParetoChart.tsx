@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   EraFilter,
   HighlightMode,
@@ -37,6 +37,16 @@ interface ParetoChartProps {
   onWeightFilterChange: (w: 'all' | WeightType) => void;
   blocFilter: 'all' | Exclude<RegionBloc, 'Unattributed'>;
   onBlocFilterChange: (bloc: 'all' | Exclude<RegionBloc, 'Unattributed'>) => void;
+  eraFilter: EraFilter;
+  onEraFilterChange: (era: EraFilter) => void;
+  priceMetric: PriceMetric;
+  onPriceMetricChange: (p: PriceMetric) => void;
+  labFilter: string;
+  onLabFilterChange: (lab: string) => void;
+  density: 'all' | 'top60' | 'pareto';
+  onDensityChange: (d: 'all' | 'top60' | 'pareto') => void;
+  resetNonce: number;
+  onResetAllFilters: () => void;
   storyHeadline: string;
   storySubheadline: string;
   sideBoard?: React.ReactNode;
@@ -99,15 +109,21 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
   onWeightFilterChange,
   blocFilter,
   onBlocFilterChange,
+  eraFilter,
+  onEraFilterChange,
+  priceMetric,
+  onPriceMetricChange,
+  labFilter,
+  onLabFilterChange,
+  density,
+  onDensityChange,
+  resetNonce,
+  onResetAllFilters,
   storyHeadline,
   storySubheadline,
   sideBoard,
 }) => {
-  const [eraFilter, setEraFilter] = useState<EraFilter>('all');
-  const [priceMetric, setPriceMetric] = useState<PriceMetric>('blended');
   const [highlightMode, setHighlightMode] = useState<HighlightMode>('pareto');
-  const [density, setDensity] = useState<'all' | 'top60' | 'pareto'>('top60');
-  const [labFilter, setLabFilter] = useState<string>('all');
   const [showLabels, setShowLabels] = useState<boolean>(true);
   const [scaleByContext, setScaleByContext] = useState(false);
   const [showMoreOptions, setShowMoreOptions] = useState(false);
@@ -117,6 +133,26 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
   const [hovered, setHovered] = useState<{ model: ModelRecord; x: number; y: number } | null>(
     null
   );
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 640px)').matches)
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 640px)');
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  // Reset local visual display options whenever unified Reset is triggered from either bar or rail (F4)
+  useEffect(() => {
+    if (resetNonce === 0) return;
+    setHighlightMode('pareto');
+    setShowLabels(true);
+    setScaleByContext(false);
+  }, [resetNonce]);
 
   const isCoarsePointer =
     typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches);
@@ -145,29 +181,28 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
     secondaryActiveCount > 0;
 
   const resetAllFilters = () => {
-    onWeightFilterChange('all');
-    onBlocFilterChange('all');
-    setEraFilter('all');
-    setPriceMetric('blended');
-    setHighlightMode('pareto');
-    setDensity('top60');
-    onYAxisMetricChange('eci');
-    setLabFilter('all');
-    setShowLabels(true);
-    setScaleByContext(false);
+    onResetAllFilters();
   };
 
+  // Filter labs by active Y-axis metric so EKI mode never offers 0-EKI labs (F13)
   const topLabs = useMemo(() => {
     const counts = new Map<string, number>();
     for (const m of models) {
       if (getModelPrice(m, priceMetric) === null) continue;
+      if (getYVal(m) === null) continue;
       counts.set(m.organization, (counts.get(m.organization) ?? 0) + 1);
     }
     return [...counts.entries()]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 12)
       .map(([name]) => name);
-  }, [models, priceMetric]);
+  }, [models, priceMetric, yAxisMetric]);
+
+  useEffect(() => {
+    if (labFilter !== 'all' && !topLabs.includes(labFilter)) {
+      onLabFilterChange('all');
+    }
+  }, [topLabs, labFilter, onLabFilterChange]);
 
   const { totalPricedForMetric, unpricedCountForMetric } = useMemo(() => {
     let priced = 0;
@@ -265,65 +300,136 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
     return orderedPoints[0]?.id ?? null;
   }, [focusedPointId, selectedModelId, orderedPoints]);
 
-  // Dynamic EKI headline when Y-axis switches to EKI Estonian (%)
+  // F1: Dynamic headline & subheadline for BOTH Global ECI and EKI whenever any analytical filter is active
+  const analyticalFilterActive =
+    weightFilter !== 'all' ||
+    blocFilter !== 'all' ||
+    eraFilter !== 'all' ||
+    priceMetric !== 'blended' ||
+    labFilter !== 'all';
+
+  const activeScopeParts: string[] = [];
+  if (weightFilter !== 'all') {
+    activeScopeParts.push(
+      weightFilter === 'open' ? pick(lang, 'open-weight', 'avatud kaaludega') : pick(lang, 'closed-weight', 'suletud kaaludega')
+    );
+  }
+  if (blocFilter !== 'all') activeScopeParts.push(localizeBloc(blocFilter, lang));
+  if (labFilter !== 'all') activeScopeParts.push(labFilter);
+  if (eraFilter !== 'all') activeScopeParts.push(eraFilter === '2026' ? '2026' : pick(lang, 'last 6 mo', 'viim. 6 kuud'));
+  const activeScopeLabel = activeScopeParts.join(' · ') || pick(lang, 'selected view', 'valitud vaade');
+
   const { activeHeadline, activeSubheadline } = useMemo(() => {
-    if (yAxisMetric === 'eci') {
+    if (yAxisMetric === 'eci' && !analyticalFilterActive) {
       return { activeHeadline: storyHeadline, activeSubheadline: storySubheadline };
     }
     const sorted = [...frontier].sort((a, b) => (getYVal(b) ?? 0) - (getYVal(a) ?? 0));
     const top = sorted[0];
     const openBest = frontier
-      .filter((m) => m.weightType === 'open')
+      .filter((m) => m.weightType === 'open' && (getModelPrice(m, priceMetric) ?? Infinity) <= 2)
       .sort((a, b) => (getYVal(b) ?? 0) - (getYVal(a) ?? 0))[0];
+
+    const metricShort = yAxisMetric === 'eki' ? 'EKI' : 'ECI';
+    const formatScore = (m: ModelRecord) =>
+      yAxisMetric === 'eki' ? `${(getYVal(m) ?? 0).toFixed(1)}%` : (getYVal(m) ?? 0).toFixed(1);
+
     if (!top) {
       return {
         activeHeadline: pick(
           lang,
-          'Estonian language capability (EKI Mõõdupuu) vs. API price',
-          'Eesti keele võimekus (EKI Mõõdupuu) vs. API tokenihind'
+          `No ${metricShort} models match ${activeScopeLabel}`,
+          `Filtritele (${activeScopeLabel}) vastavaid ${metricShort} mudeleid pole`
         ),
         activeSubheadline: pick(
           lang,
-          'Adjust active filters to display models with both EKI scores and API pricing.',
-          'Muuda filtreid, et kuvada mudeleid nii EKI skoori kui API hinnaga.'
+          'Adjust or reset filters to restore the Pareto frontier.',
+          'Muuda või lähtesta filtrid Pareto piiri taastamiseks.'
         ),
       };
     }
-    const topScore = getYVal(top) ?? 0;
-    const topPrice = formatPrice(getModelPrice(top, priceMetric));
-    if (openBest && openBest.id !== top.id) {
-      const openScore = getYVal(openBest) ?? 0;
-      const openPrice = formatPrice(getModelPrice(openBest, priceMetric));
+
+    const topPriceNum = getModelPrice(top, priceMetric) ?? 0;
+    const topPrice = formatPrice(topPriceNum);
+    const priceAxisTxt =
+      priceMetric === 'input'
+        ? pick(lang, 'input', 'sisend')
+        : priceMetric === 'output'
+          ? pick(lang, 'output', 'väljund')
+          : pick(lang, 'blended', 'segahind');
+
+    if (
+      yAxisMetric === 'eci' &&
+      openBest &&
+      openBest.id !== top.id &&
+      weightFilter !== 'open' &&
+      weightFilter !== 'closed'
+    ) {
+      const openPriceNum = getModelPrice(openBest, priceMetric) ?? 0;
+      const ratio = openPriceNum > 0 ? topPriceNum / openPriceNum : 0;
+      const sharePct = ((getYVal(openBest) ?? 0) / (getYVal(top) ?? 1)) * 100;
+      if (ratio >= 1.5) {
+        const multTxt = ratio >= 10 ? `${Math.round(ratio)}×` : `${ratio.toFixed(1)}×`;
+        return {
+          activeHeadline: pick(
+            lang,
+            `${sharePct.toFixed(0)}% of peak ${activeScopeLabel} intelligence at ${multTxt} lower cost`,
+            `${sharePct.toFixed(0)}% tippvõimekusest (${activeScopeLabel}) ${multTxt} odavamalt`
+          ),
+          activeSubheadline: pick(
+            lang,
+            `${openBest.name} (${formatPrice(openPriceNum)}/1M) vs ${top.name} (${topPrice}/1M) · ${fullFilteredModels.length} matching priced models (${priceAxisTxt})`,
+            `${openBest.name} (${formatPrice(openPriceNum)}/1M) vs ${top.name} (${topPrice}/1M) · ${fullFilteredModels.length} sobivat hinnastatud mudelit (${priceAxisTxt})`
+          ),
+        };
+      }
+    }
+
+    if (yAxisMetric === 'eki' && openBest && openBest.id !== top.id && weightFilter !== 'open') {
       return {
         activeHeadline: pick(
           lang,
-          `${top.name} leads Estonian (EKI ${topScore.toFixed(1)}%), while open-weight ${openBest.name} reaches ${openScore.toFixed(1)}% at ${openPrice}/1M`,
-          `${top.name} juhib eesti keeles (EKI ${topScore.toFixed(1)}%), avatud ${openBest.name} saavutab ${openScore.toFixed(1)}% hinnaga ${openPrice}/1M`
+          `${top.name} leads Estonian (EKI ${formatScore(top)}), while open-weight ${openBest.name} reaches ${formatScore(openBest)} at ${formatPrice(getModelPrice(openBest, priceMetric))}/1M`,
+          `${top.name} juhib eesti keeles (EKI ${formatScore(top)}), avatud ${openBest.name} saavutab ${formatScore(openBest)} hinnaga ${formatPrice(getModelPrice(openBest, priceMetric))}/1M`
         ),
         activeSubheadline: pick(
           lang,
-          `Comparing ${filteredModels.length} priced models with EKI Mõõdupuu Estonian evaluations (${top.name}: ${topPrice}/1M).`,
-          `Võrdluses ${filteredModels.length} hinnastatud mudelit EKI Mõõdupuu eesti keele skooriga (${top.name}: ${topPrice}/1M).`
+          `${fullFilteredModels.length} matching priced models with EKI Mõõdupuu evaluations (${top.name}: ${topPrice}/1M ${priceAxisTxt}).`,
+          `${fullFilteredModels.length} sobivat EKI Mõõdupuu hinnastatud mudelit (${top.name}: ${topPrice}/1M ${priceAxisTxt}).`
         ),
       };
     }
+
     return {
       activeHeadline: pick(
         lang,
-        `${top.name} leads Estonian benchmarks with EKI ${topScore.toFixed(1)}% at ${topPrice}/1M`,
-        `${top.name} juhib eesti keele teste skooriga EKI ${topScore.toFixed(1)}% hinnaga ${topPrice}/1M`
+        `${top.name} leads ${activeScopeLabel} at ${metricShort} ${formatScore(top)} (${topPrice}/1M)`,
+        `${top.name} juhib (${activeScopeLabel}): ${metricShort} ${formatScore(top)} (${topPrice}/1M)`
       ),
       activeSubheadline: pick(
         lang,
-        `Showing ${filteredModels.length} priced models evaluated by EKI Mõõdupuu.`,
-        `Kuvatakse ${filteredModels.length} EKI Mõõdupuu hinnastatud mudelit.`
+        `${fullFilteredModels.length} matching priced models · ${frontier.length} on Pareto frontier (${priceAxisTxt} price)`,
+        `${fullFilteredModels.length} sobivat hinnastatud mudelit · ${frontier.length} Pareto piiril (${priceAxisTxt})`
       ),
     };
-  }, [yAxisMetric, storyHeadline, storySubheadline, frontier, filteredModels.length, priceMetric, lang]);
+  }, [
+    yAxisMetric,
+    analyticalFilterActive,
+    activeScopeLabel,
+    storyHeadline,
+    storySubheadline,
+    frontier,
+    fullFilteredModels.length,
+    priceMetric,
+    weightFilter,
+    lang,
+  ]);
 
-  const W = 980;
-  const H = 480;
-  const pad = { top: 30, right: 48, bottom: 62, left: 72 };
+  // F2: 100%-width compact mobile viewBox (360×290) vs full desktop viewBox (980×480)
+  const W = isMobile ? 360 : 980;
+  const H = isMobile ? 290 : 480;
+  const pad = isMobile
+    ? { top: 24, right: 16, bottom: 44, left: 50 }
+    : { top: 30, right: 48, bottom: 62, left: 72 };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
 
@@ -343,12 +449,14 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
     const yLo = Math.floor((Math.max(floorCap, rawMinY) - 4) / 10) * 10;
     const yHi = Math.ceil((rawMaxY + 3) / 5) * 5;
 
-    const candidateXTicks = [0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 25, 50, 100];
+    const candidateXTicks = isMobile
+      ? [0.05, 0.25, 1, 5, 25]
+      : [0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 25, 50, 100];
     const xt = candidateXTicks.filter(
       (v) => Math.log10(v) >= xLo - 0.05 && Math.log10(v) <= xHi + 0.05
     );
     const yt: number[] = [];
-    const step = yHi - yLo > 45 ? 10 : 5;
+    const step = isMobile ? (yHi - yLo > 45 ? 20 : 10) : yHi - yLo > 45 ? 10 : 5;
     for (let y = yLo; y <= yHi; y += step) yt.push(y);
 
     return {
@@ -359,7 +467,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
       xTicks: xt,
       yTicks: yt,
     };
-  }, [filteredModels, priceMetric, yAxisMetric]);
+  }, [filteredModels, priceMetric, yAxisMetric, isMobile]);
 
   const xScale = (price: number) =>
     pad.left + ((Math.log10(price) - minLogX) / (maxLogX - minLogX || 1)) * plotW;
@@ -401,6 +509,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
     return `${topLeft} ${line} ${closing}`;
   }, [frontier, priceMetric, minLogX, maxLogX, minY, maxY, yAxisMetric]);
 
+  // F3: Clean whitespace callout placement with 2D point-avoidance (zero line/dot overlap!)
   const calloutLabels = useMemo(() => {
     if (!showLabels || frontier.length === 0) return [];
     const chosen: ModelRecord[] = [];
@@ -416,55 +525,86 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
       .sort((a, b) => (getYVal(b) ?? 0) - (getYVal(a) ?? 0))[0];
     addUnique(bestOpen);
 
-    const midClosed = frontier.find(
-      (m) =>
-        m.weightType === 'closed' &&
-        m.id !== sortedByY[0]?.id &&
-        (getModelPrice(m, priceMetric) ?? 0) >= 0.8 &&
-        (getModelPrice(m, priceMetric) ?? 0) <= 5
-    );
-    addUnique(midClosed);
+    if (!isMobile) {
+      const midClosed = frontier.find(
+        (m) =>
+          m.weightType === 'closed' &&
+          m.id !== sortedByY[0]?.id &&
+          (getModelPrice(m, priceMetric) ?? 0) >= 0.8 &&
+          (getModelPrice(m, priceMetric) ?? 0) <= 5
+      );
+      addUnique(midClosed);
 
-    const lowCostGood = frontier.find(
-      (m) =>
-        (getYVal(m) ?? 0) >= minY + (maxY - minY) * 0.45 &&
-        (getModelPrice(m, priceMetric) ?? 99) < 0.15
-    );
-    addUnique(lowCostGood);
-
-    if (frontier.length >= 4 && chosen.length < 5) {
-      const idx = Math.floor(frontier.length * 0.72);
-      addUnique(frontier[idx]);
+      const lowCostGood = frontier.find(
+        (m) =>
+          (getYVal(m) ?? 0) >= minY + (maxY - minY) * 0.45 &&
+          (getModelPrice(m, priceMetric) ?? 99) < 0.15
+      );
+      addUnique(lowCostGood);
     }
+
+    const avoidPts = filteredModels.map((m) => ({
+      x: xScale(getModelPrice(m, priceMetric)!),
+      y: yScale(getYVal(m)!),
+    }));
 
     const candidates: LabelCandidate[] = chosen.map((m) => {
       const px = xScale(getModelPrice(m, priceMetric)!);
       const yVal = getYVal(m)!;
       const py = yScale(yVal);
-      // Place labels left for right-half and mid/upper frontier points so Gemini 4 Neon avoids $8–$10 gray dots (F11)
-      const isRightSide = px > pad.left + plotW * 0.5;
+      const isPeak = m.id === sortedByY[0]?.id;
+      const isBestOpen = m.id === bestOpen?.id;
+      const isLowCostOpen = !isPeak && !isBestOpen && m.weightType === 'open';
+
+      let side: 'left' | 'right' = px > pad.left + plotW * 0.48 ? 'left' : 'right';
+      let labelY = py - 24;
+
+      if (isMobile) {
+        side = 'left';
+        labelY = isPeak ? Math.max(pad.top + 14, py - 14) : py - 34;
+      } else if (isPeak) {
+        // Place peak leader cleanly in upper-left sky or upper-right open margin
+        if (px < W - pad.right - 170) {
+          side = 'right';
+          labelY = Math.max(pad.top + 14, py - 8);
+        } else {
+          side = 'left';
+          labelY = Math.max(pad.top + 14, py - 20);
+        }
+      } else if (isBestOpen) {
+        side = 'left';
+        labelY = py - 38;
+      } else if (isLowCostOpen) {
+        side = 'right';
+        labelY = py + 26;
+      } else {
+        side = 'left';
+        labelY = py - 26;
+      }
+
       return {
         id: m.id,
         anchorX: px,
         anchorY: py,
-        labelY: py - (m.id === sortedByY[0]?.id ? 2 : 10),
+        labelY,
         text: m.name,
         subtext:
           yAxisMetric === 'eki'
             ? `EKI ${yVal.toFixed(1)}% · ${formatPrice(getModelPrice(m, priceMetric))}`
             : `ECI ${yVal.toFixed(1)} · ${formatPrice(getModelPrice(m, priceMetric))}`,
-        side:
-          m.id === midClosed?.id
-            ? 'left'
-            : isRightSide
-              ? 'left'
-              : 'right',
+        side,
         color: m.weightType === 'open' ? '#d9381e' : '#0057b8',
       };
     });
 
-    return resolveLabelCollisions(candidates, 38, pad.top + 18, pad.top + plotH - 22);
-  }, [frontier, priceMetric, minLogX, maxLogX, minY, maxY, yAxisMetric, showLabels]);
+    return resolveLabelCollisions(
+      candidates,
+      isMobile ? 34 : 42,
+      pad.top + 16,
+      pad.top + plotH - 20,
+      avoidPts
+    );
+  }, [frontier, filteredModels, priceMetric, minLogX, maxLogX, minY, maxY, yAxisMetric, showLabels, isMobile]);
 
   const metricLabel =
     priceMetric === 'input'
@@ -681,6 +821,18 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                     {label}
                   </button>
                 ))}
+                {/* Show temporary active pill when deep-linked to non-top-3 bloc (F16) */}
+                {(blocFilter === 'UAE & RoW' || blocFilter === 'India' || blocFilter === 'Russia') && (
+                  <button
+                    type="button"
+                    className="seg-btn active"
+                    aria-pressed={true}
+                    onClick={() => onBlocFilterChange('all')}
+                    title={pick(lang, 'Click to clear region filter', 'Klõpsa piirkonna filtri eemaldamiseks')}
+                  >
+                    {localizeBloc(blocFilter, lang)} ×
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -695,8 +847,8 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
             >
               {pick(
                 lang,
-                `Options (7)${secondaryActiveCount > 0 ? ` · ${secondaryActiveCount}` : ''} ${showMoreOptions ? '▴' : '▾'}`,
-                `Valikud (7)${secondaryActiveCount > 0 ? ` · ${secondaryActiveCount}` : ''} ${showMoreOptions ? '▴' : '▾'}`
+                `More options${secondaryActiveCount > 0 ? ` (${secondaryActiveCount} active)` : ''} ${showMoreOptions ? '▴' : '▾'}`,
+                `Lisavalikud${secondaryActiveCount > 0 ? ` (${secondaryActiveCount} aktiivset)` : ''} ${showMoreOptions ? '▴' : '▾'}`
               )}
             </button>
 
@@ -736,7 +888,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                       type="button"
                       className={`seg-btn ${eraFilter === val ? 'active' : ''}`}
                       aria-pressed={eraFilter === val}
-                      onClick={() => setEraFilter(val)}
+                      onClick={() => onEraFilterChange(val)}
                     >
                       {label}
                     </button>
@@ -763,7 +915,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                       type="button"
                       className={`seg-btn ${priceMetric === val ? 'active' : ''}`}
                       aria-pressed={priceMetric === val}
-                      onClick={() => setPriceMetric(val)}
+                      onClick={() => onPriceMetricChange(val)}
                     >
                       {label}
                     </button>
@@ -776,7 +928,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                 <select
                   className="cvi-select"
                   value={labFilter}
-                  onChange={(e) => setLabFilter(e.target.value)}
+                  onChange={(e) => onLabFilterChange(e.target.value)}
                   aria-label={pick(lang, 'Filter by AI lab', 'Filtreeri labori järgi')}
                 >
                   <option value="all">{pick(lang, 'All Labs', 'Kõik laborid')}</option>
@@ -814,7 +966,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                       type="button"
                       className={`seg-btn ${density === val ? 'active' : ''}`}
                       aria-pressed={density === val}
-                      onClick={() => setDensity(val)}
+                      onClick={() => onDensityChange(val)}
                     >
                       {label}
                     </button>
@@ -924,7 +1076,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
             {highlightMode === 'pareto' && (
               <span className="legend-item" style={{ color: 'var(--ink-secondary)' }}>
                 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                  <circle cx="6" cy="6" r="4" fill="#9ca4ae" />
+                  <circle cx="6" cy="6" r="4" fill="#828b96" />
                 </svg>
                 {yAxisMetric === 'eki'
                   ? pick(lang, 'Dominated (higher cost / lower EKI)', 'Domineeritud (kallim / madalam EKI)')
@@ -983,59 +1135,83 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
             )}
           </div>
 
-          {/* Cross-view selection banner placed cleanly below unified legend (F7) */}
+          {/* Cross-view selection banner with full inline metadata for touch & keyboard (F7, F15, F17) */}
           {selectedModel && (
             <div className="selection-banner" role="status" aria-live="polite">
-              <span>
-                {pick(lang, 'Selected:', 'Valitud:')} <strong>{selectedModel.name}</strong> (
-                {yAxisMetric === 'eki' && selectedModel.benchmarks.eki_et !== null
-                  ? `EKI ${selectedModel.benchmarks.eki_et.toFixed(1)}%`
-                  : `ECI ${selectedModel.eci.toFixed(1)}`}{' '}
-                · <span className="mono">{formatPrice(selectedPrice)}</span>/1M ·{' '}
-                {selectedModel.weightType === 'open'
-                  ? pick(lang, 'Open-weight', 'Avatud kaalud')
-                  : pick(lang, 'Closed-weight', 'Suletud kaalud')}
-                )
-                {!selectedIsPlotted && (
-                  <span style={{ fontWeight: 700 }}>
-                    {' '}
-                    —{' '}
-                    {selectedPrice === null || selectedPrice <= 0.005
-                      ? pick(lang, 'unpriced (not plotted)', 'hind puudub (ei kuvata)')
-                      : pick(lang, 'hidden by filters', 'peidetud filtritega')}
-                  </span>
-                )}
-              </span>
-              <span style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={() => scrollToSection('matrix-section')}
-                >
-                  {pick(lang, 'Matrix ↓', 'Maatriks ↓')}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={() => onSelectModel(null)}
-                >
-                  {pick(lang, 'Clear', 'Eemalda')}
-                </button>
-              </span>
+              <div className="selection-banner-top">
+                <span>
+                  {pick(lang, 'Selected:', 'Valitud:')} <strong>{selectedModel.name}</strong> (
+                  {yAxisMetric === 'eki' && selectedModel.benchmarks.eki_et !== null
+                    ? `EKI ${selectedModel.benchmarks.eki_et.toFixed(1)}%`
+                    : `ECI ${selectedModel.eci.toFixed(1)}`}{' '}
+                  · <span className="mono">{formatPrice(selectedPrice)}</span>/1M ·{' '}
+                  {selectedModel.weightType === 'open'
+                    ? pick(lang, 'Open-weight', 'Avatud kaalud')
+                    : pick(lang, 'Closed-weight', 'Suletud kaalud')}
+                  )
+                  {!selectedIsPlotted && (
+                    <span style={{ fontWeight: 700 }}>
+                      {' '}
+                      —{' '}
+                      {selectedPrice === null || selectedPrice <= 0.005
+                        ? pick(lang, 'unpriced (not plotted)', 'hind puudub (ei kuvata)')
+                        : pick(lang, 'hidden by filters', 'peidetud filtritega')}
+                    </span>
+                  )}
+                </span>
+                <span style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
+                  {!selectedIsPlotted && selectedPrice !== null && selectedPrice > 0.005 && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-primary"
+                      onClick={resetAllFilters}
+                    >
+                      {pick(lang, 'Show in chart', 'Näita graafikul')}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => scrollToSection('matrix-section')}
+                  >
+                    {pick(lang, 'Matrix ↓', 'Maatriks ↓')}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => onSelectModel(null)}
+                  >
+                    {pick(lang, 'Clear (Esc)', 'Eemalda (Esc)')}
+                  </button>
+                </span>
+              </div>
+              <div className="selection-meta-strip mono">
+                <span>
+                  {pick(lang, '95% CI:', '95% usaldus:')}{' '}
+                  {selectedModel.eciCiLow.toFixed(0)}–{selectedModel.eciCiHigh.toFixed(0)}
+                </span>
+                <span>
+                  {pick(lang, 'In/Out:', 'Sis./välj.:')}{' '}
+                  {formatPrice(selectedModel.inputPricePer1M)} /{' '}
+                  {formatPrice(selectedModel.outputPricePer1M)}
+                </span>
+                <span>
+                  {pick(lang, 'Context:', 'Kontekst:')}{' '}
+                  {formatContext(selectedModel.contextLength)}
+                </span>
+                <span>{localizeBloc(getRegionBloc(selectedModel), lang)}</span>
+                {selectedModel.benchmarks.eki_et !== null &&
+                  selectedModel.benchmarks.eki_et !== undefined && (
+                    <span>EKI {selectedModel.benchmarks.eki_et.toFixed(1)}%</span>
+                  )}
+                <span>{formatPriceSource(selectedModel.priceSource, lang)}</span>
+              </div>
             </div>
           )}
 
           {/* Screen-reader live announcement for keyboard-focused points (F2) */}
           <div className="sr-only" role="status" aria-live="polite">
             {focusedAnnouncement}
-          </div>
-
-          <div className="mobile-scroll-cue" aria-hidden="true">
-            {pick(
-              lang,
-              '← Swipe chart horizontally →',
-              '← Keri graafikut →'
-            )}
           </div>
 
         {filteredModels.length === 0 ? (
@@ -1094,11 +1270,11 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                       strokeWidth={1.2}
                     />
                     <text
-                      x={pad.left - 10}
+                      x={pad.left - 8}
                       y={py + 4}
                       textAnchor="end"
                       fontFamily="Chivo Mono, monospace"
-                      fontSize={13.5}
+                      fontSize={isMobile ? 12 : 13.5}
                       fontWeight={600}
                       fill="#111214"
                     >
@@ -1132,10 +1308,10 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                     />
                     <text
                       x={px}
-                      y={pad.top + plotH + 22}
+                      y={pad.top + plotH + (isMobile ? 18 : 22)}
                       textAnchor="middle"
                       fontFamily="Chivo Mono, monospace"
-                      fontSize={13.5}
+                      fontSize={isMobile ? 12 : 13.5}
                       fontWeight={600}
                       fill="#111214"
                     >
@@ -1154,16 +1330,18 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                 strokeWidth={2.2}
               />
 
-              <text
-                x={pad.left + 8}
-                y={pad.top + 14}
-                fontFamily="Archivo, sans-serif"
-                fontSize={14}
-                fontWeight={700}
-                fill="#3d4248"
-              >
-                ↖ {pick(lang, 'Higher capability, lower cost', 'Suurem võimekus, madalam hind')}
-              </text>
+              {!isMobile && (
+                <text
+                  x={pad.left + 8}
+                  y={pad.top + 14}
+                  fontFamily="Archivo, sans-serif"
+                  fontSize={14}
+                  fontWeight={700}
+                  fill="#3d4248"
+                >
+                  ↖ {pick(lang, 'Higher capability, lower cost', 'Suurem võimekus, madalam hind')}
+                </text>
+              )}
 
               {frontierPath && (
                 <path
@@ -1184,7 +1362,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                   const cx = xScale(p);
                   const cy = yScale(getYVal(m)!);
                   const r = pointRadius(m, false, false);
-                  let fill = '#9ca4ae';
+                  let fill = '#828b96';
                   let opacity = hovered ? 0.22 : 0.85;
                   if (highlightMode === 'weight') {
                     fill = m.weightType === 'open' ? '#d9381e' : '#0057b8';
@@ -1274,6 +1452,17 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
 
                   return (
                     <g key={m.id}>
+                      {focusedPointId === m.id && (
+                        <circle
+                          cx={cx}
+                          cy={cy}
+                          r={r + 5}
+                          fill="none"
+                          stroke="#0057b8"
+                          strokeWidth={2.5}
+                          pointerEvents="none"
+                        />
+                      )}
                       {isSelected && (
                         <circle
                           cx={cx}
@@ -1339,24 +1528,25 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                 })}
 
               {calloutLabels.map((lbl) => {
-                const tx = lbl.side === 'left' ? lbl.anchorX - 18 : lbl.anchorX + 18;
+                const gap = isMobile ? 12 : 16;
+                const tx = lbl.side === 'left' ? lbl.anchorX - gap : lbl.anchorX + gap;
                 const anchor = lbl.side === 'left' ? 'end' : 'start';
                 return (
                   <g key={lbl.id} pointerEvents="none">
                     <line
                       x1={lbl.anchorX}
                       y1={lbl.anchorY}
-                      x2={lbl.side === 'left' ? lbl.anchorX - 13 : lbl.anchorX + 13}
+                      x2={lbl.side === 'left' ? lbl.anchorX - (gap - 4) : lbl.anchorX + (gap - 4)}
                       y2={lbl.labelY}
-                      stroke="#8f969e"
-                      strokeWidth={0.9}
+                      stroke="#555c65"
+                      strokeWidth={1.1}
                     />
                     <text
                       x={tx}
                       y={lbl.labelY - 1}
                       textAnchor={anchor}
                       fontFamily="Archivo, sans-serif"
-                      fontSize={14}
+                      fontSize={isMobile ? 12.5 : 14}
                       fontWeight={800}
                       fill={lbl.color}
                       stroke="#ffffff"
@@ -1367,10 +1557,10 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                     </text>
                     <text
                       x={tx}
-                      y={lbl.labelY + 15}
+                      y={lbl.labelY + (isMobile ? 13 : 15)}
                       textAnchor={anchor}
                       fontFamily="Chivo Mono, monospace"
-                      fontSize={13.5}
+                      fontSize={isMobile ? 12 : 13.5}
                       fontWeight={600}
                       fill="#111214"
                       stroke="#ffffff"
@@ -1385,26 +1575,34 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
 
               <text
                 x={pad.left + plotW / 2}
-                y={H - 12}
+                y={H - (isMobile ? 6 : 12)}
                 textAnchor="middle"
                 fontFamily="Archivo, sans-serif"
-                fontSize={14}
+                fontSize={isMobile ? 12 : 14}
                 fontWeight={700}
                 fill="#111214"
               >
-                {metricLabel}
+                {isMobile
+                  ? priceMetric === 'input'
+                    ? pick(lang, 'Input ($/1M, log)', 'Sisend ($/1M, log)')
+                    : priceMetric === 'output'
+                      ? pick(lang, 'Output ($/1M, log)', 'Väljund ($/1M, log)')
+                      : pick(lang, 'Blended 3:1 ($/1M, log)', 'Segahind 3:1 ($/1M, log)')
+                  : metricLabel}
               </text>
               <text
-                transform={`translate(19 ${pad.top + plotH / 2}) rotate(-90)`}
+                transform={`translate(${isMobile ? 12 : 19} ${pad.top + plotH / 2}) rotate(-90)`}
                 textAnchor="middle"
                 fontFamily="Archivo, sans-serif"
-                fontSize={14}
+                fontSize={isMobile ? 12 : 14}
                 fontWeight={700}
                 fill="#111214"
               >
                 {yAxisMetric === 'eki'
-                  ? pick(lang, 'EKI Mõõdupuu — Estonian (%)', 'EKI Mõõdupuu — eesti keel (%)')
-                  : 'Epoch Capabilities Index (ECI)'}
+                  ? pick(lang, 'EKI Estonian (%)', 'EKI eesti keel (%)')
+                  : isMobile
+                    ? 'ECI Score'
+                    : 'Epoch Capabilities Index (ECI)'}
               </text>
             </svg>
           </div>
@@ -1434,7 +1632,8 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                     ? 'ainult Pareto piir'
                     : 'kõik sobivad'}
                 ; {unpricedCountForMetric} hinnata {yAxisMetric === 'eki' ? 'EKI' : 'ECI'} välja
-                jäetud). Pareto = oma hinna kohta parim skoor.
+                jäetud). Pareto = oma hinna kohta parim skoor. Kasuta nooleklahve või klõpsa
+                sünkroonimiseks.
               </>
             )}
           </span>

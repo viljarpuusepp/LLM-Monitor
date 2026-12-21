@@ -2,10 +2,12 @@ import React from 'react';
 import type {
   DatasetCounts,
   ModelRecord,
+  PriceMetric,
   RegionBloc,
   StoryMetrics,
   WeightType,
 } from '../types/llm';
+import { getModelPrice } from '../utils/analytics';
 import { type Lang, pick } from '../i18n/lang';
 import { formatDateShort, formatPrice, scrollToSection } from '../utils/format';
 
@@ -22,7 +24,10 @@ interface KpiStripProps {
   yAxisMetric: 'eci' | 'eki';
   weightFilter: 'all' | WeightType;
   blocFilter: 'all' | Exclude<RegionBloc, 'Unattributed'>;
+  priceMetric: PriceMetric;
   isFiltered: boolean;
+  filterScopeTags: string[];
+  efficiencyCompareNote: string | null;
   activeLeader: ModelRecord | null;
   activeOpenBest: ModelRecord | null;
   activeOpenSharePct: number;
@@ -67,7 +72,10 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
   yAxisMetric,
   weightFilter,
   blocFilter,
+  priceMetric,
   isFiltered,
+  filterScopeTags,
+  efficiencyCompareNote,
   activeLeader,
   activeOpenBest,
   activeOpenSharePct,
@@ -102,15 +110,6 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
       ? 'RU/IN 0'
       : `IN ${indiaCount} · RU ${russiaCount}`;
 
-  const scopeParts: string[] = [];
-  if (yAxisMetric === 'eki') scopeParts.push('EKI');
-  if (weightFilter !== 'all') {
-    scopeParts.push(
-      weightFilter === 'open' ? pick(lang, 'Open', 'Avatud') : pick(lang, 'Closed', 'Suletud')
-    );
-  }
-  if (blocFilter !== 'all') scopeParts.push(blocShortLabel(blocFilter, lang));
-
   const showOpenVsClosed = weightFilter !== 'closed' && Boolean(openVal);
 
   return (
@@ -120,7 +119,9 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
     >
       {isFiltered && (
         <div className="rail-filter-badge" role="status" aria-live="polite">
-          <span className="mono">{pick(lang, 'FILTERED:', 'FILTER:')} {scopeParts.join(' · ')}</span>
+          <span className="mono" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {pick(lang, 'FILTERED:', 'FILTER:')} {filterScopeTags.join(' · ')}
+          </span>
           <button
             type="button"
             className="rail-reset-btn"
@@ -151,7 +152,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
           {leader ? (
             <>
               <strong>{leader.name}</strong> ·{' '}
-              <span className="mono">{formatPrice(leader.blendedPricePer1M)}</span>/1M
+              <span className="mono">{formatPrice(getModelPrice(leader, priceMetric))}</span>/1M
             </>
           ) : (
             pick(lang, 'No matching models', 'Sobivaid mudeleid pole')
@@ -183,7 +184,8 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
               <strong>{openVal.name}</strong> ·{' '}
               {activeCostMultiple >= 1.1
                 ? `${mult} ${pick(lang, 'cheaper', 'odavam')}`
-                : formatPrice(openVal.blendedPricePer1M) + '/1M'}
+                : formatPrice(getModelPrice(openVal, priceMetric)) + '/1M'}
+              {efficiencyCompareNote ? ` (${efficiencyCompareNote})` : ''}
             </>
           ) : (
             pick(lang, 'Closed-only filter active', 'Ainult suletud kaalud valitud')
@@ -217,8 +219,8 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
           {blocFilter !== 'all'
             ? pick(
                 lang,
-                `${activeBlocCount ?? 0} attributed ECI models · Global US ${(usaSharePct).toFixed(0)}% · CN ${(chinaSharePct).toFixed(0)}%`,
-                `${activeBlocCount ?? 0} riigiga ECI mudelit · Kokku US ${(usaSharePct).toFixed(0)}% · CN ${(chinaSharePct).toFixed(0)}%`
+                `${activeBlocCount ?? 0} attributed ECI models · Global US ${usaSharePct.toFixed(0)}% · CN ${chinaSharePct.toFixed(0)}%`,
+                `${activeBlocCount ?? 0} riigiga ECI mudelit · Kokku US ${usaSharePct.toFixed(0)}% · CN ${chinaSharePct.toFixed(0)}%`
               )
             : pick(
                 lang,

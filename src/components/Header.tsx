@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { LiveSyncState } from '../types/llm';
 import { LanguageSwitch, type Lang, pick } from '../i18n/lang';
 import { formatDateFull } from '../utils/format';
@@ -34,6 +34,8 @@ export const Header: React.FC<HeaderProps> = ({
   const [offlineDismissed, setOfflineDismissed] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<SectionId>('pareto-section');
+  const syncWrapRef = useRef<HTMLDivElement | null>(null);
+  const syncTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return;
@@ -55,6 +57,41 @@ export const Header: React.FC<HeaderProps> = ({
     }
     return () => observer.disconnect();
   }, []);
+
+  // Accessible Escape & outside-click dismissal + focus restoration (F6)
+  useEffect(() => {
+    if (!syncOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setSyncOpen(false);
+        syncTriggerRef.current?.focus();
+      }
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      if (syncWrapRef.current && !syncWrapRef.current.contains(e.target as Node)) {
+        setSyncOpen(false);
+      }
+    };
+    const onFocusIn = (e: FocusEvent) => {
+      if (syncWrapRef.current && !syncWrapRef.current.contains(e.target as Node)) {
+        setSyncOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('focusin', onFocusIn);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('focusin', onFocusIn);
+    };
+  }, [syncOpen]);
+
+  const closeSyncPopover = () => {
+    setSyncOpen(false);
+    syncTriggerRef.current?.focus();
+  };
 
   const pillClass =
     syncState.status === 'live'
@@ -78,12 +115,22 @@ export const Header: React.FC<HeaderProps> = ({
       </a>
 
       <div className="overhead-bar">
-        <div className="overhead-left">
+        <div className="overhead-top-row">
           <a href="#pareto-section" className="brand-lockup">
             <span className="gate-mark" aria-hidden="true">FL</span>
             <span>FrontierLens</span>
           </a>
 
+          {/* Advisor CTA stays pinned on Row 1 even on 390px mobile (F2) */}
+          <a
+            href={`./advisor.html?lang=${lang}`}
+            className="oh-nav-link cta-link mobile-pin-cta"
+          >
+            {pick(lang, 'Advisor →', 'Paketijuhend →')}
+          </a>
+        </div>
+
+        <div className="overhead-nav-wrap">
           <nav
             className="overhead-nav"
             aria-label={pick(lang, 'Primary navigation', 'Peamenüü')}
@@ -101,19 +148,25 @@ export const Header: React.FC<HeaderProps> = ({
                 </a>
               );
             })}
-            <a href={`./advisor.html?lang=${lang}`} className="oh-nav-link cta-link">
+            <a
+              href={`./advisor.html?lang=${lang}`}
+              className="oh-nav-link cta-link desktop-nav-cta"
+            >
               {pick(lang, 'Advisor →', 'Paketijuhend →')}
             </a>
           </nav>
         </div>
 
+        {/* Merged LIVE + Sync control + Language + CVI (F10: 9 items total, clean single row in EST & ENG at 1280px) */}
         <div className="overhead-right">
-          <div className="sync-popover-wrap">
+          <div className="sync-popover-wrap" ref={syncWrapRef}>
             <button
+              ref={syncTriggerRef}
               type="button"
               className={pillClass}
               aria-expanded={syncOpen}
               aria-controls="sync-details-popover"
+              aria-label={pick(lang, 'API sync status and refresh menu', 'API olek ja värskendamise menüü')}
               onClick={() => setSyncOpen((prev) => !prev)}
             >
               <span className="status-dot" aria-hidden="true" />
@@ -129,6 +182,10 @@ export const Header: React.FC<HeaderProps> = ({
                   formatDateFull(generatedAt, lang)}
                 {syncState.status === 'offline' && pick(lang, 'OFFLINE', 'VÕRGUTA')}
               </span>
+              <SyncIcon
+                size={12}
+                className={syncState.status === 'syncing' ? 'spin' : undefined}
+              />
             </button>
 
             {syncOpen && (
@@ -146,6 +203,15 @@ export const Header: React.FC<HeaderProps> = ({
                   {pick(lang, 'Snapshot:', 'Andmekoopia:')} {formatDateFull(generatedAt, lang)}
                 </div>
                 <div className="sync-popover-actions">
+                  <a
+                    href="./seletuskiri.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-sm mobile-popover-cvi"
+                  >
+                    <span>{pick(lang, 'CVI (ET)', 'CVI')}</span>
+                    <ExternalLinkIcon size={11} />
+                  </a>
                   <button
                     type="button"
                     className="btn btn-sm"
@@ -160,27 +226,14 @@ export const Header: React.FC<HeaderProps> = ({
                   <button
                     type="button"
                     className="btn btn-sm"
-                    onClick={() => setSyncOpen(false)}
+                    onClick={closeSyncPopover}
                   >
-                    {pick(lang, 'Close', 'Sulge')}
+                    {pick(lang, 'Close (Esc)', 'Sulge (Esc)')}
                   </button>
                 </div>
               </div>
             )}
           </div>
-
-          <button
-            type="button"
-            className="btn"
-            onClick={() => {
-              setOfflineDismissed(false);
-              onSync();
-            }}
-            disabled={syncState.status === 'syncing'}
-          >
-            <SyncIcon size={13} className={syncState.status === 'syncing' ? 'spin' : undefined} />
-            <span>{pick(lang, 'Sync', 'Uuenda')}</span>
-          </button>
 
           <LanguageSwitch lang={lang} onChange={onLangChange} />
 
@@ -188,7 +241,7 @@ export const Header: React.FC<HeaderProps> = ({
             href="./seletuskiri.html"
             target="_blank"
             rel="noopener noreferrer"
-            className="btn"
+            className="btn desktop-only-cvi"
           >
             <span>{pick(lang, 'CVI (ET)', 'CVI')}</span>
             <ExternalLinkIcon size={11} />

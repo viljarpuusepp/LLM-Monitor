@@ -93,8 +93,8 @@ export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({
                 <strong>OpenRouterist</strong> ja <strong>Models.dev-ist</strong> (
                 <strong>{counts.pricedBenchmarked}</strong> hinnastatud mudelit) ning lisab{' '}
                 <strong>EKI mõõdupuu</strong> eesti keele skoorid. ECI koondab testid ühele
-                IRT-raskusskaalale ja segahind kasutab standardset 3:1 sisendi-väljundi suhet
-                miljoni tokeni kohta.
+                IRT-raskusskaalale (ühine raskusastme skaala) ja segahind kasutab standardset 3:1
+                sisendi-väljundi suhet miljoni tokeni kohta.
               </p>
               <p className="summary-prose">
                 Auditeeritud tipp-AI on tugevalt koondunud: <strong>USA</strong> (

@@ -5,6 +5,7 @@ import {
   BLOC_TEXT_COLORS,
   computeFrontierRaceTimeline,
   computeSuperpowerSummaries,
+  getBlocShortCode,
 } from '../utils/analytics';
 import { type Lang, pick } from '../i18n/lang';
 import { formatPrice, scrollToSection } from '../utils/format';
@@ -302,19 +303,20 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
             {timeline.map((pt, i) => {
               const px = xPos(i);
               const isHov = hoveredIdx === i;
+              const isFocused = focusedIdx === i;
               const activeTabIdx = focusedIdx ?? timeline.length - 1;
               const colW = timeline.length > 1 ? plotW / (timeline.length - 1) : plotW;
               return (
                 <g key={pt.period}>
-                  {isHov && (
+                  {(isHov || isFocused) && (
                     <line
                       x1={px}
                       y1={pad.top}
                       x2={px}
                       y2={pad.top + plotH}
-                      stroke="#8f969e"
-                      strokeWidth={1.2}
-                      strokeDasharray="3 3"
+                      stroke={isFocused ? '#0057b8' : '#8f969e'}
+                      strokeWidth={isFocused ? 2 : 1.2}
+                      strokeDasharray={isFocused ? undefined : '3 3'}
                     />
                   )}
                   <text
@@ -323,8 +325,8 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
                     textAnchor="middle"
                     fontFamily="Chivo Mono, monospace"
                     fontSize={13.5}
-                    fontWeight={isHov ? 700 : 600}
-                    fill={isHov ? '#111214' : '#3d4248'}
+                    fontWeight={isHov || isFocused ? 700 : 600}
+                    fill={isHov || isFocused ? '#111214' : '#3d4248'}
                   >
                     {pt.period}
                   </text>
@@ -337,6 +339,8 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
                     width={colW}
                     height={plotH}
                     fill="transparent"
+                    stroke={isFocused ? '#0057b8' : 'none'}
+                    strokeWidth={isFocused ? 2 : 0}
                     tabIndex={i === activeTabIdx ? 0 : -1}
                     role="button"
                     aria-label={`${pt.period}: USA ${pt.usa?.toFixed(1) ?? '—'}, ${pick(lang, 'China', 'Hiina')} ${pt.china?.toFixed(1) ?? '—'}, ${pick(lang, 'EU', 'EL')} ${pt.eu?.toFixed(1) ?? '—'}`}
@@ -502,7 +506,7 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
               <div className="bloc-card-head">
                 <div>
                   <span className="bloc-code mono">
-                    {b.shortCode}
+                    {getBlocShortCode(b.bloc, lang)}
                   </span>
                   <h3 className="h3-title" style={{ display: 'inline', marginLeft: 8 }}>
                     {displayBloc}
