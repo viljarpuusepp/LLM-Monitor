@@ -457,8 +457,8 @@ export const NewModelsRadar: React.FC<NewModelsRadarProps> = ({
                       </td>
                       <td>
                         {matchedId ? (
-                          <span className="badge badge-closed">
-                            {pick(lang, 'Benchmarked', 'Testitud')}
+                          <span className="badge badge-verified">
+                            {pick(lang, '✓ Benchmarked', '✓ Testitud')}
                           </span>
                         ) : (
                           <span className="badge badge-amber">

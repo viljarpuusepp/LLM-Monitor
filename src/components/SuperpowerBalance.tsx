@@ -44,6 +44,7 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
   onSelectModel,
 }) => {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [pinnedIdx, setPinnedIdx] = useState<number | null>(null);
   const [focusedIdx, setFocusedIdx] = useState<number | null>(null);
   const [isTimelineFocusActive, setIsTimelineFocusActive] = useState(false);
   const [isMobile, setIsMobile] = useState<boolean>(() =>
@@ -174,7 +175,8 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
     return raw;
   }, [timeline, minY, maxY, lang]);
 
-  const activePt = hoveredIdx !== null ? timeline[hoveredIdx] : timeline[timeline.length - 1];
+  const activeIdx = hoveredIdx ?? pinnedIdx ?? timeline.length - 1;
+  const activePt = timeline[activeIdx];
   const priceRatio =
     usa?.medianPrice && china?.medianPrice && china.medianPrice > 0
       ? usa.medianPrice / china.medianPrice
@@ -264,6 +266,16 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
                   {pick(lang, 'gap:', 'vahe:')} +{activePt.usaMinusChina.toFixed(1)}
                 </span>
               )}
+              {pinnedIdx !== null && (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  style={{ padding: '1px 7px', minHeight: 24, fontSize: 11 }}
+                  onClick={() => setPinnedIdx(null)}
+                >
+                  {pick(lang, 'Pinned ×', 'Kinnitatud ×')}
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -337,6 +349,7 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
             {timeline.map((pt, i) => {
               const px = xPos(i);
               const isHov = hoveredIdx === i;
+              const isPinned = pinnedIdx === i;
               const isFocused = isTimelineFocusActive && focusedIdx === i;
               const activeTabIdx = focusedIdx ?? timeline.length - 1;
               const colW = timeline.length > 1 ? plotW / (timeline.length - 1) : plotW;
@@ -347,15 +360,15 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
               const shortPeriod = pt.period.replace(/^20/, '').replace('-', '');
               return (
                 <g key={pt.period}>
-                  {(isHov || isFocused) && (
+                  {(isHov || isPinned || isFocused) && (
                     <line
                       x1={px}
                       y1={pad.top}
                       x2={px}
                       y2={pad.top + plotH}
-                      stroke={isFocused ? '#0057b8' : '#8f969e'}
-                      strokeWidth={isFocused ? 2 : 1.2}
-                      strokeDasharray={isFocused ? undefined : '3 3'}
+                      stroke={isFocused ? '#0057b8' : isPinned ? '#111214' : '#8f969e'}
+                      strokeWidth={isFocused || isPinned ? 2 : 1.2}
+                      strokeDasharray={isFocused || isPinned ? undefined : '3 3'}
                     />
                   )}
                   <text
@@ -364,8 +377,8 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
                     textAnchor="middle"
                     fontFamily="Chivo Mono, monospace"
                     fontSize={isMobile ? 11.5 : 13.5}
-                    fontWeight={isHov || isFocused ? 700 : 600}
-                    fill={isHov || isFocused ? '#111214' : '#3d4248'}
+                    fontWeight={isHov || isPinned || isFocused ? 700 : 600}
+                    fill={isHov || isPinned || isFocused ? '#111214' : '#3d4248'}
                   >
                     {isMobile ? shortPeriod : pt.period}
                   </text>
@@ -383,6 +396,7 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
                     strokeWidth={isFocused ? 2 : 0}
                     tabIndex={i === activeTabIdx ? 0 : -1}
                     role="button"
+                    aria-pressed={isPinned}
                     aria-label={`${pt.period}: USA ${pt.usa?.toFixed(1) ?? '—'}, ${pick(lang, 'China', 'Hiina')} ${pt.china?.toFixed(1) ?? '—'}, ${pick(lang, 'EU', 'EL')} ${pt.eu?.toFixed(1) ?? '—'}`}
                     onMouseEnter={() => setHoveredIdx(i)}
                     onFocus={() => {
@@ -391,12 +405,13 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
                       setHoveredIdx(i);
                     }}
                     onBlur={() => setHoveredIdx(null)}
-                    onClick={() => setHoveredIdx(i)}
+                    onClick={() => setPinnedIdx((prev) => (prev === i ? null : i))}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
-                        setHoveredIdx(i);
+                        setPinnedIdx((prev) => (prev === i ? null : i));
                       } else if (e.key === 'Escape') {
+                        setPinnedIdx(null);
                         setHoveredIdx(null);
                       } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
                         e.preventDefault();

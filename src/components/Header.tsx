@@ -37,6 +37,8 @@ export const Header: React.FC<HeaderProps> = ({
   const syncWrapRef = useRef<HTMLDivElement | null>(null);
   const syncTriggerRef = useRef<HTMLButtonElement | null>(null);
   const mobileSyncTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const popoverRetryRef = useRef<HTMLButtonElement | null>(null);
+  const popoverCloseRef = useRef<HTMLButtonElement | null>(null);
 
   const focusVisibleSyncTrigger = () => {
     if (mobileSyncTriggerRef.current && mobileSyncTriggerRef.current.offsetParent !== null) {
@@ -89,9 +91,17 @@ export const Header: React.FC<HeaderProps> = ({
     };
   }, []);
 
-  // Accessible Escape & outside-click dismissal + focus restoration to whichever trigger is visible (F3)
+  // Accessible focus entry, Escape & outside-click dismissal + focus restoration (F1)
   useEffect(() => {
     if (!syncOpen) return;
+    // Move focus immediately into popover so Tab never passes through LanguageSwitch on mobile/zoom
+    const raf = window.requestAnimationFrame(() => {
+      const target =
+        popoverRetryRef.current && !popoverRetryRef.current.disabled
+          ? popoverRetryRef.current
+          : popoverCloseRef.current;
+      target?.focus();
+    });
     const containsTarget = (node: Node | null): boolean => {
       if (!node) return false;
       return Boolean(
@@ -119,6 +129,7 @@ export const Header: React.FC<HeaderProps> = ({
     document.addEventListener('mousedown', onPointerDown);
     document.addEventListener('focusin', onFocusIn);
     return () => {
+      window.cancelAnimationFrame(raf);
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('mousedown', onPointerDown);
       document.removeEventListener('focusin', onFocusIn);
@@ -270,6 +281,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </div>
                 <div className="sync-popover-actions">
                   <button
+                    ref={popoverRetryRef}
                     type="button"
                     className="btn btn-sm"
                     onClick={() => {
@@ -281,6 +293,7 @@ export const Header: React.FC<HeaderProps> = ({
                     {pick(lang, 'Retry sync', 'Uuenda nüüd')}
                   </button>
                   <button
+                    ref={popoverCloseRef}
                     type="button"
                     className="btn btn-sm"
                     onClick={closeSyncPopover}
@@ -296,7 +309,7 @@ export const Header: React.FC<HeaderProps> = ({
                     rel="noopener noreferrer"
                     className="btn btn-sm"
                   >
-                    <span>{pick(lang, 'CVI / Report', 'CVI / Seletuskiri')}</span>
+                    <span>{pick(lang, 'CVI / Report (ET)', 'CVI / Seletuskiri')}</span>
                     <ExternalLinkIcon size={11} />
                   </a>
                 </div>

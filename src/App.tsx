@@ -4,6 +4,7 @@ import type {
   EraFilter,
   HighlightMode,
   LiveSyncState,
+  MatrixCohort,
   ModelRecord,
   MonitorDataset,
   OpenRouterApiModel,
@@ -19,6 +20,7 @@ import {
   getModelPrice,
   getRegionBloc,
   mergeLiveOpenRouter,
+  selectTopOpenValueModel,
 } from './utils/analytics';
 import { formatDateFull, formatPrice, scrollToSection } from './utils/format';
 import { Header } from './components/Header';
@@ -171,6 +173,10 @@ export const App: React.FC = () => {
   const [scaleByContext, setScaleByContext] = useState<boolean>(initialUrl.ctx);
   const [resetNonce, setResetNonce] = useState(0);
   const [selectedModelId, setSelectedModelId] = useState<string | null>(initialUrl.model);
+  const [matrixCohortSync, setMatrixCohortSync] = useState<{
+    cohort: MatrixCohort;
+    nonce: number;
+  } | null>(null);
   const [showBackToTop, setShowBackToTop] = useState(false);
 
   const [syncState, setSyncState] = useState<LiveSyncState>({
@@ -432,20 +438,48 @@ export const App: React.FC = () => {
     const overallSorted = [...weightUnfilteredPool].sort(
       (a, b) => (getY(b) ?? 0) - (getY(a) ?? 0)
     );
-    const closedOverall = overallSorted.find((m) => m.weightType === 'closed') ?? overallSorted[0] ?? null;
+    const closedOverall =
+      overallSorted.find((m) => m.weightType === 'closed') ?? overallSorted[0] ?? null;
 
-    // Reference leader for Open-Weight Efficiency avoids 100.0% self-division in Weights: Open
-    const efficiencyLeader = weightFilter === 'open' ? closedOverall : activeLeader;
+    // Fallback global closed peak prevents 100.0% self-division in open-led regions like China/EU (F5)
+    const globalClosedPool = dataset.models
+      .filter((m) => {
+        if (m.weightType !== 'closed') return false;
+        const p = getModelPrice(m, priceMetric);
+        if (p === null || p <= 0.005) return false;
+        if (getY(m) === null) return false;
+        if (labFilter !== 'all' && m.organization !== labFilter) return false;
+        if (eraFilter === '2026') {
+          if (!m.releaseDate || !m.releaseDate.startsWith('2026')) return false;
+        } else if (eraFilter === '6m') {
+          if (!m.releaseDate) return false;
+          const t = new Date(`${m.releaseDate}T00:00:00Z`).getTime();
+          if (t < sixMonthsMs) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => (getY(b) ?? 0) - (getY(a) ?? 0));
+    const globalClosedPeak = globalClosedPool[0] ?? null;
+
+    const activeOpenBest = selectTopOpenValueModel(
+      activeFrontier,
+      activePriced,
+      getY,
+      priceMetric,
+      1.5
+    );
+
+    const needClosedRef = weightFilter === 'open' || activeLeader?.weightType === 'open';
+    const closedRef =
+      closedOverall?.weightType === 'closed' ? closedOverall : globalClosedPeak;
+    const efficiencyLeader = needClosedRef && closedRef ? closedRef : activeLeader;
     const efficiencyCompareNote =
-      weightFilter === 'open' && closedOverall && activeLeader && closedOverall.id !== activeLeader.id
+      needClosedRef &&
+      efficiencyLeader &&
+      activeOpenBest &&
+      efficiencyLeader.id !== activeOpenBest.id
         ? pick(lang, 'vs. closed peak', 'vs suletud tipp')
         : null;
-
-    const openCandidates = activePriced
-      .filter((m) => m.weightType === 'open')
-      .sort((a, b) => (getY(b) ?? 0) - (getY(a) ?? 0));
-    const valueOpenPool = openCandidates.filter((m) => (getModelPrice(m, priceMetric) ?? Infinity) <= 2);
-    const activeOpenBest = valueOpenPool[0] ?? openCandidates[0] ?? null;
 
     const refScore = efficiencyLeader ? getY(efficiencyLeader) ?? 0 : 0;
     const openScore = activeOpenBest ? getY(activeOpenBest) ?? 0 : 0;
@@ -563,6 +597,17 @@ export const App: React.FC = () => {
           'Võrdle Epoch AI ECI skoori 3:1 segahinnaga (USD / 1M tokenit).'
         );
 
+  const handleOpenMatrix = useCallback(() => {
+    if (weightFilter === 'open') {
+      setMatrixCohortSync({ cohort: 'open', nonce: Date.now() });
+    } else if (weightFilter === 'closed') {
+      setMatrixCohortSync({ cohort: 'closed', nonce: Date.now() });
+    } else if (blocFilter !== 'all') {
+      setMatrixCohortSync({ cohort: 'superpowers', nonce: Date.now() });
+    }
+    scrollToSection('matrix-section');
+  }, [weightFilter, blocFilter]);
+
   const sideBoard = (
     <KpiStrip
       lang={lang}
@@ -597,6 +642,7 @@ export const App: React.FC = () => {
       selectedModelId={selectedModelId}
       onSelectModel={(id) => setSelectedModelId((prev) => (prev === id ? null : id))}
       onResetFilters={resetAllFilters}
+      onOpenMatrix={handleOpenMatrix}
     />
   );
 
@@ -671,6 +717,7 @@ export const App: React.FC = () => {
           benchmarks={dataset.benchmarks}
           selectedModelId={selectedModelId}
           onSelectModel={setSelectedModelId}
+          cohortSync={matrixCohortSync}
         />
 
         <NewModelsRadar

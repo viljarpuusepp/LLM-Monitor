@@ -13,6 +13,7 @@ import {
   getRegionBloc,
   isJointCountry,
   resolveLabelCollisions,
+  selectTopOpenValueModel,
   type LabelCandidate,
 } from '../utils/analytics';
 import { type Lang, pick } from '../i18n/lang';
@@ -340,9 +341,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
     }
     const sorted = [...frontier].sort((a, b) => (getYVal(b) ?? 0) - (getYVal(a) ?? 0));
     const top = sorted[0];
-    const openBest = frontier
-      .filter((m) => m.weightType === 'open' && (getModelPrice(m, priceMetric) ?? Infinity) <= 2)
-      .sort((a, b) => (getYVal(b) ?? 0) - (getYVal(a) ?? 0))[0];
+    const openBest = selectTopOpenValueModel(frontier, fullFilteredModels, getYVal, priceMetric, 1.5);
 
     const metricShort = yAxisMetric === 'eki' ? 'EKI' : 'ECI';
     const formatScore = (m: ModelRecord) =>
@@ -439,12 +438,12 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
     lang,
   ]);
 
-  // F1 & F2: Compact mobile viewBox (360×314) with 44px top headroom for zero-collision peak label
+  // F2: Compact desktop H=418 fits complete hero workbench + CTA inside true 16:9 1280×720 classroom projector
   const W = isMobile ? 360 : 980;
-  const H = isMobile ? 314 : 480;
+  const H = isMobile ? 314 : 418;
   const pad = isMobile
     ? { top: 44, right: 16, bottom: 44, left: 50 }
-    : { top: 30, right: 48, bottom: 62, left: 72 };
+    : { top: 26, right: 48, bottom: 52, left: 68 };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
 
@@ -535,10 +534,14 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
     const sortedByY = [...frontier].sort((a, b) => (getYVal(b) ?? 0) - (getYVal(a) ?? 0));
     addUnique(sortedByY[0]);
 
-    const bestOpen = [...frontier]
-      .filter((m) => m.weightType === 'open' && (getModelPrice(m, priceMetric) ?? Infinity) <= 1.5)
-      .sort((a, b) => (getYVal(b) ?? 0) - (getYVal(a) ?? 0))[0];
-    addUnique(bestOpen);
+    const bestOpen = selectTopOpenValueModel(
+      frontier,
+      fullFilteredModels,
+      getYVal,
+      priceMetric,
+      1.5
+    );
+    addUnique(bestOpen ?? undefined);
 
     if (!isMobile) {
       const midClosed = frontier.find(
@@ -570,40 +573,47 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
       const isPeak = m.id === sortedByY[0]?.id;
       const isBestOpen = m.id === bestOpen?.id;
       const isLowCostOpen = !isPeak && !isBestOpen && m.weightType === 'open';
+      const subtext =
+        yAxisMetric === 'eki'
+          ? `EKI ${yVal.toFixed(1)}% · ${formatPrice(getModelPrice(m, priceMetric))}`
+          : `ECI ${yVal.toFixed(1)} · ${formatPrice(getModelPrice(m, priceMetric))}`;
+      const estW = Math.min(
+        W - 16,
+        Math.max(m.name.length * (isMobile ? 7.6 : 8.4), subtext.length * (isMobile ? 7.1 : 7.8)) +
+          (isMobile ? 16 : 22)
+      );
 
       let side: 'left' | 'right' = px > pad.left + plotW * 0.48 ? 'left' : 'right';
       let labelY = py - 24;
 
       if (isMobile) {
         if (isPeak) {
-          // Place peak leader cleanly in the 44px top headroom above plot ceiling (F1)
-          side = 'left';
+          // Place peak leader cleanly in the 44px top headroom above plot ceiling
+          side = px < pad.left + plotW * 0.42 ? 'right' : 'left';
           labelY = 16;
         } else {
-          // Place Tencent Hy4 cleanly in the wide open lower-right quadrant below gray cluster (F1)
-          side = 'right';
+          // Place open challenger cleanly in open vertical band below/clear of dots
+          side = px > pad.left + plotW * 0.58 ? 'left' : 'right';
           labelY = Math.min(pad.top + plotH - 22, py + 72);
         }
       } else if (isPeak) {
-        // Place peak leader cleanly in upper-left sky or upper-right open margin
-        if (px < W - pad.right - 170) {
-          side = 'right';
-          labelY = Math.max(pad.top + 14, py - 8);
-        } else {
-          side = 'left';
-          labelY = Math.max(pad.top + 14, py - 20);
-        }
+        // Choose side based on actual estimated label pixel width to prevent edge clipping (F6)
+        side = px + estW <= W - pad.right ? 'right' : 'left';
+        labelY = Math.max(pad.top + 14, py - (side === 'right' ? 8 : 20));
       } else if (isBestOpen) {
-        // Place Tencent Hy4 slightly higher above the horizontal frontier segment & clear of ~$0.13 diamond
-        side = 'left';
+        side = px - estW >= pad.left ? 'left' : 'right';
         labelY = py - 28;
       } else if (isLowCostOpen) {
         side = 'right';
         labelY = py + 26;
       } else {
-        side = 'left';
+        side = px - estW >= pad.left ? 'left' : 'right';
         labelY = py - 38;
       }
+
+      // Final edge-safety flip if preferred side overflows SVG bounds (F6)
+      if (side === 'left' && px - estW < 6 && px + estW <= W - 6) side = 'right';
+      else if (side === 'right' && px + estW > W - 6 && px - estW >= 6) side = 'left';
 
       return {
         id: m.id,
@@ -611,10 +621,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
         anchorY: py,
         labelY,
         text: m.name,
-        subtext:
-          yAxisMetric === 'eki'
-            ? `EKI ${yVal.toFixed(1)}% · ${formatPrice(getModelPrice(m, priceMetric))}`
-            : `ECI ${yVal.toFixed(1)} · ${formatPrice(getModelPrice(m, priceMetric))}`,
+        subtext,
         side,
         color: m.weightType === 'open' ? '#a32410' : '#0057b8',
       };
@@ -1127,6 +1134,12 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                   </svg>
                   {pick(lang, 'EU / Europe', 'EL / Euroopa')}
                 </span>
+                <span className="legend-item">
+                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                    <rect x="2" y="2" width="8" height="8" fill="#555c65" />
+                  </svg>
+                  {pick(lang, 'UAE / Other', 'AÜE / muu')}
+                </span>
               </>
             )}
             {highlightMode === 'lab' && (
@@ -1523,8 +1536,8 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                       onKeyDown={(e) => handlePointKeyDown(m, e)}
                       onClick={() => onSelectModel(m.id)}
                     >
-                      {/* Invisible WCAG-safe hit circle for mobile thumb taps (F3) */}
-                      <circle cx={cx} cy={cy} r={isMobile ? 16 : 11} fill="transparent" />
+                      {/* Invisible ~44px WCAG touch hit circle for mobile frontier taps (F11) */}
+                      <circle cx={cx} cy={cy} r={isMobile ? 22 : 11} fill="transparent" />
                       {isFocused && (
                         <circle
                           cx={cx}
@@ -1573,14 +1586,26 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
 
               {calloutLabels.map((lbl) => {
                 const gap = isMobile ? 12 : 16;
-                const tx = lbl.side === 'left' ? lbl.anchorX - gap : lbl.anchorX + gap;
+                const estTextW = Math.min(
+                  W - 12,
+                  Math.max(
+                    lbl.text.length * (isMobile ? 7.4 : 8.2),
+                    lbl.subtext.length * (isMobile ? 6.9 : 7.6)
+                  )
+                );
+                const rawTx = lbl.side === 'left' ? lbl.anchorX - gap : lbl.anchorX + gap;
+                const tx =
+                  lbl.side === 'left'
+                    ? Math.min(W - 6, Math.max(estTextW + 4, rawTx))
+                    : Math.max(6, Math.min(W - estTextW - 4, rawTx));
                 const anchor = lbl.side === 'left' ? 'end' : 'start';
+                const lineEndX = lbl.side === 'left' ? tx + 4 : tx - 4;
                 return (
                   <g key={lbl.id} pointerEvents="none">
                     <line
                       x1={lbl.anchorX}
                       y1={lbl.anchorY}
-                      x2={lbl.side === 'left' ? lbl.anchorX - (gap - 4) : lbl.anchorX + (gap - 4)}
+                      x2={lineEndX}
                       y2={lbl.labelY}
                       stroke="#555c65"
                       strokeWidth={1.1}

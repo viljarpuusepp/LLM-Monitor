@@ -17,7 +17,7 @@ Rakenduse visuaalset ja kasutatavuskvaliteeti ei hinnatud tunde järgi, vaid nel
 
 ---
 
-## 2. Areng läbi 5 parandusringi (`19 → 25 → 27 → 30 → 32 / 40`)
+## 2. Areng läbi 6 parandusringi (`19 → 25 → 27 → 30 → 32 → 34 / 40`)
 
 ### 2.1 Koondtabel
 
@@ -28,24 +28,25 @@ Rakenduse visuaalset ja kasutatavuskvaliteeti ei hinnatud tunde järgi, vaid nel
 | **3** | `2026-12-21T12-16-51Z` (commit `9e7d061`) | Terminal Signage + `F1`–`F15` parandused | **27 / 40** (`67.5%`) | Acceptable | `2 / 6 / 6 / 3` | `3 / 8` (mõõdukas) | **`0`** / **`0`** |
 | **4** | `2026-12-21T12-49-37Z` (commit `7598f91`) | Terminal Signage + `F1`–`F17` parandused | **30 / 40** (`75.0%`) | **Good** | **`0` / `5` / `6` / `2`** | **`1 / 8` (madal)** | **`0`** / **`0`** |
 | **5** | `2026-12-21T13-27-36Z` (commit `4615296`) | Terminal Signage + P1 mobiil/fookus lihv | **32 / 40** (`80.0%`) | **Good** | **`0` / `3` / `9` / `3`** | **`1 / 8` (madal)** | **`0`** / **`0`** |
+| **6** | `2026-12-21T14-48-37Z` (commit `4713a37`) | Terminal Signage + `v5 F1`–`F15` parandused | **34 / 40** (`85.0%`) | **Good** | **`0` / `1` / `7` / `3`** | `2 / 8` | **`0`** / **`0`** |
 
-> **Kokkuvõttev muutus (Ring 1 → Ring 5):** skoor **`+13` punkti (`+68%`)**, P0 blokeerijad **`6 → 0`**, **H7 ja H8 saavutasid `4/4`**, kognitiivse koormuse tõrked **`6 → 1`**, automaatse detektori hoiatused töölauavaates **`38 → 0`** ja mobiilis **`46 → 0`**.
+> **Kokkuvõttev muutus (Ring 1 → Ring 6):** skoor **`+15` punkti (`+79%`)**, P0 blokeerijad **`6 → 0`**, **P1 `10 → 1`**, **4 heuristikut `4/4` (H2, H7, H8, H9)**, automaatse detektori hoiatused töölauavaates **`38 → 0`** ja mobiilis **`46 → 0`**.
 
 ### 2.2 Nielseni 10 heuristiku arengumaatriks (`0–4`)
 
-| # | Heuristik | Ring 1 | Ring 2 | Ring 3 | Ring 4 | Ring 5 | Muutus |
-|---|---|---:|---:|---:|---:|---:|---:|
-| H1 | Visibility of System Status | 2 | 2 | 2 | 3 | **3** | `+1` |
-| H2 | Match Between System & Real World | 2 | 3 | 3 | 3 | **3** | `+1` |
-| H3 | User Control and Freedom | 2 | 3 | 3 | 3 | **3** | `+1` |
-| H4 | Consistency and Standards | 2 | 2 | 2 | 3 | **3** | `+1` |
-| H5 | Error Prevention | 2 | 3 | 3 | 3 | **3** | `+1` |
-| H6 | Recognition Rather Than Recall | 2 | 2 | 2 | 3 | **3** | `+1` |
-| H7 | Flexibility and Efficiency of Use | 1 | 2 | 3 | 3 | **4** | `+3` |
-| H8 | Aesthetic and Minimalist Design | 3 | 3 | 3 | 3 | **4** | `+1` |
-| H9 | Error Recognition, Diagnosis & Recovery | 1 | 3 | 3 | 3 | **3** | `+2` |
-| H10 | Help and Documentation | 2 | 2 | 3 | 3 | **3** | `+1` |
-| **Kokku** | | **19 / 40** | **25 / 40** | **27 / 40** | **30 / 40** | **32 / 40** | **`+13`** |
+| # | Heuristik | Ring 1 | Ring 2 | Ring 3 | Ring 4 | Ring 5 | Ring 6 | Muutus |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| H1 | Visibility of System Status | 2 | 2 | 2 | 3 | 3 | **3** | `+1` |
+| H2 | Match Between System & Real World | 2 | 3 | 3 | 3 | 3 | **4** | `+2` |
+| H3 | User Control and Freedom | 2 | 3 | 3 | 3 | 3 | **3** | `+1` |
+| H4 | Consistency and Standards | 2 | 2 | 2 | 3 | 3 | **3** | `+1` |
+| H5 | Error Prevention | 2 | 3 | 3 | 3 | 3 | **3** | `+1` |
+| H6 | Recognition Rather Than Recall | 2 | 2 | 2 | 3 | 3 | **3** | `+1` |
+| H7 | Flexibility and Efficiency of Use | 1 | 2 | 3 | 3 | 4 | **4** | `+3` |
+| H8 | Aesthetic and Minimalist Design | 3 | 3 | 3 | 3 | 4 | **4** | `+1` |
+| H9 | Error Recognition, Diagnosis & Recovery | 1 | 3 | 3 | 3 | 3 | **4** | `+3` |
+| H10 | Help and Documentation | 2 | 2 | 3 | 3 | 3 | **3** | `+1` |
+| **Kokku** | | **19 / 40** | **25 / 40** | **27 / 40** | **30 / 40** | **32 / 40** | **34 / 40** | **`+15`** |
 
 ---
 
@@ -108,6 +109,14 @@ Rakenduse visuaalset ja kasutatavuskvaliteeti ei hinnatud tunde järgi, vaid nel
   - **`F2` (P1):** tühioleku Stat 3 tagastab `—` (`0 attributed models in view`) ja `Region`-filter arvutatakse aktiivsest alamvalimist.
   - **`F3` & `F4` (P1/P2):** mobiilne sünk-nupp saab `mobileSyncTriggerRef` (sulgeb popoveri uuel vajutusel, taastab fookuse nähtavale nupule), sildiga `LIVE`/`OTSE`/`OFFLINE` ning `CVI / Seletuskiri ↗` lingiga popoveri jaluses.
   - **`F5`–`F15` (P2/P3):** `05 Pipeline` scroll-spy lehe põhjas, ühtne `resolveRecentMatchedModelId` + `countUnbenchmarkedRecent`, `.matrix-scroll` valitud rea automaatne kerimine, `!isEditable` kaitse globaalsele `Esc`-ile, eesti keele parandused (`"hinnastamata"`, `Faktitäpsus`, `Pipeline` laensõnad, `Hiina`/`Venemaa`/`India`), kompaktne `360×256` mobiilne `02 Powers` SVG + kleepuv esiveerg Radaris (sihiks kognitiivne koormus **`0/8`**), WCAG `>8:1` `.side-stat-block:disabled`, `#707882` mobiilne filtriraam, eristuv `By Lab` palett + `#a32410` silditekst, `baseSnapshotRef`, URL-sünk kuvavalikutele, `sortKey` valideerimine, 300ms `aria-live` debounce, `360px` mobiilipäis ja `ECI` mikroselgitus jaluses.
+
+### Ring 6 — 4 heuristikut `4/4` (`H2`, `H7`, `H8`, `H9`) ja viimane sprint `Excellent`-i suunas (`34 / 40`, Good, commit `4713a37`)
+- **Tulemus:** **`34 / 40` (`Good`, `85.0%`)**, **`14/15` eelmise ringi leidu täielikult parandatud**, **`0` P0 / `1` P1 / `7` P2 / `3` P3**, detektor **`0` errorit / `0` hoiatust**.
+- **7. ringi ettevalmistus (`v6 F1`–`F11` + `DESIGN.md`):**
+  - **`F1` (P1):** `#sync-details-popover` viib avamisel fookuse kohe popoveri sisse (`requestAnimationFrame`), vältides `Tab`-sulgemist mobiilis ja 200%+ töölaua-suumil.
+  - **`F2` & `F3` (P2):** töölaua SVG `H = 418` + tihendatud `KpiStrip` (kogu kangelasvaade + CTA mahuvad tõelisele **16:9 `1280×720` projektorile**!) ning `position: sticky` desktopi ülariba (`≥1081px`, `scroll-margin-top: 72px`).
+  - **`F4` & `F5` (P2):** ühtne `selectTopOpenValueModel` (`maxPrice = 1.5`) kõigis failides ning suletud tipuga võrdlemise kaitse `Region: China`/`EU` vaates (ei näita kunagi `100.0%` enesejagamist).
+  - **`F6`–`F11` (P2/P3):** dünaamiline sildikülje valik + `tx` piiramine SVG sees, `360px` sticky esiveeru `overflow-wrap` kaitse, `02 Powers` perioodi kinnitamine (`pinnedIdx` + `Pinned ×`), neutraalne `.badge-verified` (`✓ Benchmarked`), `Selected ×` / `Valitud ×` KPI silt, `UAE / Other` legend, `CVI / Report (ET)`, `r=22` mobiilsed liidri-puuteringid, `OPEN MATRIX →` kohordi sünk ning `#007a6c`/`#6a3d9a` dokumenteerimine `DESIGN.md`-sse.
 
 ---
 

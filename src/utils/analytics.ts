@@ -119,6 +119,27 @@ export function computeParetoFrontier(
   return frontier;
 }
 
+// Single shared selector for the featured open-weight challenger across summary, headline, chart & rail (F4)
+export function selectTopOpenValueModel(
+  frontier: ModelRecord[],
+  allPriced: ModelRecord[],
+  getY: (m: ModelRecord) => number | null,
+  priceMetric: PriceMetric = 'blended',
+  maxPrice = 1.5
+): ModelRecord | null {
+  const byYDesc = (a: ModelRecord, b: ModelRecord) => (getY(b) ?? 0) - (getY(a) ?? 0);
+  const frontierOpenUnderCap = frontier
+    .filter((m) => m.weightType === 'open' && (getModelPrice(m, priceMetric) ?? Infinity) <= maxPrice)
+    .sort(byYDesc);
+  if (frontierOpenUnderCap.length > 0) return frontierOpenUnderCap[0];
+
+  const frontierOpen = frontier.filter((m) => m.weightType === 'open').sort(byYDesc);
+  if (frontierOpen.length > 0) return frontierOpen[0];
+
+  const anyOpen = allPriced.filter((m) => m.weightType === 'open').sort(byYDesc);
+  return anyOpen[0] ?? null;
+}
+
 export function computeStoryMetrics(
   allModels: ModelRecord[],
   recentReleases: OpenRouterRecentModel[],
@@ -141,11 +162,8 @@ export function computeStoryMetrics(
     .sort((a, b) => b.eci - a.eci);
   const bestOpenOverall = openPriced[0] ?? null;
 
-  // Prefer the strongest open-weight model on the Pareto frontier under $1/1M for the cost-cliff story
-  const openUnderOne = frontier
-    .filter((m) => m.weightType === 'open' && (m.blendedPricePer1M ?? Infinity) <= 1.0)
-    .sort((a, b) => b.eci - a.eci);
-  const topOpenValue = openUnderOne[0] ?? bestOpenOverall;
+  const topOpenValue =
+    selectTopOpenValueModel(frontier, priced, (m) => m.eci, 'blended', 1.5) ?? bestOpenOverall;
 
   const openShareOfFrontierPct =
     frontierLeader && topOpenValue && frontierLeader.eci > 0

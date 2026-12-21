@@ -244,6 +244,18 @@ textarea {
   text-wrap: pretty;
 }
 
+section[id] {
+  scroll-margin-top: 72px;
+}
+
+@media (min-width: 1081px) {
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+}
+
 /* ==========================================================================
    Overhead Schiphol-Yellow Wayfinding Bar
    ========================================================================== */
@@ -524,7 +536,7 @@ button.status-pill:hover {
 .dark-filter-strip {
   background: var(--sign-black);
   color: #ffffff;
-  padding: 10px 28px;
+  padding: 7px 24px;
   border-bottom: 2px solid var(--sign-black);
 }
 
@@ -643,7 +655,7 @@ button.status-pill:hover {
 }
 
 .hero-chart-pane {
-  padding: 18px 28px 16px;
+  padding: 12px 24px 10px;
   border-right: 2px solid var(--sign-black);
   display: flex;
   flex-direction: column;
@@ -655,8 +667,8 @@ button.status-pill:hover {
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 10px 18px;
-  padding-bottom: 12px;
+  gap: 8px 16px;
+  padding-bottom: 8px;
   border-bottom: 2px solid var(--sign-black);
 }
 
@@ -673,7 +685,7 @@ button.status-pill:hover {
 }
 
 .side-stat-block {
-  padding: 16px 20px;
+  padding: 11px 18px;
   border-bottom: 2px solid var(--sign-black);
   text-align: left;
   width: 100%;
@@ -776,7 +788,7 @@ button.status-pill:hover {
 
 .side-stat-num {
   font-family: var(--font-mono);
-  font-size: 38px;
+  font-size: 33px;
   font-weight: 600;
   line-height: 1.02;
   letter-spacing: -0.04em;
@@ -785,17 +797,17 @@ button.status-pill:hover {
 }
 
 .side-stat-cap {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
   color: #24282e;
-  line-height: 1.35;
+  line-height: 1.32;
 }
 
 .pareto-board-list {
-  padding: 14px 20px 10px;
+  padding: 10px 18px 6px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   flex: 1;
 }
 
@@ -806,7 +818,7 @@ button.status-pill:hover {
   letter-spacing: 0.06em;
   color: var(--ink-secondary);
   border-bottom: 2px solid var(--sign-black);
-  padding-bottom: 5px;
+  padding-bottom: 4px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -818,7 +830,7 @@ button.status-pill:hover {
   background: transparent;
   border: none;
   border-bottom: 1px solid #cfd3d8;
-  padding: 7px 0;
+  padding: 5px 0;
   width: 100%;
   display: flex;
   align-items: center;
@@ -862,8 +874,8 @@ button.status-pill:hover {
 }
 
 .side-board-cta {
-  margin: 12px 20px 18px;
-  padding: 11px 14px;
+  margin: 6px 18px 10px;
+  padding: 10px 12px;
   background: var(--sign-black);
   color: var(--sign-yellow);
   border: 2px solid var(--sign-black);
@@ -1206,6 +1218,12 @@ button.status-pill:hover {
 .badge-neutral {
   background: var(--bg-subtle);
   color: var(--ink-secondary);
+}
+
+.badge-verified {
+  background: #ffffff;
+  color: var(--sign-black);
+  border: 1.5px solid var(--sign-black);
 }
 
 /* Chart Legend Strip */
@@ -1876,6 +1894,8 @@ button.status-pill:hover {
   font: inherit;
   color: inherit;
   cursor: pointer;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .model-select-btn:hover {
@@ -1893,6 +1913,8 @@ button.status-pill:hover {
 
 .model-primary {
   font-weight: 700;
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--sign-black);
   font-size: 12.5px;
 }
@@ -2135,6 +2157,10 @@ button.status-pill:hover {
 .model-id-sub {
   font-size: 12px;
   color: var(--ink-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
 }
 
 .catalog-footer-bar {
@@ -2368,7 +2394,11 @@ button.status-pill:hover {
     position: sticky;
     left: 0;
     border-right: 2px solid var(--sign-black);
-    max-width: 175px;
+    max-width: 162px;
+    overflow-wrap: anywhere;
+  }
+  .model-id-sub {
+    max-width: 146px;
   }
   .data-table th:first-child {
     z-index: 4;
@@ -2450,9 +2480,11 @@ button.status-pill:hover {
   .dark-filter-strip-inner.open {
     display: flex;
   }
-  .matrix-table th.col-model {
-    min-width: 155px;
-    max-width: 175px;
+  .matrix-table th.col-model,
+  .matrix-table td.cell-model {
+    min-width: 148px;
+    max-width: 162px;
+    overflow-wrap: anywhere;
   }
   .pipeline-svg-wrap {
     display: none;

@@ -29,6 +29,8 @@ colors:
   ramp-2: "#7aaee8"
   ramp-3: "#1a63b8"
   ramp-4: "#0b356b"
+  lab-teal: "#007a6c"
+  lab-violet: "#6a3d9a"
 typography:
   display:
     fontFamily: "Archivo, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"

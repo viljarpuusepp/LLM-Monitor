@@ -43,6 +43,7 @@ interface KpiStripProps {
   selectedModelId: string | null;
   onSelectModel: (id: string) => void;
   onResetFilters: () => void;
+  onOpenMatrix: () => void;
 }
 
 function blocShortLabel(bloc: Exclude<RegionBloc, 'Unattributed'>, lang: Lang): string {
@@ -97,6 +98,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
   selectedModelId,
   onSelectModel,
   onResetFilters,
+  onOpenMatrix,
 }) => {
   const leader = activeLeader;
   const openVal = activeOpenBest;
@@ -203,7 +205,11 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
               : pick(lang, 'Peak Audited ECI', 'Tipp-ECI skoor')}
           </span>
           <span className="side-stat-cue" aria-hidden="true">
-            {leader ? pick(lang, 'Select', 'Vali') : ''}
+            {leader
+              ? selectedModelId === leader.id
+                ? pick(lang, 'Selected ×', 'Valitud ×')
+                : pick(lang, 'Select', 'Vali')
+              : ''}
           </span>
         </span>
         <span className="side-stat-num">{scoreFor(leader)}</span>
@@ -233,7 +239,11 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
             {pick(lang, 'Open-Weight Efficiency', 'Avatud kaalude tõhusus')}
           </span>
           <span className="side-stat-cue" aria-hidden="true">
-            {showOpenVsClosed && openVal ? pick(lang, 'Select', 'Vali') : ''}
+            {showOpenVsClosed && openVal
+              ? selectedModelId === openVal.id
+                ? pick(lang, 'Selected ×', 'Valitud ×')
+                : pick(lang, 'Select', 'Vali')
+              : ''}
           </span>
         </span>
         <span className="side-stat-num">
@@ -339,7 +349,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
       <button
         type="button"
         className="side-board-cta"
-        onClick={() => scrollToSection('matrix-section')}
+        onClick={onOpenMatrix}
       >
         {pick(lang, 'Open Matrix & Benchmarks →', 'Ava maatriks ja testid →')}
       </button>

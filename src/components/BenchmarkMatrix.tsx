@@ -29,6 +29,7 @@ interface BenchmarkMatrixProps {
   benchmarks: BenchmarkDef[];
   selectedModelId: string | null;
   onSelectModel: (id: string | null) => void;
+  cohortSync?: { cohort: MatrixCohort; nonce: number } | null;
 }
 
 type SortKey = 'eci' | 'price' | 'name' | string;
@@ -93,6 +94,7 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
   benchmarks,
   selectedModelId,
   onSelectModel,
+  cohortSync,
 }) => {
   const [scale, setScale] = useState<MatrixScale>(() =>
     readMatrixPref('scale', ['relative', 'raw'] as const, 'relative')
@@ -121,6 +123,11 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const selectedRowRef = useRef<HTMLTableRowElement | null>(null);
+
+  useEffect(() => {
+    if (!cohortSync) return;
+    setCohort(cohortSync.cohort);
+  }, [cohortSync]);
 
   useEffect(() => {
     try {
