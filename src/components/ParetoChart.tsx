@@ -16,33 +16,34 @@ import {
   type LabelCandidate,
 } from '../utils/analytics';
 import { type Lang, pick } from '../i18n/lang';
-import { formatContext, formatDateShort, formatPrice, formatPriceShort } from '../utils/format';
+import {
+  formatContext,
+  formatDateShort,
+  formatPrice,
+  formatPriceShort,
+  scrollToSection,
+} from '../utils/format';
 
 interface ParetoChartProps {
   lang: Lang;
   models: ModelRecord[];
   latestReleaseDate: string | null;
   selectedModelId: string | null;
-  onSelectModel: (id: string) => void;
+  onSelectModel: (id: string | null) => void;
   blocFilter: 'all' | Exclude<RegionBloc, 'Unattributed'>;
   onBlocFilterChange: (bloc: 'all' | Exclude<RegionBloc, 'Unattributed'>) => void;
   storyHeadline: string;
   storySubheadline: string;
 }
 
-const LAB_COLORS: Record<string, string> = {
-  OpenAI: '#1d4e89',
-  Anthropic: '#b57c14',
-  'Google DeepMind': '#2e6b8a',
-  DeepSeek: '#c84b31',
-  'Mistral AI': '#8c4f1d',
-  Meta: '#3b6ea5',
-  'Meta AI': '#3b6ea5',
-  Moonshot: '#9c3d29',
-  Tencent: '#4a6b53',
-  'Z.ai (Zhipu AI)': '#7d2f3a',
-  Alibaba: '#a85a1c',
-};
+// Colorblind-friendly editorial lab palette capped at 5 distinct labs + Other
+const TOP_LAB_PALETTE: Array<{ match: string; label: string; color: string }> = [
+  { match: 'openai', label: 'OpenAI', color: '#1d4e89' },
+  { match: 'anthropic', label: 'Anthropic', color: '#7c520a' },
+  { match: 'google', label: 'Google DeepMind', color: '#2e6b8a' },
+  { match: 'deepseek', label: 'DeepSeek', color: '#c84b31' },
+  { match: 'mistral', label: 'Mistral AI', color: '#b57c14' },
+];
 
 function getBlocColor(m: ModelRecord): string {
   const b = getRegionBloc(m);
@@ -51,16 +52,29 @@ function getBlocColor(m: ModelRecord): string {
 }
 
 function getLabColor(org: string): string {
-  if (LAB_COLORS[org]) return LAB_COLORS[org];
   const lower = org.toLowerCase();
-  if (lower.includes('openai')) return '#1d4e89';
-  if (lower.includes('anthropic')) return '#b57c14';
-  if (lower.includes('google')) return '#2e6b8a';
-  if (lower.includes('deepseek')) return '#c84b31';
-  if (lower.includes('mistral')) return '#8c4f1d';
-  if (lower.includes('meta')) return '#3b6ea5';
-  if (lower.includes('qwen') || lower.includes('alibaba')) return '#a85a1c';
-  return '#736d63';
+  const hit = TOP_LAB_PALETTE.find((entry) => lower.includes(entry.match));
+  return hit ? hit.color : '#736d63';
+}
+
+function localizeBloc(bloc: RegionBloc, lang: Lang): string {
+  if (lang === 'en') return bloc;
+  switch (bloc) {
+    case 'China':
+      return 'Hiina';
+    case 'EU / Europe':
+      return 'EL / Euroopa';
+    case 'UAE & RoW':
+      return 'AÜE ja muu';
+    case 'India':
+      return 'India';
+    case 'Russia':
+      return 'Venemaa';
+    case 'Unattributed':
+      return 'Määramata';
+    default:
+      return bloc;
+  }
 }
 
 function diamondPath(cx: number, cy: number, r: number): string {
@@ -87,6 +101,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
   const [labFilter, setLabFilter] = useState<string>('all');
   const [showLabels, setShowLabels] = useState<boolean>(true);
   const [scaleByContext, setScaleByContext] = useState(false);
+  const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [hovered, setHovered] = useState<{ model: ModelRecord; x: number; y: number } | null>(
     null
   );
@@ -97,6 +112,34 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
       return v === null || v === undefined ? null : v;
     }
     return m.eci;
+  };
+
+  const secondaryActiveCount =
+    (eraFilter !== 'all' ? 1 : 0) +
+    (priceMetric !== 'blended' ? 1 : 0) +
+    (highlightMode !== 'pareto' ? 1 : 0) +
+    (density !== 'top60' ? 1 : 0) +
+    (labFilter !== 'all' ? 1 : 0) +
+    (!showLabels ? 1 : 0) +
+    (scaleByContext ? 1 : 0);
+
+  const anyFilterActive =
+    weightFilter !== 'all' ||
+    blocFilter !== 'all' ||
+    yAxisMetric !== 'eci' ||
+    secondaryActiveCount > 0;
+
+  const resetAllFilters = () => {
+    setWeightFilter('all');
+    onBlocFilterChange('all');
+    setEraFilter('all');
+    setPriceMetric('blended');
+    setHighlightMode('pareto');
+    setDensity('top60');
+    setYAxisMetric('eci');
+    setLabFilter('all');
+    setShowLabels(true);
+    setScaleByContext(false);
   };
 
   const topLabs = useMemo(() => {
@@ -110,6 +153,18 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
       .slice(0, 12)
       .map(([name]) => name);
   }, [models, priceMetric]);
+
+  const { totalPricedForMetric, unpricedCountForMetric } = useMemo(() => {
+    let priced = 0;
+    let unpriced = 0;
+    for (const m of models) {
+      if (getYVal(m) === null) continue;
+      const p = getModelPrice(m, priceMetric);
+      if (p !== null && p > 0.005) priced += 1;
+      else unpriced += 1;
+    }
+    return { totalPricedForMetric: priced, unpricedCountForMetric: unpriced };
+  }, [models, priceMetric, yAxisMetric]);
 
   const baseFilteredModels = useMemo(() => {
     const refMs = latestReleaseDate
@@ -166,9 +221,65 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
     return baseFilteredModels;
   }, [density, frontier, baseFilteredModels]);
 
+  // Dynamic EKI headline when Y-axis switches to EKI Estonian (%)
+  const { activeHeadline, activeSubheadline } = useMemo(() => {
+    if (yAxisMetric === 'eci') {
+      return { activeHeadline: storyHeadline, activeSubheadline: storySubheadline };
+    }
+    const sorted = [...frontier].sort((a, b) => (getYVal(b) ?? 0) - (getYVal(a) ?? 0));
+    const top = sorted[0];
+    const openBest = frontier
+      .filter((m) => m.weightType === 'open')
+      .sort((a, b) => (getYVal(b) ?? 0) - (getYVal(a) ?? 0))[0];
+    if (!top) {
+      return {
+        activeHeadline: pick(
+          lang,
+          'Estonian language capability (EKI Mõõdupuu) vs. API price',
+          'Eesti keele võimekus (EKI Mõõdupuu) vs. API tokenihind'
+        ),
+        activeSubheadline: pick(
+          lang,
+          'Adjust active filters to display models with both EKI scores and API pricing.',
+          'Muuda filtreid, et kuvada mudeleid nii EKI skoori kui API hinnaga.'
+        ),
+      };
+    }
+    const topScore = getYVal(top) ?? 0;
+    const topPrice = formatPrice(getModelPrice(top, priceMetric));
+    if (openBest && openBest.id !== top.id) {
+      const openScore = getYVal(openBest) ?? 0;
+      const openPrice = formatPrice(getModelPrice(openBest, priceMetric));
+      return {
+        activeHeadline: pick(
+          lang,
+          `${top.name} leads Estonian (EKI ${topScore.toFixed(1)}%), while open-weight ${openBest.name} reaches ${openScore.toFixed(1)}% at ${openPrice}/1M`,
+          `${top.name} juhib eesti keeles (EKI ${topScore.toFixed(1)}%), avatud ${openBest.name} saavutab ${openScore.toFixed(1)}% hinnaga ${openPrice}/1M`
+        ),
+        activeSubheadline: pick(
+          lang,
+          `Comparing ${filteredModels.length} priced models with EKI Mõõdupuu Estonian evaluations (${top.name}: ${topPrice}/1M).`,
+          `Võrdluses ${filteredModels.length} hinnastatud mudelit EKI Mõõdupuu eesti keele skooriga (${top.name}: ${topPrice}/1M).`
+        ),
+      };
+    }
+    return {
+      activeHeadline: pick(
+        lang,
+        `${top.name} leads Estonian benchmarks with EKI ${topScore.toFixed(1)}% at ${topPrice}/1M`,
+        `${top.name} juhib eesti keele teste skooriga EKI ${topScore.toFixed(1)}% hinnaga ${topPrice}/1M`
+      ),
+      activeSubheadline: pick(
+        lang,
+        `Showing ${filteredModels.length} priced models evaluated by EKI Mõõdupuu.`,
+        `Kuvatakse ${filteredModels.length} EKI Mõõdupuu hinnastatud mudelit.`
+      ),
+    };
+  }, [yAxisMetric, storyHeadline, storySubheadline, frontier, filteredModels.length, priceMetric, lang]);
+
   const W = 980;
-  const H = 468;
-  const pad = { top: 28, right: 44, bottom: 56, left: 60 };
+  const H = 480;
+  const pad = { top: 30, right: 48, bottom: 60, left: 66 };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
 
@@ -209,11 +320,11 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
   const xScale = (price: number) =>
     pad.left + ((Math.log10(price) - minLogX) / (maxLogX - minLogX || 1)) * plotW;
 
-  const yScale = (eci: number) =>
-    pad.top + plotH - ((eci - minY) / (maxY - minY || 1)) * plotH;
+  const yScale = (val: number) =>
+    pad.top + plotH - ((val - minY) / (maxY - minY || 1)) * plotH;
 
   const pointRadius = (m: ModelRecord, isFrontier: boolean, isSelected: boolean): number => {
-    let base = isFrontier ? 6.5 : 4.5;
+    let base = isFrontier ? 6.5 : 4.6;
     if (scaleByContext && m.contextLength) {
       const logCtx = Math.log10(Math.max(32000, m.contextLength));
       base = 3.5 + (logCtx - 4.5) * 3.1;
@@ -249,17 +360,17 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
   const calloutLabels = useMemo(() => {
     if (!showLabels || frontier.length === 0) return [];
     const chosen: ModelRecord[] = [];
-    const pick = (m: ModelRecord | undefined) => {
+    const addUnique = (m: ModelRecord | undefined) => {
       if (m && !chosen.some((c) => c.id === m.id)) chosen.push(m);
     };
 
     const sortedByY = [...frontier].sort((a, b) => (getYVal(b) ?? 0) - (getYVal(a) ?? 0));
-    pick(sortedByY[0]);
+    addUnique(sortedByY[0]);
 
     const bestOpen = [...frontier]
       .filter((m) => m.weightType === 'open' && (getModelPrice(m, priceMetric) ?? Infinity) <= 1.5)
       .sort((a, b) => (getYVal(b) ?? 0) - (getYVal(a) ?? 0))[0];
-    pick(bestOpen);
+    addUnique(bestOpen);
 
     const midClosed = frontier.find(
       (m) =>
@@ -268,16 +379,18 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
         (getModelPrice(m, priceMetric) ?? 0) >= 0.8 &&
         (getModelPrice(m, priceMetric) ?? 0) <= 5
     );
-    pick(midClosed);
+    addUnique(midClosed);
 
     const lowCostGood = frontier.find(
-      (m) => (getYVal(m) ?? 0) >= minY + (maxY - minY) * 0.45 && (getModelPrice(m, priceMetric) ?? 99) < 0.15
+      (m) =>
+        (getYVal(m) ?? 0) >= minY + (maxY - minY) * 0.45 &&
+        (getModelPrice(m, priceMetric) ?? 99) < 0.15
     );
-    pick(lowCostGood);
+    addUnique(lowCostGood);
 
     if (frontier.length >= 4 && chosen.length < 5) {
       const idx = Math.floor(frontier.length * 0.72);
-      pick(frontier[idx]);
+      addUnique(frontier[idx]);
     }
 
     const candidates: LabelCandidate[] = chosen.map((m) => {
@@ -300,7 +413,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
       };
     });
 
-    return resolveLabelCollisions(candidates, 34, pad.top + 16, pad.top + plotH - 18);
+    return resolveLabelCollisions(candidates, 38, pad.top + 18, pad.top + plotH - 22);
   }, [frontier, priceMetric, minLogX, maxLogX, minY, maxY, yAxisMetric, showLabels]);
 
   const metricLabel =
@@ -310,20 +423,115 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
         ? pick(lang, 'Output Price (USD / 1M tokens, log scale)', 'Väljundhind (USD / 1M tokenit, log-skaala)')
         : pick(lang, 'Blended 3:1 API Price (USD / 1M tokens, log scale)', '3:1 segahind (USD / 1M tokenit, log-skaala)');
 
+  const selectedModel = selectedModelId
+    ? models.find((m) => m.id === selectedModelId) ?? null
+    : null;
+  const selectedIsPlotted = selectedModel
+    ? filteredModels.some((m) => m.id === selectedModel.id)
+    : false;
+  const selectedPrice = selectedModel ? getModelPrice(selectedModel, priceMetric) : null;
+
+  const activeFilterSummary: string[] = [];
+  if (yAxisMetric === 'eki') activeFilterSummary.push('EKI (%)');
+  if (weightFilter !== 'all')
+    activeFilterSummary.push(
+      weightFilter === 'open'
+        ? pick(lang, 'Open-weight', 'Avatud')
+        : pick(lang, 'Closed-weight', 'Suletud')
+    );
+  if (blocFilter !== 'all') activeFilterSummary.push(localizeBloc(blocFilter, lang));
+  if (labFilter !== 'all') activeFilterSummary.push(labFilter);
+  if (eraFilter !== 'all')
+    activeFilterSummary.push(
+      eraFilter === '2026' ? '2026' : pick(lang, 'Last 6 mo', 'Viim. 6 kuud')
+    );
+
+  const pointAriaLabel = (m: ModelRecord) => {
+    const yVal = getYVal(m);
+    const scoreTxt =
+      yAxisMetric === 'eki'
+        ? `EKI ${yVal?.toFixed(1) ?? '—'}%`
+        : `ECI ${m.eci.toFixed(1)}`;
+    const priceTxt = formatPrice(getModelPrice(m, priceMetric));
+    const weightTxt =
+      m.weightType === 'open'
+        ? pick(lang, 'open-weight', 'avatud kaaludega')
+        : pick(lang, 'closed-weight', 'suletud kaaludega');
+    const paretoTxt = frontierIds.has(m.id)
+      ? pick(lang, ', Pareto optimal', ', Pareto optimaalne')
+      : '';
+    return `${m.name} (${m.organization}), ${scoreTxt}, ${priceTxt}/1M, ${weightTxt}${paretoTxt}`;
+  };
+
+  const handlePointFocus = (m: ModelRecord, el: Element) => {
+    const rect = el.getBoundingClientRect();
+    setHovered({ model: m, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+  };
+
+  const handlePointKeyDown = (m: ModelRecord, e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onSelectModel(selectedModelId === m.id ? null : m.id);
+    } else if (e.key === 'Escape') {
+      setHovered(null);
+    }
+  };
+
+  const tooltipLeft = hovered
+    ? hovered.x > window.innerWidth - 345
+      ? Math.max(12, hovered.x - 328)
+      : Math.max(12, hovered.x + 16)
+    : 12;
+
   return (
     <section className="editorial-section" id="pareto-section" aria-labelledby="pareto-heading">
       <div className="eyebrow">
         {pick(lang, 'Fig. 1 / Capability & Cost', 'Joonis 1 / Võimekus ja hind')}
       </div>
       <h2 id="pareto-heading" className="h2-title" style={{ marginTop: 6 }}>
-        {storyHeadline}
+        {activeHeadline}
       </h2>
-      <p className="section-subtitle">{storySubheadline}</p>
+      <p className="section-subtitle">{activeSubheadline}</p>
 
-      <div className="controls-bar" role="region" aria-label={pick(lang, 'Pareto chart filters', 'Pareto graafiku filtrid')}>
+      {/* Primary streamlined controls (3 core groups + progressive disclosure) */}
+      <div
+        className="controls-bar"
+        role="region"
+        aria-label={pick(lang, 'Primary Pareto chart filters', 'Pareto graafiku põhifiltrid')}
+      >
+        <div className="control-group">
+          <span className="control-label">{pick(lang, 'Y-Axis', 'Y-telg')}</span>
+          <div
+            className="segmented"
+            role="group"
+            aria-label={pick(lang, 'Vertical axis metric', 'Y-telje mõõdik')}
+          >
+            <button
+              type="button"
+              className={`seg-btn ${yAxisMetric === 'eci' ? 'active' : ''}`}
+              aria-pressed={yAxisMetric === 'eci'}
+              onClick={() => setYAxisMetric('eci')}
+            >
+              {pick(lang, 'Global ECI', 'Üldine ECI')}
+            </button>
+            <button
+              type="button"
+              className={`seg-btn ${yAxisMetric === 'eki' ? 'active' : ''}`}
+              aria-pressed={yAxisMetric === 'eki'}
+              onClick={() => setYAxisMetric('eki')}
+            >
+              {pick(lang, 'EKI Estonian (%)', 'EKI Eesti (%)')}
+            </button>
+          </div>
+        </div>
+
         <div className="control-group">
           <span className="control-label">{pick(lang, 'Weights', 'Kaalud')}</span>
-          <div className="segmented">
+          <div
+            className="segmented"
+            role="group"
+            aria-label={pick(lang, 'Filter by weight licensing', 'Filtreeri kaalude tüübi järgi')}
+          >
             {(
               [
                 ['all', pick(lang, 'All', 'Kõik')],
@@ -335,6 +543,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                 key={val}
                 type="button"
                 className={`seg-btn ${weightFilter === val ? 'active' : ''}`}
+                aria-pressed={weightFilter === val}
                 onClick={() => setWeightFilter(val)}
               >
                 {label}
@@ -344,52 +553,12 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
         </div>
 
         <div className="control-group">
-          <span className="control-label">{pick(lang, 'Release', 'Ilmunud')}</span>
-          <div className="segmented">
-            {(
-              [
-                ['all', pick(lang, 'All Years', 'Kõik aastad')],
-                ['2026', '2026'],
-                ['6m', pick(lang, 'Last 6 mo', 'Viim. 6 kuud')],
-              ] as const
-            ).map(([val, label]) => (
-              <button
-                key={val}
-                type="button"
-                className={`seg-btn ${eraFilter === val ? 'active' : ''}`}
-                onClick={() => setEraFilter(val)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="control-group">
-          <span className="control-label">{pick(lang, 'Price Axis', 'Hinnatelg')}</span>
-          <div className="segmented">
-            {(
-              [
-                ['blended', pick(lang, 'Blended 3:1', 'Segahind 3:1')],
-                ['input', pick(lang, 'Input', 'Sisend')],
-                ['output', pick(lang, 'Output', 'Väljund')],
-              ] as const
-            ).map(([val, label]) => (
-              <button
-                key={val}
-                type="button"
-                className={`seg-btn ${priceMetric === val ? 'active' : ''}`}
-                onClick={() => setPriceMetric(val)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="control-group">
           <span className="control-label">{pick(lang, 'Region', 'Piirkond')}</span>
-          <div className="segmented">
+          <div
+            className="segmented"
+            role="group"
+            aria-label={pick(lang, 'Filter by region bloc', 'Filtreeri piirkonna järgi')}
+          >
             {(
               [
                 ['all', pick(lang, 'All', 'Kõik')],
@@ -402,6 +571,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                 key={val}
                 type="button"
                 className={`seg-btn ${blocFilter === val ? 'active' : ''}`}
+                aria-pressed={blocFilter === val}
                 onClick={() => onBlocFilterChange(val)}
               >
                 {label}
@@ -411,111 +581,239 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
         </div>
 
         <div className="control-group">
-          <span className="control-label">{pick(lang, 'Color', 'Värv')}</span>
-          <div className="segmented">
-            {(
-              [
-                ['pareto', pick(lang, 'Pareto Story', 'Pareto lugu')],
-                ['bloc', pick(lang, 'By Superpower', 'Suurriigi järgi')],
-                ['weight', pick(lang, 'Open vs Closed', 'Avatud vs suletud')],
-                ['lab', pick(lang, 'By Lab', 'Labori järgi')],
-              ] as const
-            ).map(([val, label]) => (
-              <button
-                key={val}
-                type="button"
-                className={`seg-btn ${highlightMode === val ? 'active' : ''}`}
-                onClick={() => setHighlightMode(val)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="control-group">
-          <span className="control-label">{pick(lang, 'Show', 'Näita')}</span>
-          <div className="segmented">
-            {(
-              [
-                ['top60', 'Top 60'],
-                ['pareto', pick(lang, 'Pareto Only', 'Ainult Pareto')],
-                ['all', pick(lang, 'All', 'Kõik')],
-              ] as const
-            ).map(([val, label]) => (
-              <button
-                key={val}
-                type="button"
-                className={`seg-btn ${density === val ? 'active' : ''}`}
-                onClick={() => setDensity(val)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="control-group">
-          <span className="control-label">{pick(lang, 'Y-Axis', 'Y-telg')}</span>
-          <div className="segmented">
-            <button
-              type="button"
-              className={`seg-btn ${yAxisMetric === 'eci' ? 'active' : ''}`}
-              onClick={() => setYAxisMetric('eci')}
-            >
-              {pick(lang, 'Global ECI', 'Üldine ECI')}
-            </button>
-            <button
-              type="button"
-              className={`seg-btn ${yAxisMetric === 'eki' ? 'active' : ''}`}
-              onClick={() => setYAxisMetric('eki')}
-            >
-              {pick(lang, 'EKI Estonian (%)', 'EKI Eesti (%)')}
-            </button>
-          </div>
-        </div>
-
-        <div className="control-group">
-          <span className="control-label">{pick(lang, 'Lab', 'Labor')}</span>
-          <select
-            className="cvi-select"
-            value={labFilter}
-            onChange={(e) => setLabFilter(e.target.value)}
-            aria-label={pick(lang, 'Filter by AI lab', 'Filtreeri labori järgi')}
+          <button
+            type="button"
+            className="btn btn-sm"
+            aria-expanded={showMoreOptions}
+            aria-controls="pareto-more-controls"
+            onClick={() => setShowMoreOptions((prev) => !prev)}
           >
-            <option value="all">{pick(lang, 'All Labs', 'Kõik laborid')}</option>
-            {topLabs.map((lab) => (
-              <option key={lab} value={lab}>
-                {lab}
-              </option>
-            ))}
-          </select>
+            {pick(
+              lang,
+              `More options (7)${secondaryActiveCount > 0 ? ` · ${secondaryActiveCount} active` : ''} ${showMoreOptions ? '▴' : '▾'}`,
+              `Rohkem valikuid (7)${secondaryActiveCount > 0 ? ` · ${secondaryActiveCount} akt.` : ''} ${showMoreOptions ? '▴' : '▾'}`
+            )}
+          </button>
+
+          {anyFilterActive && (
+            <button type="button" className="btn btn-sm" onClick={resetAllFilters}>
+              {pick(lang, 'Reset filters', 'Lähtesta filtrid')}
+            </button>
+          )}
         </div>
-
-        <label className="toggle-chip">
-          <input
-            type="checkbox"
-            checked={showLabels}
-            onChange={(e) => setShowLabels(e.target.checked)}
-          />
-          <span>{pick(lang, 'Labels', 'Sildid')}</span>
-        </label>
-
-        <label className="toggle-chip">
-          <input
-            type="checkbox"
-            checked={scaleByContext}
-            onChange={(e) => setScaleByContext(e.target.checked)}
-          />
-          <span>{pick(lang, 'Size by context', 'Suurus kontekstist')}</span>
-        </label>
       </div>
+
+      {/* Collapsible secondary controls */}
+      {showMoreOptions && (
+        <div id="pareto-more-controls" className="controls-secondary">
+          <div className="control-group">
+            <span className="control-label">{pick(lang, 'Release', 'Ilmunud')}</span>
+            <div
+              className="segmented"
+              role="group"
+              aria-label={pick(lang, 'Filter by release window', 'Filtreeri ilmumisaja järgi')}
+            >
+              {(
+                [
+                  ['all', pick(lang, 'All Years', 'Kõik aastad')],
+                  ['2026', '2026'],
+                  ['6m', pick(lang, 'Last 6 mo', 'Viim. 6 kuud')],
+                ] as const
+              ).map(([val, label]) => (
+                <button
+                  key={val}
+                  type="button"
+                  className={`seg-btn ${eraFilter === val ? 'active' : ''}`}
+                  aria-pressed={eraFilter === val}
+                  onClick={() => setEraFilter(val)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="control-group">
+            <span className="control-label">{pick(lang, 'Price Axis', 'Hinnatelg')}</span>
+            <div
+              className="segmented"
+              role="group"
+              aria-label={pick(lang, 'Select price metric', 'Vali hinnamõõdik')}
+            >
+              {(
+                [
+                  ['blended', pick(lang, 'Blended 3:1', 'Segahind 3:1')],
+                  ['input', pick(lang, 'Input', 'Sisend')],
+                  ['output', pick(lang, 'Output', 'Väljund')],
+                ] as const
+              ).map(([val, label]) => (
+                <button
+                  key={val}
+                  type="button"
+                  className={`seg-btn ${priceMetric === val ? 'active' : ''}`}
+                  aria-pressed={priceMetric === val}
+                  onClick={() => setPriceMetric(val)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="control-group">
+            <span className="control-label">{pick(lang, 'Color', 'Värv')}</span>
+            <div
+              className="segmented"
+              role="group"
+              aria-label={pick(lang, 'Color encoding mode', 'Värvikodeering')}
+            >
+              {(
+                [
+                  ['pareto', pick(lang, 'Pareto Story', 'Pareto lugu')],
+                  ['bloc', pick(lang, 'By Superpower', 'Suurriigi järgi')],
+                  ['weight', pick(lang, 'Open vs Closed', 'Avatud vs suletud')],
+                  ['lab', pick(lang, 'By Lab', 'Labori järgi')],
+                ] as const
+              ).map(([val, label]) => (
+                <button
+                  key={val}
+                  type="button"
+                  className={`seg-btn ${highlightMode === val ? 'active' : ''}`}
+                  aria-pressed={highlightMode === val}
+                  onClick={() => setHighlightMode(val)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="control-group">
+            <span className="control-label">{pick(lang, 'Show', 'Näita')}</span>
+            <div
+              className="segmented"
+              role="group"
+              aria-label={pick(lang, 'Point density preset', 'Punktide tihedus')}
+            >
+              {(
+                [
+                  ['top60', 'Top 60'],
+                  ['pareto', pick(lang, 'Pareto Only', 'Ainult Pareto')],
+                  ['all', pick(lang, 'All', 'Kõik')],
+                ] as const
+              ).map(([val, label]) => (
+                <button
+                  key={val}
+                  type="button"
+                  className={`seg-btn ${density === val ? 'active' : ''}`}
+                  aria-pressed={density === val}
+                  onClick={() => setDensity(val)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="control-group">
+            <span className="control-label">{pick(lang, 'Lab', 'Labor')}</span>
+            <select
+              className="cvi-select"
+              value={labFilter}
+              onChange={(e) => setLabFilter(e.target.value)}
+              aria-label={pick(lang, 'Filter by AI lab', 'Filtreeri labori järgi')}
+            >
+              <option value="all">{pick(lang, 'All Labs', 'Kõik laborid')}</option>
+              {topLabs.map((lab) => (
+                <option key={lab} value={lab}>
+                  {lab}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <label className="toggle-chip">
+            <input
+              type="checkbox"
+              checked={showLabels}
+              onChange={(e) => setShowLabels(e.target.checked)}
+            />
+            <span>{pick(lang, 'Labels', 'Sildid')}</span>
+          </label>
+
+          <label className="toggle-chip">
+            <input
+              type="checkbox"
+              checked={scaleByContext}
+              onChange={(e) => setScaleByContext(e.target.checked)}
+            />
+            <span>{pick(lang, 'Size by context', 'Suurus kontekstist')}</span>
+          </label>
+        </div>
+      )}
+
+      {/* Cross-view selection banner (also accessible on touch screens) */}
+      {selectedModel && (
+        <div className="selection-banner" role="status" aria-live="polite">
+          <span>
+            {pick(lang, 'Selected:', 'Valitud:')} <strong>{selectedModel.name}</strong> (
+            {yAxisMetric === 'eki' && selectedModel.benchmarks.eki_et !== null
+              ? `EKI ${selectedModel.benchmarks.eki_et.toFixed(1)}%`
+              : `ECI ${selectedModel.eci.toFixed(1)}`}{' '}
+            · <span className="mono">{formatPrice(selectedPrice)}</span>/1M ·{' '}
+            {selectedModel.weightType === 'open'
+              ? pick(lang, 'Open-weight', 'Avatud kaalud')
+              : pick(lang, 'Closed-weight', 'Suletud kaalud')}
+            )
+            {!selectedIsPlotted && (
+              <span style={{ fontWeight: 600 }}>
+                {' '}
+                —{' '}
+                {selectedPrice === null || selectedPrice <= 0.005
+                  ? pick(
+                      lang,
+                      'unpriced (not plotted on log-cost axis)',
+                      'hind puudub (ei kuvata log-hinnateljel)'
+                    )
+                  : pick(
+                      lang,
+                      'hidden by current filters',
+                      'peidetud praeguste filtrite poolt'
+                    )}
+              </span>
+            )}
+          </span>
+          <span style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => scrollToSection('matrix-section')}
+            >
+              {pick(lang, 'Jump to Matrix ↓', 'Hüppa maatriksisse ↓')}
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => onSelectModel(null)}
+            >
+              {pick(lang, 'Clear', 'Eemalda')}
+            </button>
+          </span>
+        </div>
+      )}
 
       <div className="figure-plate">
         <div className="legend-strip" aria-label={pick(lang, 'Chart visual encoding legend', 'Graafiku legend')}>
           <span className="legend-item">
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-              <circle cx="7" cy="7" r="4.5" fill="#1d4e89" stroke="#ffffff" strokeWidth="1" />
+              <circle
+                cx="7"
+                cy="7"
+                r="4.5"
+                fill={highlightMode === 'bloc' || highlightMode === 'lab' ? '#4a463f' : '#1d4e89'}
+                stroke="#ffffff"
+                strokeWidth="1"
+              />
             </svg>
             {pick(lang, 'Closed-weight', 'Suletud kaalud')}
           </span>
@@ -523,7 +821,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
               <path
                 d="M7 1.5 L12.5 7 L7 12.5 L1.5 7 Z"
-                fill="#c84b31"
+                fill={highlightMode === 'bloc' || highlightMode === 'lab' ? '#4a463f' : '#c84b31'}
                 stroke="#ffffff"
                 strokeWidth="1"
               />
@@ -532,362 +830,451 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
           </span>
           <span className="legend-item">
             <span className="legend-swatch-line" />
-            {pick(lang, `Pareto frontier (${frontier.length} optimal)`, `Pareto piir (${frontier.length} parimat)`)}
+            {pick(
+              lang,
+              `Pareto frontier (${frontier.length} optimal)`,
+              `Pareto piir (${frontier.length} parimat)`
+            )}
           </span>
           {highlightMode === 'pareto' && (
             <span className="legend-item">
               <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
                 <circle cx="7" cy="7" r="4" fill="#c9c3b8" />
               </svg>
-              {pick(lang, 'Dominated (higher cost or lower ECI)', 'Domineeritud (kallim või nõrgem)')}
+              {yAxisMetric === 'eki'
+                ? pick(lang, 'Dominated (higher cost or lower EKI)', 'Domineeritud (kallim või madalam EKI)')
+                : pick(lang, 'Dominated (higher cost or lower ECI)', 'Domineeritud (kallim või madalam ECI)')}
             </span>
           )}
           {highlightMode === 'bloc' && (
             <>
               <span className="legend-item">
                 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                  <circle cx="6" cy="6" r="4.5" fill={BLOC_COLORS.USA} />
+                  <rect x="2" y="2" width="8" height="8" rx="1" fill={BLOC_COLORS.USA} />
                 </svg>
                 USA
               </span>
               <span className="legend-item">
                 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                  <circle cx="6" cy="6" r="4.5" fill={BLOC_COLORS.China} />
+                  <rect x="2" y="2" width="8" height="8" rx="1" fill={BLOC_COLORS.China} />
                 </svg>
                 {pick(lang, 'China', 'Hiina')}
               </span>
               <span className="legend-item">
                 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                  <circle cx="6" cy="6" r="4.5" fill={BLOC_COLORS['EU / Europe']} />
+                  <rect x="2" y="2" width="8" height="8" rx="1" fill={BLOC_COLORS['EU / Europe']} />
                 </svg>
                 {pick(lang, 'EU / Europe', 'EL / Euroopa')}
               </span>
             </>
           )}
+          {highlightMode === 'lab' && (
+            <>
+              {TOP_LAB_PALETTE.map((lab) => (
+                <span key={lab.match} className="legend-item">
+                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                    <rect x="2" y="2" width="8" height="8" rx="1" fill={lab.color} />
+                  </svg>
+                  {lab.label}
+                </span>
+              ))}
+              <span className="legend-item">
+                <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                  <rect x="2" y="2" width="8" height="8" rx="1" fill="#736d63" />
+                </svg>
+                {pick(lang, 'Other', 'Muu')}
+              </span>
+            </>
+          )}
+          {scaleByContext && (
+            <span className="legend-item">
+              <svg width="46" height="18" viewBox="0 0 46 18" aria-hidden="true">
+                <circle cx="6" cy="9" r="3.5" fill="none" stroke="#4a463f" strokeWidth="1" />
+                <circle cx="19" cy="9" r="5.5" fill="none" stroke="#4a463f" strokeWidth="1" />
+                <circle cx="36" cy="9" r="8" fill="none" stroke="#4a463f" strokeWidth="1" />
+              </svg>
+              {pick(lang, 'Context: 32K / 128K / 1M', 'Kontekst: 32K / 128K / 1M')}
+            </span>
+          )}
         </div>
 
-        <div className="chart-wrapper">
-          <svg
-            className="pareto-svg"
-            viewBox={`0 0 ${W} ${H}`}
-            role="img"
-            aria-label="Scatter plot comparing Epoch Capabilities Index against API token price on a logarithmic scale with Pareto frontier line"
-          >
-            <defs>
-              <linearGradient id="frontierAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#1d4e89" stopOpacity="0.06" />
-                <stop offset="100%" stopColor="#1d4e89" stopOpacity="0.00" />
-              </linearGradient>
-            </defs>
-
-            {/* Horizontal hairline gridlines only */}
-            {yTicks.map((y) => {
-              const py = yScale(y);
-              return (
-                <g key={y}>
-                  <line
-                    x1={pad.left}
-                    y1={py}
-                    x2={W - pad.right}
-                    y2={py}
-                    stroke="#e8e3d9"
-                    strokeWidth={1}
-                  />
-                  <text
-                    x={pad.left - 10}
-                    y={py + 4}
-                    textAnchor="end"
-                    fontFamily="IBM Plex Mono, monospace"
-                    fontSize={10.5}
-                    fill="#736d63"
-                  >
-                    {yAxisMetric === 'eki' ? `${y}%` : y}
-                  </text>
-                </g>
-              );
-            })}
-
-            {frontierAreaPath && <path d={frontierAreaPath} fill="url(#frontierAreaGrad)" />}
-
-            {/* Subtle vertical log-price guides */}
-            {xTicks.map((v) => {
-              const px = xScale(v);
-              return (
-                <g key={v}>
-                  <line
-                    x1={px}
-                    y1={pad.top + plotH}
-                    x2={px}
-                    y2={pad.top + plotH + 5}
-                    stroke="#736d63"
-                    strokeWidth={1}
-                  />
-                  <line
-                    x1={px}
-                    y1={pad.top}
-                    x2={px}
-                    y2={pad.top + plotH}
-                    stroke="#f1ede6"
-                    strokeWidth={1}
-                  />
-                  <text
-                    x={px}
-                    y={pad.top + plotH + 21}
-                    textAnchor="middle"
-                    fontFamily="IBM Plex Mono, monospace"
-                    fontSize={10.5}
-                    fill="#736d63"
-                  >
-                    {formatPriceShort(v)}
-                  </text>
-                </g>
-              );
-            })}
-
-            {/* Crisp carbon ink X baseline */}
-            <line
-              x1={pad.left}
-              y1={pad.top + plotH}
-              x2={W - pad.right}
-              y2={pad.top + plotH}
-              stroke="#161616"
-              strokeWidth={1.2}
-            />
-
-            {/* Refined italic editorial direction note (no pill box) */}
-            <text
-              x={pad.left + 8}
-              y={pad.top + 14}
-              fontFamily="Newsreader, Georgia, serif"
-              fontStyle="italic"
-              fontSize={13}
-              fill="#736d63"
+        {filteredModels.length === 0 ? (
+          <div className="empty-plot-state" role="status">
+            <h3 className="h3-title">
+              {pick(lang, 'No models match these filters', 'Ükski mudel ei vasta neile filtritele')}
+            </h3>
+            <p>
+              {pick(
+                lang,
+                `Active filters (${activeFilterSummary.join(', ') || 'current selection'}) returned 0 priced models.`,
+                `Aktiivsed filtrid (${activeFilterSummary.join(', ') || 'praegune valik'}) tagastasid 0 hinnastatud mudelit.`
+              )}
+            </p>
+            <button type="button" className="btn btn-primary" onClick={resetAllFilters}>
+              {pick(lang, 'Reset all filters', 'Lähtesta kõik filtrid')}
+            </button>
+          </div>
+        ) : (
+          <div className="chart-wrapper">
+            <svg
+              className="pareto-svg"
+              viewBox={`0 0 ${W} ${H}`}
+              role="img"
+              aria-label={
+                yAxisMetric === 'eki'
+                  ? pick(
+                      lang,
+                      'Scatter plot comparing EKI Estonian benchmark score against API token price on a logarithmic scale with Pareto frontier',
+                      'Hajuvusgraafik: EKI eesti keele skoor vs API tokenihind logaritmskaalal koos Pareto piiriga'
+                    )
+                  : pick(
+                      lang,
+                      'Scatter plot comparing Epoch Capabilities Index against API token price on a logarithmic scale with Pareto frontier',
+                      'Hajuvusgraafik: Epoch Capabilities Index vs API tokenihind logaritmskaalal koos Pareto piiriga'
+                    )
+              }
             >
-              ↖ {pick(lang, 'Higher capability, lower cost', 'Suurem võimekus, madalam hind')}
-            </text>
+              <defs>
+                <linearGradient id="frontierAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#1d4e89" stopOpacity="0.06" />
+                  <stop offset="100%" stopColor="#1d4e89" stopOpacity="0.00" />
+                </linearGradient>
+              </defs>
 
-            {/* Pareto Frontier Line */}
-            {frontierPath && (
-              <path
-                d={frontierPath}
-                fill="none"
-                stroke="#161616"
-                strokeWidth={2}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-            )}
-
-            {/* Non-frontier context points */}
-            {filteredModels
-              .filter((m) => !frontierIds.has(m.id) && m.id !== selectedModelId)
-              .map((m) => {
-                const p = getModelPrice(m, priceMetric)!;
-                const cx = xScale(p);
-                const cy = yScale(getYVal(m)!);
-                const r = pointRadius(m, false, false);
-                let fill = '#c9c3b8';
-                let opacity = hovered ? 0.25 : 0.78;
-                if (highlightMode === 'weight') {
-                  fill = m.weightType === 'open' ? '#c84b31' : '#1d4e89';
-                  opacity = hovered ? 0.2 : 0.62;
-                } else if (highlightMode === 'bloc') {
-                  fill = getBlocColor(m);
-                  opacity = hovered ? 0.2 : 0.72;
-                } else if (highlightMode === 'lab') {
-                  fill = getLabColor(m.organization);
-                  opacity = hovered ? 0.2 : 0.68;
-                }
-
-                return m.weightType === 'open' ? (
-                  <path
-                    key={m.id}
-                    d={diamondPath(cx, cy, r)}
-                    fill={fill}
-                    fillOpacity={opacity}
-                    stroke="#ffffff"
-                    strokeWidth={0.9}
-                    className="chart-point"
-                    onMouseEnter={(e) => setHovered({ model: m, x: e.clientX, y: e.clientY })}
-                    onMouseMove={(e) => setHovered({ model: m, x: e.clientX, y: e.clientY })}
-                    onMouseLeave={() => setHovered(null)}
-                    onClick={() => onSelectModel(m.id)}
-                  />
-                ) : (
-                  <circle
-                    key={m.id}
-                    cx={cx}
-                    cy={cy}
-                    r={r}
-                    fill={fill}
-                    fillOpacity={opacity}
-                    stroke="#ffffff"
-                    strokeWidth={0.9}
-                    className="chart-point"
-                    onMouseEnter={(e) => setHovered({ model: m, x: e.clientX, y: e.clientY })}
-                    onMouseMove={(e) => setHovered({ model: m, x: e.clientX, y: e.clientY })}
-                    onMouseLeave={() => setHovered(null)}
-                    onClick={() => onSelectModel(m.id)}
-                  />
-                );
-              })}
-
-            {/* Frontier & selected points */}
-            {filteredModels
-              .filter((m) => frontierIds.has(m.id) || m.id === selectedModelId)
-              .map((m) => {
-                const p = getModelPrice(m, priceMetric)!;
-                const cx = xScale(p);
-                const cy = yScale(getYVal(m)!);
-                const isSelected = m.id === selectedModelId;
-                const r = pointRadius(m, frontierIds.has(m.id), isSelected);
-                const baseFill =
-                  highlightMode === 'lab'
-                    ? getLabColor(m.organization)
-                    : highlightMode === 'bloc'
-                      ? getBlocColor(m)
-                      : m.weightType === 'open'
-                        ? '#c84b31'
-                        : '#1d4e89';
-                const strokeColor = isSelected ? '#b57c14' : '#161616';
-                const strokeW = isSelected ? 2.6 : 1.4;
-
+              {yTicks.map((y) => {
+                const py = yScale(y);
                 return (
-                  <g key={m.id}>
-                    {isSelected && (
-                      <circle
-                        cx={cx}
-                        cy={cy}
-                        r={r + 5}
-                        fill="#fbf2df"
-                        fillOpacity={0.85}
-                        stroke="#b57c14"
-                        strokeWidth={1.5}
-                        strokeDasharray="3 2"
-                      />
-                    )}
-                    {m.weightType === 'open' ? (
-                      <path
-                        d={diamondPath(cx, cy, r + 1)}
-                        fill={baseFill}
-                        stroke={strokeColor}
-                        strokeWidth={strokeW}
-                        className="chart-point"
-                        onMouseEnter={(e) => setHovered({ model: m, x: e.clientX, y: e.clientY })}
-                        onMouseMove={(e) => setHovered({ model: m, x: e.clientX, y: e.clientY })}
-                        onMouseLeave={() => setHovered(null)}
-                        onClick={() => onSelectModel(m.id)}
-                      />
-                    ) : (
-                      <circle
-                        cx={cx}
-                        cy={cy}
-                        r={r}
-                        fill={baseFill}
-                        stroke={strokeColor}
-                        strokeWidth={strokeW}
-                        className="chart-point"
-                        onMouseEnter={(e) => setHovered({ model: m, x: e.clientX, y: e.clientY })}
-                        onMouseMove={(e) => setHovered({ model: m, x: e.clientX, y: e.clientY })}
-                        onMouseLeave={() => setHovered(null)}
-                        onClick={() => onSelectModel(m.id)}
-                      />
-                    )}
+                  <g key={y}>
+                    <line
+                      x1={pad.left}
+                      y1={py}
+                      x2={W - pad.right}
+                      y2={py}
+                      stroke="#e8e3d9"
+                      strokeWidth={1}
+                    />
+                    <text
+                      x={pad.left - 10}
+                      y={py + 4}
+                      textAnchor="end"
+                      fontFamily="IBM Plex Mono, monospace"
+                      fontSize={12}
+                      fill="#4a463f"
+                    >
+                      {yAxisMetric === 'eki' ? `${y}%` : y}
+                    </text>
                   </g>
                 );
               })}
 
-            {/* Direct collision-free editorial labels */}
-            {calloutLabels.map((lbl) => {
-              const tx = lbl.side === 'left' ? lbl.anchorX - 18 : lbl.anchorX + 18;
-              const anchor = lbl.side === 'left' ? 'end' : 'start';
-              return (
-                <g key={lbl.id} pointerEvents="none">
-                  <line
-                    x1={lbl.anchorX}
-                    y1={lbl.anchorY}
-                    x2={lbl.side === 'left' ? lbl.anchorX - 13 : lbl.anchorX + 13}
-                    y2={lbl.labelY}
-                    stroke="#9b9488"
-                    strokeWidth={0.9}
-                  />
-                  <text
-                    x={tx}
-                    y={lbl.labelY - 1}
-                    textAnchor={anchor}
-                    fontFamily="IBM Plex Sans, sans-serif"
-                    fontSize={11.5}
-                    fontWeight={600}
-                    fill={lbl.color}
-                    stroke="#ffffff"
-                    strokeWidth={3.5}
-                    paintOrder="stroke"
-                  >
-                    {lbl.text}
-                  </text>
-                  <text
-                    x={tx}
-                    y={lbl.labelY + 12}
-                    textAnchor={anchor}
-                    fontFamily="IBM Plex Mono, monospace"
-                    fontSize={9.5}
-                    fontWeight={500}
-                    fill="#4a463f"
-                    stroke="#ffffff"
-                    strokeWidth={3}
-                    paintOrder="stroke"
-                  >
-                    {lbl.subtext}
-                  </text>
-                </g>
-              );
-            })}
+              {frontierAreaPath && <path d={frontierAreaPath} fill="url(#frontierAreaGrad)" />}
 
-            {/* Axis Titles */}
-            <text
-              x={pad.left + plotW / 2}
-              y={H - 12}
-              textAnchor="middle"
-              fontFamily="IBM Plex Sans, sans-serif"
-              fontSize={11.5}
-              fontWeight={600}
-              fill="#4a463f"
-            >
-              {metricLabel}
-            </text>
-            <text
-              transform={`translate(16 ${pad.top + plotH / 2}) rotate(-90)`}
-              textAnchor="middle"
-              fontFamily="IBM Plex Sans, sans-serif"
-              fontSize={11.5}
-              fontWeight={600}
-              fill="#4a463f"
-            >
-              {yAxisMetric === 'eki'
-                ? 'EKI Mõõdupuu — Estonian (%)'
-                : 'Epoch Capabilities Index (ECI)'}
-            </text>
-          </svg>
-        </div>
+              {xTicks.map((v) => {
+                const px = xScale(v);
+                return (
+                  <g key={v}>
+                    <line
+                      x1={px}
+                      y1={pad.top + plotH}
+                      x2={px}
+                      y2={pad.top + plotH + 5}
+                      stroke="#4a463f"
+                      strokeWidth={1}
+                    />
+                    <line
+                      x1={px}
+                      y1={pad.top}
+                      x2={px}
+                      y2={pad.top + plotH}
+                      stroke="#f1ede6"
+                      strokeWidth={1}
+                    />
+                    <text
+                      x={px}
+                      y={pad.top + plotH + 22}
+                      textAnchor="middle"
+                      fontFamily="IBM Plex Mono, monospace"
+                      fontSize={12}
+                      fill="#4a463f"
+                    >
+                      {formatPriceShort(v)}
+                    </text>
+                  </g>
+                );
+              })}
+
+              <line
+                x1={pad.left}
+                y1={pad.top + plotH}
+                x2={W - pad.right}
+                y2={pad.top + plotH}
+                stroke="#161616"
+                strokeWidth={1.2}
+              />
+
+              <text
+                x={pad.left + 8}
+                y={pad.top + 14}
+                fontFamily="Newsreader, Georgia, serif"
+                fontStyle="italic"
+                fontSize={13.5}
+                fill="#4a463f"
+              >
+                ↖ {pick(lang, 'Higher capability, lower cost', 'Suurem võimekus, madalam hind')}
+              </text>
+
+              {frontierPath && (
+                <path
+                  d={frontierPath}
+                  fill="none"
+                  stroke="#161616"
+                  strokeWidth={2}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
+              )}
+
+              {/* Non-frontier context points */}
+              {filteredModels
+                .filter((m) => !frontierIds.has(m.id) && m.id !== selectedModelId)
+                .map((m) => {
+                  const p = getModelPrice(m, priceMetric)!;
+                  const cx = xScale(p);
+                  const cy = yScale(getYVal(m)!);
+                  const r = pointRadius(m, false, false);
+                  let fill = '#c9c3b8';
+                  let opacity = hovered ? 0.25 : 0.78;
+                  if (highlightMode === 'weight') {
+                    fill = m.weightType === 'open' ? '#c84b31' : '#1d4e89';
+                    opacity = hovered ? 0.2 : 0.62;
+                  } else if (highlightMode === 'bloc') {
+                    fill = getBlocColor(m);
+                    opacity = hovered ? 0.2 : 0.72;
+                  } else if (highlightMode === 'lab') {
+                    fill = getLabColor(m.organization);
+                    opacity = hovered ? 0.2 : 0.68;
+                  }
+
+                  return m.weightType === 'open' ? (
+                    <path
+                      key={m.id}
+                      d={diamondPath(cx, cy, r)}
+                      fill={fill}
+                      fillOpacity={opacity}
+                      stroke="#ffffff"
+                      strokeWidth={0.9}
+                      className="chart-point"
+                      tabIndex={0}
+                      role="button"
+                      aria-label={pointAriaLabel(m)}
+                      onMouseEnter={(e) => setHovered({ model: m, x: e.clientX, y: e.clientY })}
+                      onMouseMove={(e) => setHovered({ model: m, x: e.clientX, y: e.clientY })}
+                      onMouseLeave={() => setHovered(null)}
+                      onFocus={(e) => handlePointFocus(m, e.currentTarget)}
+                      onBlur={() => setHovered(null)}
+                      onKeyDown={(e) => handlePointKeyDown(m, e)}
+                      onClick={() => onSelectModel(m.id)}
+                    />
+                  ) : (
+                    <circle
+                      key={m.id}
+                      cx={cx}
+                      cy={cy}
+                      r={r}
+                      fill={fill}
+                      fillOpacity={opacity}
+                      stroke="#ffffff"
+                      strokeWidth={0.9}
+                      className="chart-point"
+                      tabIndex={0}
+                      role="button"
+                      aria-label={pointAriaLabel(m)}
+                      onMouseEnter={(e) => setHovered({ model: m, x: e.clientX, y: e.clientY })}
+                      onMouseMove={(e) => setHovered({ model: m, x: e.clientX, y: e.clientY })}
+                      onMouseLeave={() => setHovered(null)}
+                      onFocus={(e) => handlePointFocus(m, e.currentTarget)}
+                      onBlur={() => setHovered(null)}
+                      onKeyDown={(e) => handlePointKeyDown(m, e)}
+                      onClick={() => onSelectModel(m.id)}
+                    />
+                  );
+                })}
+
+              {/* Frontier & selected points */}
+              {filteredModels
+                .filter((m) => frontierIds.has(m.id) || m.id === selectedModelId)
+                .map((m) => {
+                  const p = getModelPrice(m, priceMetric)!;
+                  const cx = xScale(p);
+                  const cy = yScale(getYVal(m)!);
+                  const isSelected = m.id === selectedModelId;
+                  const r = pointRadius(m, frontierIds.has(m.id), isSelected);
+                  const baseFill =
+                    highlightMode === 'lab'
+                      ? getLabColor(m.organization)
+                      : highlightMode === 'bloc'
+                        ? getBlocColor(m)
+                        : m.weightType === 'open'
+                          ? '#c84b31'
+                          : '#1d4e89';
+                  const strokeColor = isSelected ? '#b57c14' : '#161616';
+                  const strokeW = isSelected ? 2.6 : 1.4;
+
+                  return (
+                    <g key={m.id}>
+                      {isSelected && (
+                        <circle
+                          cx={cx}
+                          cy={cy}
+                          r={r + 5}
+                          fill="#fbf2df"
+                          fillOpacity={0.85}
+                          stroke="#b57c14"
+                          strokeWidth={1.5}
+                          strokeDasharray="3 2"
+                        />
+                      )}
+                      {m.weightType === 'open' ? (
+                        <path
+                          d={diamondPath(cx, cy, r + 1)}
+                          fill={baseFill}
+                          stroke={strokeColor}
+                          strokeWidth={strokeW}
+                          className="chart-point"
+                          tabIndex={0}
+                          role="button"
+                          aria-label={pointAriaLabel(m)}
+                          onMouseEnter={(e) => setHovered({ model: m, x: e.clientX, y: e.clientY })}
+                          onMouseMove={(e) => setHovered({ model: m, x: e.clientX, y: e.clientY })}
+                          onMouseLeave={() => setHovered(null)}
+                          onFocus={(e) => handlePointFocus(m, e.currentTarget)}
+                          onBlur={() => setHovered(null)}
+                          onKeyDown={(e) => handlePointKeyDown(m, e)}
+                          onClick={() => onSelectModel(m.id)}
+                        />
+                      ) : (
+                        <circle
+                          cx={cx}
+                          cy={cy}
+                          r={r}
+                          fill={baseFill}
+                          stroke={strokeColor}
+                          strokeWidth={strokeW}
+                          className="chart-point"
+                          tabIndex={0}
+                          role="button"
+                          aria-label={pointAriaLabel(m)}
+                          onMouseEnter={(e) => setHovered({ model: m, x: e.clientX, y: e.clientY })}
+                          onMouseMove={(e) => setHovered({ model: m, x: e.clientX, y: e.clientY })}
+                          onMouseLeave={() => setHovered(null)}
+                          onFocus={(e) => handlePointFocus(m, e.currentTarget)}
+                          onBlur={() => setHovered(null)}
+                          onKeyDown={(e) => handlePointKeyDown(m, e)}
+                          onClick={() => onSelectModel(m.id)}
+                        />
+                      )}
+                    </g>
+                  );
+                })}
+
+              {calloutLabels.map((lbl) => {
+                const tx = lbl.side === 'left' ? lbl.anchorX - 18 : lbl.anchorX + 18;
+                const anchor = lbl.side === 'left' ? 'end' : 'start';
+                return (
+                  <g key={lbl.id} pointerEvents="none">
+                    <line
+                      x1={lbl.anchorX}
+                      y1={lbl.anchorY}
+                      x2={lbl.side === 'left' ? lbl.anchorX - 13 : lbl.anchorX + 13}
+                      y2={lbl.labelY}
+                      stroke="#9b9488"
+                      strokeWidth={0.9}
+                    />
+                    <text
+                      x={tx}
+                      y={lbl.labelY - 1}
+                      textAnchor={anchor}
+                      fontFamily="IBM Plex Sans, sans-serif"
+                      fontSize={13}
+                      fontWeight={600}
+                      fill={lbl.color}
+                      stroke="#ffffff"
+                      strokeWidth={3.5}
+                      paintOrder="stroke"
+                    >
+                      {lbl.text}
+                    </text>
+                    <text
+                      x={tx}
+                      y={lbl.labelY + 13}
+                      textAnchor={anchor}
+                      fontFamily="IBM Plex Mono, monospace"
+                      fontSize={11.5}
+                      fontWeight={500}
+                      fill="#4a463f"
+                      stroke="#ffffff"
+                      strokeWidth={3}
+                      paintOrder="stroke"
+                    >
+                      {lbl.subtext}
+                    </text>
+                  </g>
+                );
+              })}
+
+              <text
+                x={pad.left + plotW / 2}
+                y={H - 12}
+                textAnchor="middle"
+                fontFamily="IBM Plex Sans, sans-serif"
+                fontSize={13}
+                fontWeight={600}
+                fill="#4a463f"
+              >
+                {metricLabel}
+              </text>
+              <text
+                transform={`translate(18 ${pad.top + plotH / 2}) rotate(-90)`}
+                textAnchor="middle"
+                fontFamily="IBM Plex Sans, sans-serif"
+                fontSize={13}
+                fontWeight={600}
+                fill="#4a463f"
+              >
+                {yAxisMetric === 'eki'
+                  ? pick(lang, 'EKI Mõõdupuu — Estonian (%)', 'EKI Mõõdupuu — eesti keel (%)')
+                  : 'Epoch Capabilities Index (ECI)'}
+              </text>
+            </svg>
+          </div>
+        )}
 
         <div className="chart-footnote">
           <span>
             {lang === 'en' ? (
               <>
-                Showing <strong>{filteredModels.length}</strong> models with verified pricing &gt;
-                $0.005/1M. Click any point to highlight it in the matrix below.
+                Showing <strong>{filteredModels.length}</strong> of{' '}
+                <strong>{totalPricedForMetric}</strong> priced models ({unpricedCountForMetric}{' '}
+                unpriced {yAxisMetric === 'eki' ? 'EKI' : 'ECI'} models omitted). Click or press
+                Enter on any point to sync with the matrix.
               </>
             ) : (
               <>
-                Näidatakse <strong>{filteredModels.length}</strong> mudelit hinnaga &gt;
-                $0.005/1M. Klõpsa punktil, et tõsta mudel maatriksis esile.
+                Kuvatakse <strong>{filteredModels.length}</strong> /{' '}
+                <strong>{totalPricedForMetric}</strong> hinnastatud mudelist (
+                {unpricedCountForMetric} hinnata {yAxisMetric === 'eki' ? 'EKI' : 'ECI'} mudelit
+                välja jäetud). Klõpsa punktil või vajuta Enter maatriksiga sünkroonimiseks.
               </>
             )}
           </span>
           <span>
             {pick(lang, 'Blended price =', 'Segahind =')}{' '}
             <span className="mono">(3 × Input + Output) / 4</span> ·{' '}
-            {pick(lang, 'Y-axis truncated to active range (non-zero baseline noted).', 'Y-telg lõigatud aktiivsesse vahemikku (mitte-null algus).')}
+            {pick(
+              lang,
+              'Y-axis truncated to active range (non-zero baseline noted).',
+              'Y-telg lõigatud aktiivsesse vahemikku (mitte-null algus).'
+            )}
           </span>
         </div>
       </div>
@@ -896,66 +1283,72 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
         <div
           className="floating-tooltip"
           style={{
-            left: Math.min(window.innerWidth - 300, hovered.x + 16),
-            top: Math.max(12, Math.min(window.innerHeight - 250, hovered.y - 16)),
+            left: tooltipLeft,
+            top: Math.max(12, Math.min(window.innerHeight - 255, hovered.y - 16)),
           }}
         >
           <div className="tt-head">
             <div>
               <div className="tt-name">{hovered.model.name}</div>
               <div className="tt-org">
-                {hovered.model.organization} · {formatDateShort(hovered.model.releaseDate)}
+                {hovered.model.organization} · {formatDateShort(hovered.model.releaseDate, lang)}
               </div>
             </div>
             <span
               className={`badge ${hovered.model.weightType === 'open' ? 'badge-open' : 'badge-closed'}`}
             >
-              {hovered.model.weightType === 'open' ? 'Open' : 'Closed'}
+              {hovered.model.weightType === 'open'
+                ? pick(lang, 'Open', 'Avatud')
+                : pick(lang, 'Closed', 'Suletud')}
             </span>
           </div>
 
           <div className="tt-grid">
-            <span className="tt-key">ECI Score (95% CI)</span>
+            <span className="tt-key">{pick(lang, 'ECI Score (95% CI)', 'ECI skoor (95% usaldus)')}</span>
             <span className="tt-val">
               {hovered.model.eci.toFixed(1)} ({hovered.model.eciCiLow.toFixed(0)}–
               {hovered.model.eciCiHigh.toFixed(0)})
             </span>
-            <span className="tt-key">Blended (3:1) / 1M</span>
+            <span className="tt-key">{pick(lang, 'Blended (3:1) / 1M', 'Segahind (3:1) / 1M')}</span>
             <span className="tt-val">{formatPrice(hovered.model.blendedPricePer1M)}</span>
-            <span className="tt-key">Input / Output / 1M</span>
+            <span className="tt-key">{pick(lang, 'Input / Output / 1M', 'Sisend / väljund / 1M')}</span>
             <span className="tt-val">
               {formatPrice(hovered.model.inputPricePer1M)} /{' '}
               {formatPrice(hovered.model.outputPricePer1M)}
             </span>
-            <span className="tt-key">Context Window</span>
+            <span className="tt-key">{pick(lang, 'Context Window', 'Kontekstiaken')}</span>
             <span className="tt-val">{formatContext(hovered.model.contextLength)}</span>
-            <span className="tt-key">Region / Origin</span>
+            <span className="tt-key">{pick(lang, 'Region / Origin', 'Piirkond / päritolu')}</span>
             <span className="tt-val">
-              {getRegionBloc(hovered.model)}
-              {isJointCountry(hovered.model) ? ' (joint)' : ''}
+              {localizeBloc(getRegionBloc(hovered.model), lang)}
+              {isJointCountry(hovered.model) ? pick(lang, ' (joint)', ' (ühismudel)') : ''}
             </span>
             {hovered.model.benchmarks.eki_et !== null &&
               hovered.model.benchmarks.eki_et !== undefined && (
                 <>
-                  <span className="tt-key">EKI Estonian</span>
+                  <span className="tt-key">{pick(lang, 'EKI Estonian', 'EKI eesti keel')}</span>
                   <span className="tt-val">
                     {hovered.model.benchmarks.eki_et.toFixed(1)}%
                   </span>
                 </>
               )}
-            <span className="tt-key">Price Source</span>
+            <span className="tt-key">{pick(lang, 'Price Source', 'Hinna allikas')}</span>
             <span className="tt-val">{hovered.model.priceSource ?? '—'}</span>
             {frontierIds.has(hovered.model.id) && (
               <>
-                <span className="tt-key">Status</span>
+                <span className="tt-key">{pick(lang, 'Status', 'Staatus')}</span>
                 <span className="tt-val" style={{ color: '#e6c681' }}>
-                  Pareto Optimal
+                  {pick(lang, 'Pareto Optimal', 'Pareto optimaalne')}
                 </span>
               </>
             )}
           </div>
           <div className="tt-hint">
-            {pick(lang, 'Click to highlight in Capability Matrix ↓', 'Klõpsa, et tõsta maatriksis esile ↓')}
+            {pick(
+              lang,
+              'Click to highlight in Capability Matrix ↓',
+              'Klõpsa, et tõsta maatriksis esile ↓'
+            )}
           </div>
         </div>
       )}

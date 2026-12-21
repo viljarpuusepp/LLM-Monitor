@@ -2,11 +2,12 @@ import React, { useMemo, useState } from 'react';
 import type { ModelRecord, RegionBloc } from '../types/llm';
 import {
   BLOC_COLORS,
+  BLOC_TEXT_COLORS,
   computeFrontierRaceTimeline,
   computeSuperpowerSummaries,
 } from '../utils/analytics';
 import { type Lang, pick } from '../i18n/lang';
-import { formatPrice } from '../utils/format';
+import { formatPrice, scrollToSection } from '../utils/format';
 
 interface SuperpowerBalanceProps {
   lang: Lang;
@@ -14,6 +15,24 @@ interface SuperpowerBalanceProps {
   activeBlocFilter: 'all' | Exclude<RegionBloc, 'Unattributed'>;
   onBlocFilterChange: (bloc: 'all' | Exclude<RegionBloc, 'Unattributed'>) => void;
   onSelectModel: (id: string) => void;
+}
+
+function blocDisplayName(bloc: RegionBloc, lang: Lang): string {
+  if (lang === 'en') return bloc;
+  switch (bloc) {
+    case 'China':
+      return 'Hiina';
+    case 'EU / Europe':
+      return 'EL / Euroopa';
+    case 'UAE & RoW':
+      return 'AÜE ja muu';
+    case 'India':
+      return 'India';
+    case 'Russia':
+      return 'Venemaa';
+    default:
+      return bloc;
+  }
 }
 
 export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
@@ -25,7 +44,7 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
 }) => {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  const summary = useMemo(() => computeSuperpowerSummaries(models), [models]);
+  const summary = useMemo(() => computeSuperpowerSummaries(models, lang), [models, lang]);
   const timeline = useMemo(() => computeFrontierRaceTimeline(models), [models]);
 
   const activeBlocs = summary.blocs.filter((b) =>
@@ -40,8 +59,8 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
   const eu = summary.blocs.find((b) => b.bloc === 'EU / Europe');
 
   const W = 980;
-  const H = 304;
-  const pad = { top: 26, right: 170, bottom: 48, left: 50 };
+  const H = 316;
+  const pad = { top: 26, right: 176, bottom: 54, left: 54 };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
 
@@ -69,10 +88,34 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
     pad.top + plotH - ((val - minY) / (maxY - minY || 1)) * plotH;
 
   const seriesMeta = [
-    { key: 'usa' as const, label: 'USA', color: BLOC_COLORS.USA, dashed: false },
-    { key: 'china' as const, label: 'China', color: BLOC_COLORS.China, dashed: false },
-    { key: 'eu' as const, label: 'EU / Europe', color: BLOC_COLORS['EU / Europe'], dashed: false },
-    { key: 'uae' as const, label: 'UAE / RoW', color: BLOC_COLORS['UAE & RoW'], dashed: true },
+    {
+      key: 'usa' as const,
+      label: 'USA',
+      color: BLOC_COLORS.USA,
+      textColor: BLOC_TEXT_COLORS.USA,
+      dashed: false,
+    },
+    {
+      key: 'china' as const,
+      label: pick(lang, 'China', 'Hiina'),
+      color: BLOC_COLORS.China,
+      textColor: BLOC_TEXT_COLORS.China,
+      dashed: false,
+    },
+    {
+      key: 'eu' as const,
+      label: pick(lang, 'EU / Europe', 'EL / Euroopa'),
+      color: BLOC_COLORS['EU / Europe'],
+      textColor: BLOC_TEXT_COLORS['EU / Europe'],
+      dashed: false,
+    },
+    {
+      key: 'uae' as const,
+      label: pick(lang, 'UAE / RoW', 'AÜE / muu'),
+      color: BLOC_COLORS['UAE & RoW'],
+      textColor: BLOC_TEXT_COLORS['UAE & RoW'],
+      dashed: true,
+    },
   ];
 
   const makePath = (key: 'usa' | 'china' | 'eu' | 'uae') => {
@@ -97,27 +140,36 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
           key: s.key,
           label: s.label,
           val,
-          color: s.color,
+          textColor: s.textColor,
           y: yPos(val),
         };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null)
       .sort((a, b) => a.y - b.y);
 
-    const minGap = 20;
+    const minGap = 22;
     for (let i = 1; i < raw.length; i += 1) {
       if (raw[i].y - raw[i - 1].y < minGap) {
         raw[i].y = raw[i - 1].y + minGap;
       }
     }
     return raw;
-  }, [timeline, minY, maxY]);
+  }, [timeline, minY, maxY, lang]);
 
   const activePt = hoveredIdx !== null ? timeline[hoveredIdx] : timeline[timeline.length - 1];
   const priceRatio =
     usa?.medianPrice && china?.medianPrice && china.medianPrice > 0
       ? usa.medianPrice / china.medianPrice
       : null;
+
+  const headingText =
+    summary.indiaCount === 0 && summary.russiaCount === 0
+      ? lang === 'en'
+        ? `USA and China produce ${summary.usChinaSharePct.toFixed(0)}% of audited frontier LLMs. Europe relies on one lab while Russia and India remain absent.`
+        : `USA ja Hiina toodavad ${summary.usChinaSharePct.toFixed(0)}% auditeeritud tipp-LLM-idest. Euroopa tugineb ühele laborile ning Venemaa ja India puuduvad.`
+      : lang === 'en'
+        ? `USA and China produce ${summary.usChinaSharePct.toFixed(0)}% of audited frontier LLMs (India: ${summary.indiaCount}, Russia: ${summary.russiaCount}).`
+        : `USA ja Hiina toodavad ${summary.usChinaSharePct.toFixed(0)}% auditeeritud tipp-LLM-idest (India: ${summary.indiaCount}, Venemaa: ${summary.russiaCount}).`;
 
   return (
     <section
@@ -129,9 +181,7 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
         {pick(lang, 'Fig. 2 / Geopolitical Frontier', 'Joonis 2 / Geopoliitiline jõuvahekord')}
       </div>
       <h2 id="superpowers-heading" className="h2-title" style={{ marginTop: 6 }}>
-        {lang === 'en'
-          ? `USA and China produce ${summary.usChinaSharePct.toFixed(0)}% of audited frontier LLMs. Europe relies on one lab while Russia and India remain absent.`
-          : `USA ja Hiina toodavad ${summary.usChinaSharePct.toFixed(0)}% auditeeritud tipp-LLM-idest. Euroopa tugineb ühele laborile ning Venemaa ja India puuduvad.`}
+        {headingText}
       </h2>
       <p className="section-subtitle">
         {lang === 'en' ? (
@@ -161,29 +211,39 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
         <div className="race-panel-head">
           <div>
             <div className="h3-title">
-              {pick(lang, 'Peak Capability Over Time (Cumulative Max ECI)', 'Tippvõimekus ajas (kumulatiivne max ECI)')}
+              {pick(
+                lang,
+                'Peak Capability Over Time (Cumulative Max ECI)',
+                'Tippvõimekus ajas (kumulatiivne max ECI)'
+              )}
             </div>
-            <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
-              {pick(lang, 'Highest-scoring audited model released by each bloc through each half-year.', 'Iga bloki parima skooriga auditeeritud mudel poolaasta lõikes.')}
+            <div style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
+              {pick(
+                lang,
+                'Highest-scoring audited model released by each bloc through each half-year.',
+                'Iga bloki parima skooriga auditeeritud mudel poolaasta lõikes.'
+              )}
             </div>
           </div>
           {activePt && (
-            <div className="race-readout mono">
+            <div className="race-readout mono" aria-live="polite">
               <span className="race-readout-period">{activePt.period}</span>
               {activePt.usa !== null && (
-                <span style={{ color: BLOC_COLORS.USA }}>USA {activePt.usa.toFixed(1)}</span>
+                <span style={{ color: BLOC_TEXT_COLORS.USA }}>USA {activePt.usa.toFixed(1)}</span>
               )}
               {activePt.china !== null && (
-                <span style={{ color: BLOC_COLORS.China }}>CN {activePt.china.toFixed(1)}</span>
+                <span style={{ color: BLOC_TEXT_COLORS.China }}>
+                  CN {activePt.china.toFixed(1)}
+                </span>
               )}
               {activePt.eu !== null && (
-                <span style={{ color: BLOC_COLORS['EU / Europe'] }}>
+                <span style={{ color: BLOC_TEXT_COLORS['EU / Europe'] }}>
                   EU {activePt.eu.toFixed(1)}
                 </span>
               )}
               {activePt.usaMinusChina !== null && (
                 <span className="race-gap-pill">
-                  gap: +{activePt.usaMinusChina.toFixed(1)}
+                  {pick(lang, 'gap:', 'vahe:')} +{activePt.usaMinusChina.toFixed(1)}
                 </span>
               )}
             </div>
@@ -195,7 +255,11 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
             className="race-svg"
             viewBox={`0 0 ${W} ${H}`}
             role="img"
-            aria-label="Line chart comparing peak Epoch Capabilities Index of USA, China, EU/Europe, and UAE from 2023 to late 2026"
+            aria-label={pick(
+              lang,
+              'Line chart comparing peak Epoch Capabilities Index of USA, China, EU/Europe, and UAE from 2023 to late 2026',
+              'Joon-graafik USA, Hiina, EL-i ja AÜE tippvõimekuse (ECI) võrdlusega aastatel 2023–2026'
+            )}
             onMouseLeave={() => setHoveredIdx(null)}
           >
             {yTicks.map((v) => {
@@ -215,8 +279,8 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
                     y={py + 4}
                     textAnchor="end"
                     fontFamily="IBM Plex Mono, monospace"
-                    fontSize={10.5}
-                    fill="#736d63"
+                    fontSize={12}
+                    fill="#4a463f"
                   >
                     {v}
                   </text>
@@ -246,9 +310,9 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
                     y={pad.top + plotH + 22}
                     textAnchor="middle"
                     fontFamily="IBM Plex Mono, monospace"
-                    fontSize={10.5}
+                    fontSize={12}
                     fontWeight={isHov ? 700 : 500}
-                    fill={isHov ? '#161616' : '#736d63'}
+                    fill={isHov ? '#161616' : '#4a463f'}
                   >
                     {pt.period}
                   </text>
@@ -258,8 +322,22 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
                     width={colW}
                     height={plotH}
                     fill="transparent"
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`${pt.period}: USA ${pt.usa?.toFixed(1) ?? '—'}, ${pick(lang, 'China', 'Hiina')} ${pt.china?.toFixed(1) ?? '—'}, ${pick(lang, 'EU', 'EL')} ${pt.eu?.toFixed(1) ?? '—'}`}
                     onMouseEnter={() => setHoveredIdx(i)}
-                    style={{ cursor: 'crosshair' }}
+                    onFocus={() => setHoveredIdx(i)}
+                    onBlur={() => setHoveredIdx(null)}
+                    onClick={() => setHoveredIdx(i)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setHoveredIdx(i);
+                      } else if (e.key === 'Escape') {
+                        setHoveredIdx(null);
+                      }
+                    }}
+                    style={{ cursor: 'pointer' }}
                   />
                 </g>
               );
@@ -313,12 +391,12 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
                 x={W - pad.right + 12}
                 y={lbl.y + 4}
                 fontFamily="IBM Plex Sans, sans-serif"
-                fontSize={12}
+                fontSize={12.5}
                 fontWeight={600}
-                fill={lbl.color}
+                fill={lbl.textColor}
               >
                 {lbl.label}{' '}
-                <tspan fontFamily="IBM Plex Mono, monospace" fontSize={11} fontWeight={600}>
+                <tspan fontFamily="IBM Plex Mono, monospace" fontSize={12} fontWeight={600}>
                   {lbl.val.toFixed(1)}
                 </tspan>
               </text>
@@ -328,13 +406,13 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
               x={pad.left + 8}
               y={H - 8}
               fontFamily="IBM Plex Mono, monospace"
-              fontSize={10}
-              fill="#736d63"
+              fontSize={11.5}
+              fill="#4a463f"
             >
               {pick(
                 lang,
-                'Audited global ECI presence — India: 0 models · Russia: 0 models (not plotted)',
-                'Auditeeritud ECI esindatus — India: 0 mudelit · Venemaa: 0 mudelit (ei kuvata joonel)'
+                `Audited global ECI presence — India: ${summary.indiaCount} models · Russia: ${summary.russiaCount} models`,
+                `Auditeeritud ECI esindatus — India: ${summary.indiaCount} mudelit · Venemaa: ${summary.russiaCount} mudelit`
               )}
             </text>
           </svg>
@@ -343,77 +421,104 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
         {activePt && (
           <div className="race-footnote">
             <span>
-              <strong>{activePt.period} {pick(lang, 'leaders', 'liidrid')}:</strong>{' '}
+              <strong>
+                {activePt.period} {pick(lang, 'leaders', 'liidrid')}:
+              </strong>{' '}
               {activePt.usaModel ? `USA: ${activePt.usaModel}` : 'USA: —'} ·{' '}
-              {activePt.chinaModel ? `${pick(lang, 'China', 'Hiina')}: ${activePt.chinaModel}` : `${pick(lang, 'China', 'Hiina')}: —`} ·{' '}
-              {activePt.euModel ? `${pick(lang, 'EU', 'EL')}: ${activePt.euModel}` : `${pick(lang, 'EU', 'EL')}: —`}
+              {activePt.chinaModel
+                ? `${pick(lang, 'China', 'Hiina')}: ${activePt.chinaModel}`
+                : `${pick(lang, 'China', 'Hiina')}: —`}{' '}
+              ·{' '}
+              {activePt.euModel
+                ? `${pick(lang, 'EU', 'EL')}: ${activePt.euModel}`
+                : `${pick(lang, 'EU', 'EL')}: —`}
             </span>
             {eu?.hasJointModel && (
               <span>
-                {pick(lang, 'EU peak includes Franco-US joint model (Mistral AI + Nvidia).', 'EL tipp sisaldab Prantsusmaa–USA ühismudelit (Mistral AI + Nvidia).')}
+                {pick(
+                  lang,
+                  'EU peak includes Franco-US joint model (Mistral AI + Nvidia).',
+                  'EL tipp sisaldab Prantsusmaa–USA ühismudelit (Mistral AI + Nvidia).'
+                )}
               </span>
             )}
           </div>
         )}
       </div>
 
-      {/* Asymmetric Tier 1: Active Powers (3 hairline-divided columns) */}
-      <div className="superpower-active-grid" role="list" aria-label="Active AI power comparison">
+      {/* Asymmetric Tier 1: Active Powers (explicit sibling buttons, no nested interactive container) */}
+      <div
+        className="superpower-active-grid"
+        role="list"
+        aria-label={pick(lang, 'Active AI power comparison', 'Aktiivsete suurriikide võrdlus')}
+      >
         {activeBlocs.map((b) => {
           const isActiveFilter = activeBlocFilter === b.bloc;
+          const textColor = BLOC_TEXT_COLORS[b.bloc];
+          const displayBloc = blocDisplayName(b.bloc, lang);
           return (
             <article
               key={b.bloc}
               role="listitem"
               className={`bloc-column ${isActiveFilter ? 'active-filter' : ''}`}
-              onClick={() => {
-                onBlocFilterChange(isActiveFilter ? 'all' : b.bloc);
-                document.getElementById('pareto-section')?.scrollIntoView({ behavior: 'smooth' });
-              }}
-              title={`Click to filter Fig. 1 to ${b.bloc} models`}
             >
               <div className="bloc-card-head">
                 <div>
-                  <span className="bloc-code mono" style={{ color: b.color }}>
+                  <span className="bloc-code mono" style={{ color: textColor }}>
                     {b.shortCode}
                   </span>
                   <h3 className="h3-title" style={{ display: 'inline', marginLeft: 8 }}>
-                    {b.bloc}
+                    {displayBloc}
                   </h3>
                 </div>
-                <span className="mono" style={{ fontSize: 11.5, color: 'var(--ink-secondary)' }}>
+                <span className="mono" style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
                   {b.count} {pick(lang, 'models', 'mudelit')} ({b.sharePct.toFixed(0)}%)
                 </span>
               </div>
 
               <div className="bloc-stats-row">
                 <div>
-                  <div className="bloc-stat-label">Peak ECI</div>
-                  <div className="bloc-stat-big mono" style={{ color: b.color }}>
+                  <div className="bloc-stat-label">{pick(lang, 'Peak ECI', 'Tipp-ECI')}</div>
+                  <div className="bloc-stat-big mono" style={{ color: textColor }}>
                     {b.topModel ? b.topModel.eci.toFixed(1) : '—'}
                   </div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <div className="bloc-stat-label">Median $/1M</div>
+                  <div className="bloc-stat-label">
+                    {pick(lang, 'Median $/1M', 'Mediaan $/1M')}
+                  </div>
                   <div className="bloc-stat-med mono">{formatPrice(b.medianPrice)}</div>
                 </div>
               </div>
 
-              {b.topModel && (
+              <div className="bloc-actions-row">
                 <button
                   type="button"
-                  className="bloc-flagship-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelectModel(b.topModel!.id);
-                    document
-                      .getElementById('matrix-section')
-                      ?.scrollIntoView({ behavior: 'smooth' });
+                  className={`btn btn-sm ${isActiveFilter ? 'btn-primary' : ''}`}
+                  aria-pressed={isActiveFilter}
+                  onClick={() => {
+                    onBlocFilterChange(isActiveFilter ? 'all' : b.bloc);
+                    scrollToSection('pareto-section');
                   }}
                 >
-                  Flagship: <strong>{b.topModel.name}</strong> →
+                  {isActiveFilter
+                    ? pick(lang, 'Clear Fig. 1 filter', 'Eemalda filter')
+                    : pick(lang, `Filter Fig. 1: ${displayBloc} ↑`, `Filtreeri: ${displayBloc} ↑`)}
                 </button>
-              )}
+
+                {b.topModel && (
+                  <button
+                    type="button"
+                    className="bloc-flagship-btn"
+                    onClick={() => {
+                      onSelectModel(b.topModel!.id);
+                      scrollToSection('matrix-section');
+                    }}
+                  >
+                    {pick(lang, 'Flagship:', 'Tipp:')} <strong>{b.topModel.name}</strong> →
+                  </button>
+                )}
+              </div>
 
               <div className="weight-split-wrap">
                 <div className="weight-split-labels mono">
@@ -439,7 +544,7 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
                 {isActiveFilter && (
                   <span style={{ color: 'var(--accent-signal-ink)', fontWeight: 600 }}>
                     {' '}
-                    · Active filter
+                    · {pick(lang, 'Active filter', 'Aktiivne filter')}
                   </span>
                 )}
               </div>
@@ -449,17 +554,25 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
       </div>
 
       {/* Asymmetric Tier 2: Legacy & Zero-Presence Frontier Strip */}
-      <div className="superpower-absent-strip" role="list" aria-label="Legacy and absent powers">
+      <div
+        className="superpower-absent-strip"
+        role="list"
+        aria-label={pick(lang, 'Legacy and absent powers', 'Varasemad ja puuduvad suurriigid')}
+      >
         {tailBlocs.map((b) => (
           <div key={b.bloc} className="absent-row" role="listitem">
             <div className="absent-row-top">
-              <strong style={{ fontFamily: 'var(--font-display)', fontSize: 14.5 }}>
-                {b.bloc}
+              <strong style={{ fontFamily: 'var(--font-display)', fontSize: 15 }}>
+                {blocDisplayName(b.bloc, lang)}
               </strong>
               <span className={`badge ${b.count === 0 ? 'badge-neutral' : 'badge-amber'}`}>
                 {b.count === 0
-                  ? '0 ECI models'
-                  : `${b.count} legacy · ECI ${b.topModel?.eci.toFixed(1) ?? '—'}`}
+                  ? pick(lang, '0 ECI models', '0 ECI mudelit')
+                  : pick(
+                      lang,
+                      `${b.count} legacy · ECI ${b.topModel?.eci.toFixed(1) ?? '—'}`,
+                      `${b.count} vanemat · ECI ${b.topModel?.eci.toFixed(1) ?? '—'}`
+                    )}
               </span>
             </div>
             <p className="absent-row-note">{b.note}</p>

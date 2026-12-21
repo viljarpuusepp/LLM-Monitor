@@ -20,8 +20,13 @@ import { NewModelsRadar } from './components/NewModelsRadar';
 const bundledDataset = rawSnapshot as unknown as MonitorDataset;
 const OPENROUTER_LIVE_URL = 'https://openrouter.ai/api/v1/models';
 
+const PAGE_TITLES = {
+  en: 'FrontierLens — LLM Capability & Cost Monitor',
+  et: 'FrontierLens — LLM-ide võimekuse ja hinna vaatleja',
+};
+
 export const App: React.FC = () => {
-  const [lang, setLang] = useLanguage('en');
+  const [lang, setLang] = useLanguage('en', PAGE_TITLES);
   const [dataset, setDataset] = useState<MonitorDataset>(bundledDataset);
   const [selectedModelId, setSelectedModelId] = useState<string | null>(null);
   const [blocFilter, setBlocFilter] = useState<'all' | Exclude<RegionBloc, 'Unattributed'>>('all');
@@ -31,18 +36,16 @@ export const App: React.FC = () => {
     liveModelsSeen: bundledDataset.counts.openRouterCatalogTotal,
     pricesUpdated: 0,
     newModelsDiscovered: 0,
-    message: `Loaded bundled snapshot generated on ${formatDateFull(bundledDataset.generatedAt)}`,
+    message: '',
   });
 
   const runLiveSync = useCallback(async () => {
     setSyncState((prev) => ({
       ...prev,
       status: 'syncing',
-      message: 'Contacting OpenRouter public API…',
     }));
 
     let base = dataset;
-    // 1. Try refreshing static daily-updated snapshot if served over HTTP(S)
     if (window.location.protocol.startsWith('http')) {
       try {
         const snapResp = await fetch('./data/models.json', { cache: 'no-store' });
@@ -57,7 +60,6 @@ export const App: React.FC = () => {
       }
     }
 
-    // 2. Fetch live OpenRouter catalog directly in browser (CORS-enabled, zero auth)
     try {
       const orResp = await fetch(OPENROUTER_LIVE_URL, {
         headers: { Accept: 'application/json' },
@@ -75,7 +77,7 @@ export const App: React.FC = () => {
         liveModelsSeen: merged.liveModelsSeen,
         pricesUpdated: merged.pricesUpdated,
         newModelsDiscovered: merged.newModelsDiscovered,
-        message: `Live OpenRouter sync OK • ${merged.liveModelsSeen} models checked • ${merged.pricesUpdated} prices updated • ${merged.newModelsDiscovered} new listings`,
+        message: '',
       });
     } catch {
       setDataset(base);
@@ -85,16 +87,41 @@ export const App: React.FC = () => {
         liveModelsSeen: base.counts.openRouterCatalogTotal,
         pricesUpdated: 0,
         newModelsDiscovered: 0,
-        message: `Could not reach live API — showing verified offline snapshot (${formatDateFull(base.generatedAt)})`,
+        message: '',
       });
     }
   }, [dataset]);
 
-  // Run one automatic live refresh on initial mount (gracefully falls back offline)
   useEffect(() => {
     void runLiveSync();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const syncMessage = useMemo(() => {
+    const snapDate = formatDateFull(dataset.generatedAt, lang);
+    if (syncState.status === 'syncing') {
+      return pick(lang, 'Contacting OpenRouter public API…', 'Ühendun OpenRouteri avaliku API-ga…');
+    }
+    if (syncState.status === 'live') {
+      return pick(
+        lang,
+        `Live OpenRouter sync OK · ${syncState.liveModelsSeen} models checked · ${syncState.pricesUpdated} prices updated · ${syncState.newModelsDiscovered} new listings`,
+        `OpenRouteri live-sünk OK · ${syncState.liveModelsSeen} mudelit kontrollitud · ${syncState.pricesUpdated} hinda uuendatud · ${syncState.newModelsDiscovered} uut mudelit`
+      );
+    }
+    if (syncState.status === 'offline') {
+      return pick(
+        lang,
+        `Could not reach live API — showing verified offline snapshot (${snapDate})`,
+        `Live API ei vastanud — kuvatakse kinnitatud offline varukoopia (${snapDate})`
+      );
+    }
+    return pick(
+      lang,
+      `Loaded bundled snapshot generated on ${snapDate}`,
+      `Laaditud kaasa pandud andmekoopia (${snapDate})`
+    );
+  }, [syncState, dataset.generatedAt, lang]);
 
   const storyMetrics = useMemo(
     () =>
@@ -107,8 +134,8 @@ export const App: React.FC = () => {
   );
 
   const superpowerSummary = useMemo(
-    () => computeSuperpowerSummaries(dataset.models),
-    [dataset.models]
+    () => computeSuperpowerSummaries(dataset.models, lang),
+    [dataset.models, lang]
   );
   const usaSharePct = superpowerSummary.blocs.find((b) => b.bloc === 'USA')?.sharePct ?? 0;
   const chinaSharePct = superpowerSummary.blocs.find((b) => b.bloc === 'China')?.sharePct ?? 0;
@@ -143,10 +170,11 @@ export const App: React.FC = () => {
         onLangChange={setLang}
         generatedAt={dataset.generatedAt}
         syncState={syncState}
+        syncMessage={syncMessage}
         onSync={() => void runLiveSync()}
       />
 
-      <main>
+      <main id="main-content">
         <KpiStrip
           lang={lang}
           metrics={storyMetrics}
@@ -155,6 +183,9 @@ export const App: React.FC = () => {
           usaSharePct={usaSharePct}
           chinaSharePct={chinaSharePct}
           euSharePct={euSharePct}
+          indiaCount={superpowerSummary.indiaCount}
+          russiaCount={superpowerSummary.russiaCount}
+          onSelectModel={(id) => setSelectedModelId(id)}
         />
 
         <ExecutiveSummary
@@ -165,6 +196,8 @@ export const App: React.FC = () => {
           usaSharePct={usaSharePct}
           chinaSharePct={chinaSharePct}
           euSharePct={euSharePct}
+          indiaCount={superpowerSummary.indiaCount}
+          russiaCount={superpowerSummary.russiaCount}
         />
 
         <ParetoChart
@@ -195,8 +228,6 @@ export const App: React.FC = () => {
           onSelectModel={setSelectedModelId}
         />
 
-        <PipelineDiagram lang={lang} />
-
         <NewModelsRadar
           lang={lang}
           models={dataset.models}
@@ -204,15 +235,26 @@ export const App: React.FC = () => {
           benchmarks={dataset.benchmarks}
           onSelectModel={setSelectedModelId}
         />
+
+        <PipelineDiagram lang={lang} />
       </main>
 
       <footer className="site-footer">
         <div>
-          <strong>FrontierLens</strong> — UT LTAT.02.008 Data Visualization Project (2026) · Viljar Puusepp (961250). Data
-          snapshot generated <span className="mono">{formatDateFull(dataset.generatedAt)}</span>.
-          Live sync status: <strong>{syncState.message}</strong>.
+          <strong>FrontierLens</strong> —{' '}
+          {pick(
+            lang,
+            'UT LTAT.02.008 Data Visualization Project (2026) · Viljar Puusepp (961250). Data snapshot generated',
+            'TÜ LTAT.02.008 Andmete visualiseerimise projekt (2026) · Viljar Puusepp (961250). Andmekoopia loodud'
+          )}{' '}
+          <span className="mono">{formatDateFull(dataset.generatedAt, lang)}</span>.{' '}
+          {pick(lang, 'Live sync status:', 'Sünkroonimise olek:')}{' '}
+          <strong>{syncMessage}</strong>.
         </div>
         <div className="footer-links">
+          <a href={`./advisor.html?lang=${lang}`}>
+            {pick(lang, 'Plan Advisor →', 'Paketijuhend →')}
+          </a>
           <a href={dataset.sourceUrls.epochPortal} target="_blank" rel="noopener noreferrer">
             Epoch AI (CC-BY-4.0)
           </a>
@@ -230,7 +272,7 @@ export const App: React.FC = () => {
             EKI Mõõdupuu (mõõdupuu.eki.ee)
           </a>
           <a href="./seletuskiri.html" target="_blank" rel="noopener noreferrer">
-            Seletuskiri &amp; CVI (ET)
+            {pick(lang, 'Report & CVI (ET)', 'Seletuskiri & CVI')}
           </a>
         </div>
       </footer>

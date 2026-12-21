@@ -20,8 +20,13 @@ import { RoutingWorkflowDiagram } from './components/RoutingWorkflowDiagram';
 const bundledDataset = rawSnapshot as unknown as MonitorDataset;
 const OPENROUTER_LIVE_URL = 'https://openrouter.ai/api/v1/models';
 
+const ADVISOR_TITLES = {
+  en: 'Which LLM Should You Choose? — Plan & Quota Advisor',
+  et: 'Milline LLM valida? — Tasuta, EDU ja tasuliste pakettide juhend',
+};
+
 export const AdvisorApp: React.FC = () => {
-  const [lang, setLang] = useLanguage('et');
+  const [lang, setLang] = useLanguage('et', ADVISOR_TITLES);
   const [dataset, setDataset] = useState<MonitorDataset>(bundledDataset);
   const [isStudent, setIsStudent] = useState<boolean>(true);
   const [selectedUseCases, setSelectedUseCases] = useState<UseCaseId[]>(['study-research']);
@@ -95,7 +100,7 @@ export const AdvisorApp: React.FC = () => {
         onSync={() => void runLiveSync()}
       />
 
-      <main>
+      <main id="advisor-main">
         <AdvisorKpiStrip lang={lang} isStudent={isStudent} models={dataset.models} />
 
         <AdvisorSummary
@@ -141,7 +146,7 @@ export const AdvisorApp: React.FC = () => {
             'standalone edition for LTAT.02.008 · Viljar Puusepp (961250). Plan & EDU pricing verified Dec 2026. Live model data: Epoch AI ECI + OpenRouter API',
             'eraldi versioon LTAT.02.008 projekti raames · Viljar Puusepp (961250). Pakettide ja EDU-pakkumiste seis: detsember 2026. Automaatsed mudeliandmed: Epoch AI ECI + OpenRouter API'
           )}{' '}
-          ({formatDateFull(dataset.generatedAt)}).
+          ({formatDateFull(dataset.generatedAt, lang)}).
         </div>
         <div className="footer-links">
           <a href={`./index.html?lang=${lang}`}>

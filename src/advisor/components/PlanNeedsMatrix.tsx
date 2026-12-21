@@ -178,23 +178,35 @@ export const PlanNeedsMatrix: React.FC<PlanNeedsMatrixProps> = ({
               <tr>
                 <th
                   className={`col-model ${sortKey === 'name' ? 'sorted' : ''}`}
-                  onClick={() => handleSort('name')}
+                  aria-sort={sortKey === 'name' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                 >
-                  {pick(lang, 'Plan / Provider', 'Pakett / Pakkuja')}
-                  {sortKey === 'name' && (
-                    <span className="th-sort-ind">{sortDir === 'asc' ? '▲' : '▼'}</span>
-                  )}
-                  <span className="th-domain">{pick(lang, 'Click for details', 'Klõpsa detailideks')}</span>
+                  <button
+                    type="button"
+                    className="th-sort-btn"
+                    onClick={() => handleSort('name')}
+                  >
+                    {pick(lang, 'Plan / Provider', 'Pakett / Pakkuja')}
+                    {sortKey === 'name' && (
+                      <span className="th-sort-ind" aria-hidden="true">{sortDir === 'asc' ? '▲' : '▼'}</span>
+                    )}
+                    <span className="th-domain">{pick(lang, 'Click for details', 'Klõpsa detailideks')}</span>
+                  </button>
                 </th>
                 <th
                   className={`col-num ${sortKey === 'price' ? 'sorted' : ''}`}
-                  onClick={() => handleSort('price')}
+                  aria-sort={sortKey === 'price' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                 >
-                  {isStudent ? pick(lang, 'EDU price', 'EDU hind') : pick(lang, 'Regular', 'Tavahind')}
-                  {sortKey === 'price' && (
-                    <span className="th-sort-ind">{sortDir === 'asc' ? '▲' : '▼'}</span>
-                  )}
-                  <span className="th-domain">{pick(lang, 'Monthly', 'Kuus')}</span>
+                  <button
+                    type="button"
+                    className="th-sort-btn"
+                    onClick={() => handleSort('price')}
+                  >
+                    {isStudent ? pick(lang, 'EDU price', 'EDU hind') : pick(lang, 'Regular', 'Tavahind')}
+                    {sortKey === 'price' && (
+                      <span className="th-sort-ind" aria-hidden="true">{sortDir === 'asc' ? '▲' : '▼'}</span>
+                    )}
+                    <span className="th-domain">{pick(lang, 'Monthly', 'Kuus')}</span>
+                  </button>
                 </th>
                 {visibleColumns.map((col) => {
                   const colTr = lang === 'en' ? NEED_LABELS_EN[col.key] : col;
@@ -202,14 +214,20 @@ export const PlanNeedsMatrix: React.FC<PlanNeedsMatrixProps> = ({
                     <th
                       key={col.key}
                       className={sortKey === col.key ? 'sorted' : ''}
-                      onClick={() => handleSort(col.key)}
+                      aria-sort={sortKey === col.key ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                       title={colTr.description}
                     >
-                      {colTr.label}
-                      {sortKey === col.key && (
-                        <span className="th-sort-ind">{sortDir === 'asc' ? '▲' : '▼'}</span>
-                      )}
-                      <span className="th-domain">{colTr.shortDomain}</span>
+                      <button
+                        type="button"
+                        className="th-sort-btn"
+                        onClick={() => handleSort(col.key)}
+                      >
+                        {colTr.label}
+                        {sortKey === col.key && (
+                          <span className="th-sort-ind" aria-hidden="true">{sortDir === 'asc' ? '▲' : '▼'}</span>
+                        )}
+                        <span className="th-domain">{colTr.shortDomain}</span>
+                      </button>
                     </th>
                   );
                 })}
@@ -225,6 +243,7 @@ export const PlanNeedsMatrix: React.FC<PlanNeedsMatrixProps> = ({
                 return (
                   <tr
                     key={plan.id}
+                    aria-selected={isSelected}
                     className={isSelected ? 'selected-row' : undefined}
                     onClick={() => {
                       setSelectedPlanId(plan.id);
@@ -241,7 +260,26 @@ export const PlanNeedsMatrix: React.FC<PlanNeedsMatrixProps> = ({
                   >
                     <td className="cell-model">
                       <div className="model-name-row">
-                        <span className="model-primary">{plan.name}</span>
+                        <button
+                          type="button"
+                          className="model-select-btn model-primary"
+                          aria-pressed={isSelected}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedPlanId(plan.id);
+                            if (isChinaProvider(plan.provider)) {
+                              onFocusProvider('china');
+                            } else if (
+                              ['openai', 'anthropic', 'google', 'xai', 'meta', 'mistral'].includes(
+                                plan.provider
+                              )
+                            ) {
+                              onFocusProvider(plan.provider);
+                            }
+                          }}
+                        >
+                          {plan.name}
+                        </button>
                         {isEduFree && <span className="badge badge-open">{plan.eduShortTag}</span>}
                         {isEduDisc && <span className="badge badge-amber">{plan.eduShortTag}</span>}
                         {isStudent && plan.eduAvailability === 'campus-only' && (
@@ -314,7 +352,7 @@ export const PlanNeedsMatrix: React.FC<PlanNeedsMatrixProps> = ({
                 const heavyTurns = estimateTurnsPerWindow(heavyRec?.blendedPricePer1M);
                 return (
                   <>
-                    <div className="mono" style={{ fontSize: 11.5, color: 'var(--accent-open-deep)' }}>
+                    <div className="mono" style={{ fontSize: 12, color: 'var(--accent-open-deep)' }}>
                       {pick(lang, '80% daily:', '80% töö:')} {selLoc.dailyDriverModel}
                       {dailyRec?.blendedPricePer1M
                         ? ` (${formatBurnSpeed(dailyRec.blendedPricePer1M)} · ~${dailyTurns} ${pick(lang, 'turns', 'pär.')}/5h)`
@@ -322,7 +360,7 @@ export const PlanNeedsMatrix: React.FC<PlanNeedsMatrixProps> = ({
                     </div>
                     <div
                       className="mono"
-                      style={{ fontSize: 11.5, color: 'var(--accent-closed-deep)', marginTop: 4 }}
+                      style={{ fontSize: 12, color: 'var(--accent-closed-deep)', marginTop: 4 }}
                     >
                       {pick(lang, '20% peak:', '20% tipp:')} {selLoc.heavyModel}
                       {heavyRec?.blendedPricePer1M
@@ -332,7 +370,7 @@ export const PlanNeedsMatrix: React.FC<PlanNeedsMatrixProps> = ({
                   </>
                 );
               })()}
-              <p style={{ margin: '6px 0 0', color: 'var(--ink-muted)', fontSize: 11.5 }}>
+              <p style={{ margin: '6px 0 0', color: 'var(--ink-secondary)', fontSize: 12 }}>
                 {selLoc.bestFor}
               </p>
             </div>
@@ -343,7 +381,7 @@ export const PlanNeedsMatrix: React.FC<PlanNeedsMatrixProps> = ({
       <div className="matrix-legend-row">
         <div className="ramp-legend">
           <span>{pick(lang, 'Fit scale (1–4):', 'Sobivuse skaala (1–4):')}</span>
-          <span className="mono" style={{ fontSize: 10.5 }}>
+          <span className="mono" style={{ fontSize: 11.5 }}>
             {pick(lang, '1 Weak', '1 Nõrk')}
           </span>
           <span className="ramp-bar" aria-hidden="true">
@@ -351,11 +389,11 @@ export const PlanNeedsMatrix: React.FC<PlanNeedsMatrixProps> = ({
               <span key={hex} className="ramp-step" style={{ backgroundColor: hex }} />
             ))}
           </span>
-          <span className="mono" style={{ fontSize: 10.5 }}>
+          <span className="mono" style={{ fontSize: 11.5 }}>
             {pick(lang, '4 Excellent', '4 Väga hea')}
           </span>
         </div>
-        <span style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
+        <span style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
           {pick(
             lang,
             'Source: official provider pricing & EDU pages (Dec 2026).',

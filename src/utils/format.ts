@@ -1,4 +1,5 @@
 import type { BenchmarkDef, ModelRecord } from '../types/llm';
+import type { Lang } from '../i18n/lang';
 
 export function formatPrice(val: number | null | undefined): string {
   if (val === null || val === undefined || Number.isNaN(val)) return '—';
@@ -24,22 +25,33 @@ export function formatContext(tokens: number | null | undefined): string {
   return `${Math.round(tokens / 1000)}K`;
 }
 
-export function formatDateShort(iso: string | null | undefined): string {
+export function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+export function scrollToSection(id: string): void {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+}
+
+export function formatDateShort(iso: string | null | undefined, lang: Lang = 'en'): string {
   if (!iso) return '—';
   const d = new Date(iso.includes('T') ? iso : `${iso}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('en-US', {
+  return d.toLocaleDateString(lang === 'et' ? 'et-EE' : 'en-US', {
     month: 'short',
     year: 'numeric',
     timeZone: 'UTC',
   });
 }
 
-export function formatDateFull(iso: string | null | undefined): string {
+export function formatDateFull(iso: string | null | undefined, lang: Lang = 'en'): string {
   if (!iso) return '—';
   const d = new Date(iso.includes('T') ? iso : `${iso}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('en-US', {
+  return d.toLocaleDateString(lang === 'et' ? 'et-EE' : 'en-US', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

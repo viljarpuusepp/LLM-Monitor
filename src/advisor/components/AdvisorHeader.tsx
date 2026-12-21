@@ -25,6 +25,9 @@ export const AdvisorHeader: React.FC<AdvisorHeaderProps> = ({
 }) => {
   return (
     <header className="top-header">
+      <a href="#advisor-main" className="skip-link">
+        {pick(lang, 'Skip to main content', 'Liigu põhisisu juurde')}
+      </a>
       <div className="masthead-utility">
         <div className="masthead-edition">
           {pick(
@@ -42,6 +45,7 @@ export const AdvisorHeader: React.FC<AdvisorHeaderProps> = ({
             <div className="segmented" role="group" aria-label={pick(lang, 'User status', 'Kasutaja staatus')}>
               <button
                 type="button"
+                aria-pressed={isStudent}
                 className={`seg-btn ${isStudent ? 'active' : ''}`}
                 onClick={() => onToggleStudent(true)}
               >
@@ -49,6 +53,7 @@ export const AdvisorHeader: React.FC<AdvisorHeaderProps> = ({
               </button>
               <button
                 type="button"
+                aria-pressed={!isStudent}
                 className={`seg-btn ${!isStudent ? 'active' : ''}`}
                 onClick={() => onToggleStudent(false)}
               >
@@ -62,7 +67,7 @@ export const AdvisorHeader: React.FC<AdvisorHeaderProps> = ({
             className="btn"
             onClick={onSync}
             disabled={syncState.status === 'syncing'}
-            title={`${pick(lang, 'Snapshot', 'Andmete seis')}: ${formatDateFull(generatedAt)} · ${syncState.message}`}
+            title={`${pick(lang, 'Snapshot', 'Andmete seis')}: ${formatDateFull(generatedAt, lang)} · ${syncState.message}`}
           >
             <SyncIcon size={13} className={syncState.status === 'syncing' ? 'spin' : undefined} />
             <span>
@@ -72,19 +77,29 @@ export const AdvisorHeader: React.FC<AdvisorHeaderProps> = ({
             </span>
           </button>
 
-          <a href={`./index.html?lang=${lang}`} className="btn">
-            <span>← FrontierLens</span>
-          </a>
-
-          <a
-            href="./seletuskiri-advisor.html"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn btn-primary"
+          <nav
+            aria-label={pick(lang, 'Primary navigation', 'Peamenüü')}
+            style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 8 }}
           >
-            <span>{pick(lang, 'Report & CVI (ET)', 'Seletuskiri & CVI')}</span>
-            <ExternalLinkIcon size={12} />
-          </a>
+            <a href={`./index.html?lang=${lang}`} className="btn btn-primary">
+              <span>← FrontierLens</span>
+            </a>
+
+            <a
+              href="./seletuskiri-advisor.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn"
+              title={pick(
+                lang,
+                'Explanatory CVI & methodology report (Estonian)',
+                'Visuaalne CVI ja metoodika seletuskiri (eesti keeles)'
+              )}
+            >
+              <span>{pick(lang, 'Report & CVI (ET)', 'Seletuskiri & CVI')}</span>
+              <ExternalLinkIcon size={12} />
+            </a>
+          </nav>
         </div>
       </div>
 

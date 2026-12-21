@@ -11,6 +11,8 @@ interface ExecutiveSummaryProps {
   usaSharePct: number;
   chinaSharePct: number;
   euSharePct: number;
+  indiaCount: number;
+  russiaCount: number;
 }
 
 export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({
@@ -21,6 +23,8 @@ export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({
   usaSharePct,
   chinaSharePct,
   euSharePct,
+  indiaCount,
+  russiaCount,
 }) => {
   const leader = metrics.frontierLeader;
   const openVal = metrics.topOpenValue;
@@ -29,14 +33,24 @@ export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({
       ? `${Math.round(metrics.costSavingsMultiplier)}×`
       : `${metrics.costSavingsMultiplier.toFixed(1)}×`;
 
+  const ruInClauseEn =
+    russiaCount === 0 && indiaCount === 0
+      ? 'Russia and India have zero audited ECI models'
+      : `Russia has ${russiaCount} and India has ${indiaCount} audited ECI models`;
+  const ruInClauseEt =
+    russiaCount === 0 && indiaCount === 0
+      ? 'Venemaal ja Indial on null ECI mudelit'
+      : `Venemaal on ${russiaCount} ja Indial ${indiaCount} ECI mudelit`;
+
   return (
-    <section className="editorial-section" aria-labelledby="summary-heading">
+    <section
+      className="editorial-section"
+      id="summary-section"
+      aria-labelledby="summary-heading"
+    >
       <div className="summary-band">
         <div>
-          <div className="eyebrow">
-            {pick(lang, 'Summary & Key Finding', 'Kokkuvõte & Peamine Tulemus')}
-          </div>
-          <h2 id="summary-heading" className="h2-title" style={{ marginTop: 6 }}>
+          <h2 id="summary-heading" className="h2-title">
             {pick(
               lang,
               'Two superpowers dominate the frontier, while open weights collapse the price curve',
@@ -49,26 +63,26 @@ export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({
                 This monitor combines <strong>{counts.totalBenchmarked}</strong> models from the{' '}
                 <strong>Epoch AI Capabilities Index (ECI)</strong> with live token prices from{' '}
                 <strong>OpenRouter</strong> and <strong>Models.dev</strong> (
-                <strong>{counts.pricedBenchmarked}</strong> priced matches). ECI places diverse
-                tests onto one IRT-calibrated scale, and blended price applies the standard 3:1
-                input-to-output ratio per million tokens.
+                <strong>{counts.pricedBenchmarked}</strong> priced matches) plus Estonian language
+                scores from <strong>EKI Mõõdupuu</strong>. ECI places diverse tests onto one
+                IRT-calibrated scale, and blended price applies the standard 3:1 input-to-output
+                ratio per million tokens.
               </p>
               <p className="summary-prose">
                 Audited frontier AI is heavily concentrated: the <strong>USA</strong> (
                 {usaSharePct.toFixed(0)}%) and <strong>China</strong> ({chinaSharePct.toFixed(0)}%)
                 produce <strong>{usChinaSharePct.toFixed(0)}%</strong> of country-attributed models,{' '}
                 <strong>Europe</strong> accounts for {euSharePct.toFixed(0)}% (chiefly Mistral AI),
-                and <strong>Russia and India have zero</strong> audited ECI models. Their strategies
-                diverge sharply. US labs favor closed-weight flagships such as{' '}
-                <strong>{leader?.name ?? 'top models'}</strong> (ECI{' '}
+                and <strong>{ruInClauseEn}</strong>. Their strategies diverge sharply. US labs favor
+                closed-weight flagships such as <strong>{leader?.name ?? 'top models'}</strong> (ECI{' '}
                 <span className="mono">{leader?.eci.toFixed(1) ?? '—'}</span>,{' '}
                 <span className="mono">{formatPrice(leader?.blendedPricePer1M)}</span>/1M). China
                 and Europe lean open-weight, allowing{' '}
                 <strong>{openVal?.name ?? 'open leaders'}</strong> to retain{' '}
                 <strong>{metrics.openShareOfFrontierPct.toFixed(1)}%</strong> of peak intelligence
                 at <strong>{savingsMultiple} lower cost</strong>. Still, the capability matrix shows
-                similar overall scores hide major specialist differences across math, science, and
-                agents.
+                similar overall scores hide major differences across math, science, agents, and
+                Estonian.
               </p>
             </>
           ) : (
@@ -87,8 +101,8 @@ export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({
                 {usaSharePct.toFixed(0)}%) ja <strong>Hiina</strong> ({chinaSharePct.toFixed(0)}%)
                 toodavad <strong>{usChinaSharePct.toFixed(0)}%</strong> riigiga seotud mudelitest,{' '}
                 <strong>Euroopa</strong> osa on {euSharePct.toFixed(0)}% (peamiselt Mistral AI) ning{' '}
-                <strong>Venemaal ja Indial on null</strong> ECI mudelit. USA laborid eelistavad
-                suletud tippmudeleid nagu <strong>{leader?.name ?? 'tippmudel'}</strong> (ECI{' '}
+                <strong>{ruInClauseEt}</strong>. USA laborid eelistavad suletud tippmudeleid nagu{' '}
+                <strong>{leader?.name ?? 'tippmudel'}</strong> (ECI{' '}
                 <span className="mono">{leader?.eci.toFixed(1) ?? '—'}</span>,{' '}
                 <span className="mono">{formatPrice(leader?.blendedPricePer1M)}</span>/1M). Hiina ja
                 Euroopa panustavad avatud kaaludele: <strong>{openVal?.name ?? 'liider'}</strong>{' '}
@@ -122,18 +136,11 @@ export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({
             </li>
             <li>
               <span className="summary-meta-key">
-                {pick(lang, 'Superpower Split', 'Suurriikide jaotus')}
+                {pick(lang, 'Priced Coverage', 'Hinnastatud mudeleid')}
               </span>
               <span className="summary-meta-val mono">
-                US {usaSharePct.toFixed(0)}% · CN {chinaSharePct.toFixed(0)}% · EU{' '}
-                {euSharePct.toFixed(0)}%
+                {counts.pricedBenchmarked} / {counts.totalBenchmarked}
               </span>
-            </li>
-            <li>
-              <span className="summary-meta-key">
-                {pick(lang, 'India / Russia (ECI)', 'India / Venemaa (ECI)')}
-              </span>
-              <span className="summary-meta-val mono">0 / 0 {pick(lang, 'models', 'mudelit')}</span>
             </li>
             <li>
               <span className="summary-meta-key">

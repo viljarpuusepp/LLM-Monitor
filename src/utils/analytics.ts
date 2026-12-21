@@ -9,6 +9,7 @@ import type {
   StoryMetrics,
   TimelinePoint,
 } from '../types/llm';
+import type { Lang } from '../i18n/lang';
 
 const EXCLUDED_SUFFIXES = [
   ':free',
@@ -460,6 +461,15 @@ export const BLOC_COLORS: Record<Exclude<RegionBloc, 'Unattributed'>, string> = 
   Russia: '#9b9488',
 };
 
+export const BLOC_TEXT_COLORS: Record<Exclude<RegionBloc, 'Unattributed'>, string> = {
+  USA: '#12335b',
+  China: '#8f2f1b',
+  'EU / Europe': '#7c520a',
+  'UAE & RoW': '#4a463f',
+  India: '#4a463f',
+  Russia: '#4a463f',
+};
+
 export const BLOC_SHORT_CODES: Record<RegionBloc, string> = {
   USA: 'USA',
   China: 'CN',
@@ -493,10 +503,15 @@ function medianOf(nums: number[]): number | null {
   return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
 }
 
-export function computeSuperpowerSummaries(models: ModelRecord[]): {
+export function computeSuperpowerSummaries(
+  models: ModelRecord[],
+  lang: Lang = 'en'
+): {
   attributedTotal: number;
   unattributedCount: number;
   usChinaSharePct: number;
+  indiaCount: number;
+  russiaCount: number;
   blocs: BlocSummary[];
 } {
   const buckets = new Map<Exclude<RegionBloc, 'Unattributed'>, ModelRecord[]>();
@@ -523,6 +538,8 @@ export function computeSuperpowerSummaries(models: ModelRecord[]): {
   const attributedTotal = models.length - unattributedCount;
   const usChinaCount = (buckets.get('USA')?.length ?? 0) + (buckets.get('China')?.length ?? 0);
   const usChinaSharePct = attributedTotal > 0 ? (usChinaCount / attributedTotal) * 100 : 0;
+  const indiaCount = buckets.get('India')?.length ?? 0;
+  const russiaCount = buckets.get('Russia')?.length ?? 0;
 
   const blocs: BlocSummary[] = orderedBlocs.map((bloc) => {
     const list = buckets.get(bloc) ?? [];
@@ -545,28 +562,54 @@ export function computeSuperpowerSummaries(models: ModelRecord[]): {
       .map(([name]) => name);
 
     let note = '';
-    if (bloc === 'USA') {
-      note = 'Closed-weight frontier leader; sets the global peak ECI while commanding premium API prices.';
-    } else if (bloc === 'China') {
-      note = 'Open-weight cost challenger; rapidly narrows the ECI gap at a fraction of US token pricing.';
-    } else if (bloc === 'EU / Europe') {
-      note =
-        'Anchored almost entirely by France\u2019s Mistral AI (incl. joint Franco-US Nvidia release). Germany has 0 ECI models.';
-    } else if (bloc === 'UAE & RoW') {
-      note =
-        count > 0 && topModel && (topModel.releaseDate ?? '') < '2025-01-01'
-          ? 'Early 2023 open-weight push (TII Falcon); no newer frontier entrants in audited ECI since.'
-          : 'Non-US/CN/EU frontier entrants contributing to global open and API diversity.';
-    } else if (bloc === 'India') {
-      note =
-        count === 0
-          ? 'Major AI talent & deployment market, yet 0 audited frontier models in Epoch AI ECI so far.'
-          : 'Newly entered audited global frontier evaluations.';
-    } else if (bloc === 'Russia') {
-      note =
-        count === 0
-          ? 'Domestic-only ecosystem under compute restrictions; 0 models in audited global ECI or OpenRouter.'
-          : 'Newly entered audited global frontier evaluations.';
+    if (lang === 'et') {
+      if (bloc === 'USA') {
+        note = 'Suletud kaaludega tippliider; seab globaalse ECI lae kõrgema API hinna juures.';
+      } else if (bloc === 'China') {
+        note = 'Avatud kaaludega hinnavõistleja; vähendab kiiresti ECI vahet murdosa tokenihinnaga.';
+      } else if (bloc === 'EU / Europe') {
+        note =
+          'Tugineb peaaegu täielikult Prantsusmaa Mistral AI-le (sh Prantsusmaa–USA Nvidia ühismudel). Saksamaal on 0 ECI mudelit.';
+      } else if (bloc === 'UAE & RoW') {
+        note =
+          count > 0 && topModel && (topModel.releaseDate ?? '') < '2025-01-01'
+            ? 'Varajane 2023. aasta avatud kaaludega laine (TII Falcon); uuemaid ECI tippmudeleid pole lisandunud.'
+            : 'Väljaspool USA-d, Hiinat ja EL-i loodud mudelid, mis mitmekesistavad avatud ja API turgu.';
+      } else if (bloc === 'India') {
+        note =
+          count === 0
+            ? 'Suur AI-talentide ja rakendusturg, kuid senini 0 auditeeritud mudelit Epoch AI ECI edetabelis.'
+            : 'Hiljuti lisandunud auditeeritud globaalsetesse võimekustestidesse.';
+      } else if (bloc === 'Russia') {
+        note =
+          count === 0
+            ? 'Piiratud arvutusvõimsusega siseturg; 0 mudelit auditeeritud ECI-s või OpenRouteris.'
+            : 'Hiljuti lisandunud auditeeritud globaalsetesse võimekustestidesse.';
+      }
+    } else {
+      if (bloc === 'USA') {
+        note = 'Closed-weight frontier leader; sets the global peak ECI while commanding premium API prices.';
+      } else if (bloc === 'China') {
+        note = 'Open-weight cost challenger; rapidly narrows the ECI gap at a fraction of US token pricing.';
+      } else if (bloc === 'EU / Europe') {
+        note =
+          'Anchored almost entirely by France\u2019s Mistral AI (incl. joint Franco-US Nvidia release). Germany has 0 ECI models.';
+      } else if (bloc === 'UAE & RoW') {
+        note =
+          count > 0 && topModel && (topModel.releaseDate ?? '') < '2025-01-01'
+            ? 'Early 2023 open-weight push (TII Falcon); no newer frontier entrants in audited ECI since.'
+            : 'Non-US/CN/EU frontier entrants contributing to global open and API diversity.';
+      } else if (bloc === 'India') {
+        note =
+          count === 0
+            ? 'Major AI talent & deployment market, yet 0 audited frontier models in Epoch AI ECI so far.'
+            : 'Newly entered audited global frontier evaluations.';
+      } else if (bloc === 'Russia') {
+        note =
+          count === 0
+            ? 'Domestic-only ecosystem under compute restrictions; 0 models in audited global ECI or OpenRouter.'
+            : 'Newly entered audited global frontier evaluations.';
+      }
     }
 
     return {
@@ -586,7 +629,7 @@ export function computeSuperpowerSummaries(models: ModelRecord[]): {
     };
   });
 
-  return { attributedTotal, unattributedCount, usChinaSharePct, blocs };
+  return { attributedTotal, unattributedCount, usChinaSharePct, indiaCount, russiaCount, blocs };
 }
 
 function dateToHalfYear(iso: string | null): string | null {

@@ -11,7 +11,7 @@ import {
   type UseCaseId,
 } from '../data/plans';
 import { localizePlan, USE_CASE_LABELS_EN } from '../data/planTranslations';
-import { formatPrice } from '../../utils/format';
+import { formatPrice, scrollToSection } from '../../utils/format';
 
 interface NeedsRecommenderProps {
   lang: Lang;
@@ -196,7 +196,7 @@ export const NeedsRecommender: React.FC<NeedsRecommenderProps> = ({
               )}
             </div>
             {rec.sweetSpotModel && rec.heavyModel && (
-              <div className="mono" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+              <div className="mono" style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
                 ~{estimateTurnsPerWindow(rec.sweetSpotModel.blendedPricePer1M)} vs ~
                 {estimateTurnsPerWindow(rec.heavyModel.blendedPricePer1M)}{' '}
                 {pick(lang, 'turns / 5h (4k tok)', 'päringut / 5h (4k tok)')}
@@ -212,7 +212,7 @@ export const NeedsRecommender: React.FC<NeedsRecommenderProps> = ({
                     onFocusProvider(
                       isChinaProvider(primary.provider) ? 'china' : primary.provider
                     );
-                    document.getElementById('burn-chart')?.scrollIntoView({ behavior: 'smooth' });
+                    scrollToSection('burn-chart');
                   }}
                 >
                   {pick(lang, 'Show on chart', 'Näita graafikul')} (

@@ -16,10 +16,7 @@ export const AdvisorSummary: React.FC<AdvisorSummaryProps> = ({
     <section className="editorial-section" aria-labelledby="advisor-summary-heading">
       <div className="summary-band">
         <div>
-          <div className="eyebrow">
-            {pick(lang, 'Dataset & Key Finding', 'Andmestik & Peamine Tulemus')}
-          </div>
-          <h2 id="advisor-summary-heading" className="h2-title" style={{ marginTop: 6 }}>
+          <h2 id="advisor-summary-heading" className="h2-title">
             {pick(
               lang,
               'Picking the right model inside your plan saves more quota than switching to the cheapest tier',

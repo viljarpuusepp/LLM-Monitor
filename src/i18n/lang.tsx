@@ -17,19 +17,36 @@ function readInitialLang(defaultLang: Lang): Lang {
   return defaultLang;
 }
 
-export function useLanguage(defaultLang: Lang): [Lang, (next: Lang) => void] {
+export function useLanguage(
+  defaultLang: Lang,
+  titles?: { en: string; et: string }
+): [Lang, (next: Lang) => void] {
   const [lang, setLangState] = useState<Lang>(() => readInitialLang(defaultLang));
 
   useEffect(() => {
     document.documentElement.lang = lang;
+    if (titles) {
+      document.title = titles[lang];
+    }
     try {
       window.localStorage.setItem(STORAGE_KEY, lang);
     } catch {
       // Ignore storage errors
     }
-  }, [lang]);
+  }, [lang, titles]);
 
-  return [lang, setLangState];
+  const setLang = (next: Lang) => {
+    setLangState(next);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('lang', next);
+      window.history.replaceState(null, '', url.toString());
+    } catch {
+      // Ignore history errors in restricted contexts
+    }
+  };
+
+  return [lang, setLang];
 }
 
 export function pick<T>(lang: Lang, en: T, et: T): T {

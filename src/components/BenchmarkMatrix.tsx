@@ -7,7 +7,7 @@ import type {
 } from '../types/llm';
 import { BLOC_SHORT_CODES, computeParetoFrontier, getRegionBloc } from '../utils/analytics';
 import { type Lang, pick } from '../i18n/lang';
-import { formatPrice } from '../utils/format';
+import { formatPrice, scrollToSection } from '../utils/format';
 
 interface BenchmarkMatrixProps {
   lang: Lang;
@@ -20,6 +20,21 @@ interface BenchmarkMatrixProps {
 type SortKey = 'eci' | 'price' | 'name' | string;
 
 const RAMP_COLORS = ['#f3f1ec', '#d5e4eb', '#7baac2', '#2e6b8a', '#143a52'];
+
+function localizeDomain(domain: string, lang: Lang): string {
+  if (lang === 'en') return domain;
+  const d = domain.toLowerCase();
+  if (d.includes('math')) return 'Matemaatika';
+  if (d.includes('cod') || d.includes('software')) return 'Kood';
+  if (d.includes('scien') || d.includes('ph.d') || d.includes('phd')) return 'Teadus';
+  if (d.includes('agent')) return 'Agendid';
+  if (d.includes('reason')) return 'Arutlus';
+  if (d.includes('estonian') || d.includes('eki')) return 'Eesti keel';
+  if (d.includes('logic')) return 'Loogika';
+  if (d.includes('general') || d.includes('know')) return 'Üldteadm.';
+  if (d.includes('spatial') || d.includes('common')) return 'Loogika';
+  return domain;
+}
 
 function cellStyleForRatio(ratio: number): { bg: string; color: string } {
   if (ratio >= 0.85) return { bg: '#143a52', color: '#ffffff' };
@@ -102,8 +117,9 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
         va = a.blendedPricePer1M ?? (sortDir === 'asc' ? Infinity : -Infinity);
         vb = b.blendedPricePer1M ?? (sortDir === 'asc' ? Infinity : -Infinity);
       } else {
-        va = a.benchmarks[sortKey] ?? -1;
-        vb = b.benchmarks[sortKey] ?? -1;
+        // Always push missing (null) evaluations to the bottom in both asc and desc sorts
+        va = a.benchmarks[sortKey] ?? (sortDir === 'asc' ? Infinity : -Infinity);
+        vb = b.benchmarks[sortKey] ?? (sortDir === 'asc' ? Infinity : -Infinity);
       }
       return sortDir === 'asc' ? Number(va) - Number(vb) : Number(vb) - Number(va);
     });
@@ -118,6 +134,9 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
       setSortDir(key === 'price' || key === 'name' ? 'asc' : 'desc');
     }
   };
+
+  const ariaSortFor = (key: SortKey): 'ascending' | 'descending' | 'none' =>
+    sortKey === key ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none';
 
   const selectedModel = selectedModelId
     ? models.find((m) => m.id === selectedModelId) ?? null
@@ -141,34 +160,41 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
             Compare models across nine distinct evaluations — including{' '}
             <strong>EKI Mõõdupuu</strong> Estonian language performance (mõõdupuu.eki.ee) — to see
             where cheaper open-weight models keep pace versus where frontier labs still pull ahead.
-            Toggle relative scaling to adjust for benchmark difficulty.
           </>
         ) : (
           <>
             Võrdle mudeleid üheksas testis — sh <strong>EKI Mõõdupuu</strong> eesti keele skooris
             (mõõdupuu.eki.ee) — et näha, kus soodsamad avatud mudelid püsivad esirinnaga samal
-            tasemel ja kus vahe käriseb. Suhteline skaala korrigeerib testide raskusastet.
+            tasemel ja kus vahe käriseb.
           </>
         )}
       </p>
 
-      <div className="controls-bar" role="region" aria-label={pick(lang, 'Benchmark matrix controls', 'Maatriksi filtrid')}>
+      <div
+        className="controls-bar"
+        role="region"
+        aria-label={pick(lang, 'Benchmark matrix controls', 'Maatriksi filtrid')}
+      >
         <div className="control-group">
           <span className="control-label">{pick(lang, 'Cohort', 'Valim')}</span>
-          <div className="segmented">
+          <div
+            className="segmented"
+            role="group"
+            aria-label={pick(lang, 'Model cohort selection', 'Mudelite valim')}
+          >
             {(
               [
                 ['balanced', pick(lang, 'Top 20 Mix', 'Top 20')],
                 ['superpowers', pick(lang, 'Superpower Leaders', 'Suurriikide tipud')],
                 ['pareto', pick(lang, 'Pareto Optimal', 'Pareto parimad')],
-                ['open', pick(lang, 'Top Open-Weight', 'Avatud kaalud')],
-                ['closed', pick(lang, 'Top Closed-Weight', 'Suletud kaalud')],
+                ['open', pick(lang, 'Open-Weight', 'Avatud kaalud')],
               ] as const
             ).map(([val, label]) => (
               <button
                 key={val}
                 type="button"
                 className={`seg-btn ${cohort === val ? 'active' : ''}`}
+                aria-pressed={cohort === val}
                 onClick={() => setCohort(val)}
               >
                 {label}
@@ -179,10 +205,15 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
 
         <div className="control-group">
           <span className="control-label">{pick(lang, 'Scale', 'Skaala')}</span>
-          <div className="segmented">
+          <div
+            className="segmented"
+            role="group"
+            aria-label={pick(lang, 'Score normalization scale', 'Tulemuste skaala')}
+          >
             <button
               type="button"
               className={`seg-btn ${scale === 'relative' ? 'active' : ''}`}
+              aria-pressed={scale === 'relative'}
               onClick={() => setScale('relative')}
             >
               {pick(lang, '% of Column Best', '% veeru parimast')}
@@ -190,6 +221,7 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
             <button
               type="button"
               className={`seg-btn ${scale === 'raw' ? 'active' : ''}`}
+              aria-pressed={scale === 'raw'}
               onClick={() => setScale('raw')}
             >
               {pick(lang, 'Raw Accuracy (%)', 'Toortulemus (%)')}
@@ -199,20 +231,32 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
       </div>
 
       {selectedModel && (
-        <div className="selection-banner">
+        <div className="selection-banner" role="status" aria-live="polite">
           <span>
-            Highlighted: <strong>{selectedModel.name}</strong> (ECI{' '}
-            <span className="mono">{selectedModel.eci.toFixed(1)}</span> ·{' '}
+            {pick(lang, 'Highlighted:', 'Esile tõstetud:')} <strong>{selectedModel.name}</strong>{' '}
+            (ECI <span className="mono">{selectedModel.eci.toFixed(1)}</span> ·{' '}
             <span className="mono">{formatPrice(selectedModel.blendedPricePer1M)}</span>/1M ·{' '}
-            {selectedModel.weightType === 'open' ? 'Open-weight' : 'Closed-weight'})
+            {selectedModel.weightType === 'open'
+              ? pick(lang, 'Open-weight', 'Avatud kaalud')
+              : pick(lang, 'Closed-weight', 'Suletud kaalud')}
+            )
           </span>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => onSelectModel(null)}
-          >
-            Clear highlight
-          </button>
+          <span style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => scrollToSection('pareto-section')}
+            >
+              {pick(lang, 'Jump to Fig. 1 ↑', 'Hüppa joonisele 1 ↑')}
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => onSelectModel(null)}
+            >
+              {pick(lang, 'Clear highlight', 'Eemalda valik')}
+            </button>
+          </span>
         </div>
       )}
 
@@ -223,46 +267,80 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
               <tr>
                 <th
                   className={`col-model ${sortKey === 'name' ? 'sorted' : ''}`}
-                  onClick={() => handleSort('name')}
+                  aria-sort={ariaSortFor('name')}
                 >
-                  Model / Lab
-                  {sortKey === 'name' && (
-                    <span className="th-sort-ind">{sortDir === 'asc' ? '▲' : '▼'}</span>
-                  )}
-                  <span className="th-domain">Click row to sync with Fig. 1</span>
+                  <button
+                    type="button"
+                    className="th-sort-btn"
+                    onClick={() => handleSort('name')}
+                  >
+                    {pick(lang, 'Model / Lab', 'Mudel / Labor')}
+                    {sortKey === 'name' && (
+                      <span className="th-sort-ind" aria-hidden="true">
+                        {sortDir === 'asc' ? '▲' : '▼'}
+                      </span>
+                    )}
+                    <span className="th-domain">
+                      {pick(lang, 'Click model to sync Fig. 1', 'Klõpsa mudelil Fig. 1 sünk.')}
+                    </span>
+                  </button>
                 </th>
                 <th
                   className={`col-num ${sortKey === 'eci' ? 'sorted' : ''}`}
-                  onClick={() => handleSort('eci')}
+                  aria-sort={ariaSortFor('eci')}
                 >
-                  ECI
-                  {sortKey === 'eci' && (
-                    <span className="th-sort-ind">{sortDir === 'asc' ? '▲' : '▼'}</span>
-                  )}
-                  <span className="th-domain">Index</span>
+                  <button
+                    type="button"
+                    className="th-sort-btn"
+                    onClick={() => handleSort('eci')}
+                  >
+                    ECI
+                    {sortKey === 'eci' && (
+                      <span className="th-sort-ind" aria-hidden="true">
+                        {sortDir === 'asc' ? '▲' : '▼'}
+                      </span>
+                    )}
+                    <span className="th-domain">{pick(lang, 'Index', 'Indeks')}</span>
+                  </button>
                 </th>
                 <th
                   className={`col-num ${sortKey === 'price' ? 'sorted' : ''}`}
-                  onClick={() => handleSort('price')}
+                  aria-sort={ariaSortFor('price')}
                 >
-                  $/1M
-                  {sortKey === 'price' && (
-                    <span className="th-sort-ind">{sortDir === 'asc' ? '▲' : '▼'}</span>
-                  )}
-                  <span className="th-domain">Blended</span>
+                  <button
+                    type="button"
+                    className="th-sort-btn"
+                    onClick={() => handleSort('price')}
+                  >
+                    $/1M
+                    {sortKey === 'price' && (
+                      <span className="th-sort-ind" aria-hidden="true">
+                        {sortDir === 'asc' ? '▲' : '▼'}
+                      </span>
+                    )}
+                    <span className="th-domain">{pick(lang, 'Blended', 'Segahind')}</span>
+                  </button>
                 </th>
                 {benchmarks.map((b) => (
                   <th
                     key={b.id}
                     className={sortKey === b.id ? 'sorted' : ''}
-                    onClick={() => handleSort(b.id)}
-                    title={`${b.description} (n=${b.coverage} models evaluated)`}
+                    aria-sort={ariaSortFor(b.id)}
+                    title={`${b.description} (n=${b.coverage})`}
                   >
-                    {b.label}
-                    {sortKey === b.id && (
-                      <span className="th-sort-ind">{sortDir === 'asc' ? '▲' : '▼'}</span>
-                    )}
-                    <span className="th-domain">{b.domain}</span>
+                    <button
+                      type="button"
+                      className="th-sort-btn"
+                      onClick={() => handleSort(b.id)}
+                    >
+                      {b.label}
+                      {sortKey === b.id && (
+                        <span className="th-sort-ind" aria-hidden="true">
+                          {sortDir === 'asc' ? '▲' : '▼'}
+                        </span>
+                      )}
+                      <span className="th-domain">{localizeDomain(b.domain, lang)}</span>
+                    </button>
                   </th>
                 ))}
               </tr>
@@ -274,19 +352,32 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
                   <tr
                     key={m.id}
                     className={isSelected ? 'selected-row' : undefined}
+                    aria-selected={isSelected}
                     onClick={() => onSelectModel(isSelected ? null : m.id)}
                   >
                     <td className="cell-model">
                       <div className="model-name-row">
-                        <span className="model-primary">{m.name}</span>
+                        <button
+                          type="button"
+                          className="model-select-btn model-primary"
+                          aria-pressed={isSelected}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectModel(isSelected ? null : m.id);
+                          }}
+                        >
+                          {m.name}
+                        </button>
                         <span
                           className={`badge ${m.weightType === 'open' ? 'badge-open' : 'badge-closed'}`}
                         >
-                          {m.weightType === 'open' ? 'Open' : 'Closed'}
+                          {m.weightType === 'open'
+                            ? pick(lang, 'Open', 'Avatud')
+                            : pick(lang, 'Closed', 'Suletud')}
                         </span>
                       </div>
                       <div className="model-org">
-                        <span className="mono" style={{ fontSize: 10, fontWeight: 600 }}>
+                        <span className="mono" style={{ fontSize: 11, fontWeight: 600 }}>
                           {BLOC_SHORT_CODES[getRegionBloc(m)]}
                         </span>{' '}
                         · {m.organization}
@@ -302,7 +393,11 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
                           <td key={b.id} className="cell-score">
                             <div
                               className="heat-box missing"
-                              title={`${m.name} has not been evaluated on ${b.label} (missing ≠ 0%)`}
+                              title={pick(
+                                lang,
+                                `${m.name} has not been evaluated on ${b.label} (missing ≠ 0%)`,
+                                `${m.name} ei ole testis ${b.label} hinnatud (puudub ≠ 0%)`
+                              )}
                             >
                               —
                             </div>
@@ -324,7 +419,11 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
                           <div
                             className={`heat-box ${isLeader ? 'leader-cell' : ''}`}
                             style={{ backgroundColor: bg, color }}
-                            title={`${m.name} · ${b.label}: ${val.toFixed(1)}% raw (${Math.round((val / colBest) * 100)}% of cohort best ${colBest.toFixed(1)}%)`}
+                            title={pick(
+                              lang,
+                              `${m.name} · ${b.label}: ${val.toFixed(1)}% raw (${Math.round((val / colBest) * 100)}% of cohort best ${colBest.toFixed(1)}%)`,
+                              `${m.name} · ${b.label}: ${val.toFixed(1)}% toortulemus (${Math.round((val / colBest) * 100)}% valimi parimast ${colBest.toFixed(1)}%)`
+                            )}
                           >
                             {displayVal}
                           </div>
@@ -346,7 +445,7 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
               ? pick(lang, 'Share of column leader:', 'Osakaal veeru parimast:')
               : pick(lang, 'Raw accuracy:', 'Toortulemus:')}
           </span>
-          <span className="mono" style={{ fontSize: 10.5 }}>
+          <span className="mono" style={{ fontSize: 11 }}>
             {pick(lang, 'Low', 'Madal')}
           </span>
           <span className="ramp-bar" aria-hidden="true">
@@ -354,12 +453,15 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
               <span key={hex} className="ramp-step" style={{ backgroundColor: hex }} />
             ))}
           </span>
-          <span className="mono" style={{ fontSize: 10.5 }}>
+          <span className="mono" style={{ fontSize: 11 }}>
             {pick(lang, 'High', 'Kõrge')}
           </span>
         </div>
 
-        <div className="legend-strip" style={{ marginTop: 0, paddingBottom: 0, borderBottom: 'none' }}>
+        <div
+          className="legend-strip"
+          style={{ marginTop: 0, paddingBottom: 0, borderBottom: 'none' }}
+        >
           <span className="legend-item">
             <span className="legend-hatch" />
             {pick(lang, 'Not evaluated (≠ 0%)', 'Hindamata (≠ 0%)')}
@@ -377,8 +479,34 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
             />
             {pick(lang, 'Cohort column leader', 'Veeru liider')}
           </span>
+          {cohort === 'balanced' && (
+            <span className="legend-item" style={{ color: 'var(--ink-secondary)' }}>
+              {pick(lang, 'Top 20 Mix = 12 closed + 8 open', 'Top 20 = 12 suletud + 8 avatud')}
+            </span>
+          )}
         </div>
       </div>
+
+      <details className="glossary-details">
+        <summary>
+          {pick(
+            lang,
+            `Benchmark glossary & coverage (${benchmarks.length} evaluations)`,
+            `Testide sõnastik ja katvus (${benchmarks.length} hindamistesti)`
+          )}
+        </summary>
+        <div className="glossary-grid">
+          {benchmarks.map((b) => (
+            <div key={b.id} className="glossary-item">
+              <strong>{b.label}</strong>{' '}
+              <span className="mono" style={{ fontSize: 11, color: 'var(--ink-secondary)' }}>
+                ({localizeDomain(b.domain, lang)} · n={b.coverage})
+              </span>
+              <div>{b.description}</div>
+            </div>
+          ))}
+        </div>
+      </details>
     </section>
   );
 };
