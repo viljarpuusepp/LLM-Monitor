@@ -32,7 +32,9 @@ function matchesCountryOrBlocAlias(country: string, q: string): boolean {
     { match: ['india'], terms: ['india', 'in'] },
   ];
   return aliases.some(
-    (entry) => entry.match.some((m) => c.includes(m)) && entry.terms.some((t) => t.includes(q) || q === t)
+    (entry) =>
+      entry.match.some((m) => c.includes(m)) &&
+      entry.terms.some((t) => t === q || (q.length >= 3 && t.startsWith(q)))
   );
 }
 
@@ -459,7 +461,7 @@ export const NewModelsRadar: React.FC<NewModelsRadarProps> = ({
                         </span>
                       </td>
                       <td>
-                        {r.matchedEciModel ? (
+                        {matchedId ? (
                           <span className="badge badge-closed">
                             {pick(lang, 'Benchmarked', 'Testitud')}
                           </span>

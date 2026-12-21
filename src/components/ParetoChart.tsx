@@ -129,6 +129,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [focusedPointId, setFocusedPointId] = useState<string | null>(null);
+  const [isSvgFocusActive, setIsSvgFocusActive] = useState(false);
   const pointRefs = useRef<Map<string, SVGElement>>(new Map());
   const [hovered, setHovered] = useState<{ model: ModelRecord; x: number; y: number } | null>(
     null
@@ -388,13 +389,13 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
       return {
         activeHeadline: pick(
           lang,
-          `${top.name} leads Estonian (EKI ${formatScore(top)}), while open-weight ${openBest.name} reaches ${formatScore(openBest)} at ${formatPrice(getModelPrice(openBest, priceMetric))}/1M`,
-          `${top.name} juhib eesti keeles (EKI ${formatScore(top)}), avatud ${openBest.name} saavutab ${formatScore(openBest)} hinnaga ${formatPrice(getModelPrice(openBest, priceMetric))}/1M`
+          `${top.name} leads Estonian at ${formatScore(top)}`,
+          `${top.name} juhib eesti keeles (${formatScore(top)})`
         ),
         activeSubheadline: pick(
           lang,
-          `${fullFilteredModels.length} matching priced models with EKI Mõõdupuu evaluations (${top.name}: ${topPrice}/1M ${priceAxisTxt}).`,
-          `${fullFilteredModels.length} sobivat EKI Mõõdupuu hinnastatud mudelit (${top.name}: ${topPrice}/1M ${priceAxisTxt}).`
+          `Open-weight ${openBest.name}: ${formatScore(openBest)} (${formatPrice(getModelPrice(openBest, priceMetric))}/1M) vs ${top.name} (${topPrice}/1M) · ${fullFilteredModels.length} EKI models`,
+          `Avatud ${openBest.name}: ${formatScore(openBest)} (${formatPrice(getModelPrice(openBest, priceMetric))}/1M) vs ${top.name} (${topPrice}/1M) · ${fullFilteredModels.length} EKI mudelit`
         ),
       };
     }
@@ -424,11 +425,11 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
     lang,
   ]);
 
-  // F2: 100%-width compact mobile viewBox (360×290) vs full desktop viewBox (980×480)
+  // F1 & F2: Compact mobile viewBox (360×314) with 44px top headroom for zero-collision peak label
   const W = isMobile ? 360 : 980;
-  const H = isMobile ? 290 : 480;
+  const H = isMobile ? 314 : 480;
   const pad = isMobile
-    ? { top: 24, right: 16, bottom: 44, left: 50 }
+    ? { top: 44, right: 16, bottom: 44, left: 50 }
     : { top: 30, right: 48, bottom: 62, left: 72 };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
@@ -560,8 +561,15 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
       let labelY = py - 24;
 
       if (isMobile) {
-        side = 'left';
-        labelY = isPeak ? Math.max(pad.top + 14, py - 14) : py - 34;
+        if (isPeak) {
+          // Place peak leader cleanly in the 44px top headroom above plot ceiling (F1)
+          side = 'left';
+          labelY = 16;
+        } else {
+          // Place Tencent Hy4 cleanly in the wide open lower-right quadrant below gray cluster (F1)
+          side = 'right';
+          labelY = Math.min(pad.top + plotH - 22, py + 72);
+        }
       } else if (isPeak) {
         // Place peak leader cleanly in upper-left sky or upper-right open margin
         if (px < W - pad.right - 170) {
@@ -572,14 +580,15 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
           labelY = Math.max(pad.top + 14, py - 20);
         }
       } else if (isBestOpen) {
+        // Place Tencent Hy4 slightly higher above the horizontal frontier segment & clear of ~$0.13 diamond
         side = 'left';
-        labelY = py - 38;
+        labelY = py - 28;
       } else if (isLowCostOpen) {
         side = 'right';
         labelY = py + 26;
       } else {
         side = 'left';
-        labelY = py - 26;
+        labelY = py - 38;
       }
 
       return {
@@ -599,8 +608,8 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
 
     return resolveLabelCollisions(
       candidates,
-      isMobile ? 34 : 42,
-      pad.top + 16,
+      isMobile ? 34 : 38,
+      isMobile ? 12 : pad.top + 16,
       pad.top + plotH - 20,
       avoidPts
     );
@@ -655,6 +664,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
 
   const handlePointFocus = (m: ModelRecord, el: Element) => {
     setFocusedPointId(m.id);
+    setIsSvgFocusActive(true);
     if (!isCoarsePointer) {
       const rect = el.getBoundingClientRect();
       setHovered({ model: m, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
@@ -1135,79 +1145,97 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
             )}
           </div>
 
-          {/* Cross-view selection banner with full inline metadata for touch & keyboard (F7, F15, F17) */}
-          {selectedModel && (
-            <div className="selection-banner" role="status" aria-live="polite">
-              <div className="selection-banner-top">
-                <span>
-                  {pick(lang, 'Selected:', 'Valitud:')} <strong>{selectedModel.name}</strong> (
-                  {yAxisMetric === 'eki' && selectedModel.benchmarks.eki_et !== null
-                    ? `EKI ${selectedModel.benchmarks.eki_et.toFixed(1)}%`
-                    : `ECI ${selectedModel.eci.toFixed(1)}`}{' '}
-                  · <span className="mono">{formatPrice(selectedPrice)}</span>/1M ·{' '}
-                  {selectedModel.weightType === 'open'
-                    ? pick(lang, 'Open-weight', 'Avatud kaalud')
-                    : pick(lang, 'Closed-weight', 'Suletud kaalud')}
-                  )
-                  {!selectedIsPlotted && (
-                    <span style={{ fontWeight: 700 }}>
-                      {' '}
-                      —{' '}
-                      {selectedPrice === null || selectedPrice <= 0.005
-                        ? pick(lang, 'unpriced (not plotted)', 'hind puudub (ei kuvata)')
-                        : pick(lang, 'hidden by filters', 'peidetud filtritega')}
-                    </span>
-                  )}
-                </span>
-                <span style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
-                  {!selectedIsPlotted && selectedPrice !== null && selectedPrice > 0.005 && (
+          {/* Cross-view selection banner with full inline metadata for touch & keyboard (F7, F9, F15, F17) */}
+          {selectedModel && (() => {
+            const missingEki =
+              yAxisMetric === 'eki' &&
+              (selectedModel.benchmarks.eki_et === null ||
+                selectedModel.benchmarks.eki_et === undefined);
+            const unpriced = selectedPrice === null || selectedPrice <= 0.005;
+            return (
+              <div className="selection-banner" role="status" aria-live="polite">
+                <div className="selection-banner-top">
+                  <span>
+                    {pick(lang, 'Selected:', 'Valitud:')} <strong>{selectedModel.name}</strong> (
+                    {yAxisMetric === 'eki' && !missingEki
+                      ? `EKI ${selectedModel.benchmarks.eki_et!.toFixed(1)}%`
+                      : `ECI ${selectedModel.eci.toFixed(1)}`}{' '}
+                    · <span className="mono">{formatPrice(selectedPrice)}</span>/1M ·{' '}
+                    {selectedModel.weightType === 'open'
+                      ? pick(lang, 'Open-weight', 'Avatud kaalud')
+                      : pick(lang, 'Closed-weight', 'Suletud kaalud')}
+                    )
+                    {!selectedIsPlotted && (
+                      <span style={{ fontWeight: 700 }}>
+                        {' '}
+                        —{' '}
+                        {unpriced
+                          ? pick(lang, 'unpriced (not plotted)', 'hind puudub (ei kuvata)')
+                          : missingEki
+                            ? pick(lang, 'no EKI score (not evaluated)', 'EKI skoor puudub')
+                            : pick(lang, 'hidden by filters', 'peidetud filtritega')}
+                      </span>
+                    )}
+                  </span>
+                  <span style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
+                    {!selectedIsPlotted && !unpriced && missingEki && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-primary"
+                        onClick={() => onYAxisMetricChange('eci')}
+                      >
+                        {pick(lang, 'Switch to Global ECI', 'Lülitu Üldisele ECI-le')}
+                      </button>
+                    )}
+                    {!selectedIsPlotted && !unpriced && !missingEki && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-primary"
+                        onClick={resetAllFilters}
+                      >
+                        {pick(lang, 'Show in chart', 'Näita graafikul')}
+                      </button>
+                    )}
                     <button
                       type="button"
-                      className="btn btn-sm btn-primary"
-                      onClick={resetAllFilters}
+                      className="btn btn-sm"
+                      onClick={() => scrollToSection('matrix-section')}
                     >
-                      {pick(lang, 'Show in chart', 'Näita graafikul')}
+                      {pick(lang, 'Matrix ↓', 'Maatriks ↓')}
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => scrollToSection('matrix-section')}
-                  >
-                    {pick(lang, 'Matrix ↓', 'Maatriks ↓')}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => onSelectModel(null)}
-                  >
-                    {pick(lang, 'Clear (Esc)', 'Eemalda (Esc)')}
-                  </button>
-                </span>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => onSelectModel(null)}
+                    >
+                      {pick(lang, 'Clear (Esc)', 'Eemalda (Esc)')}
+                    </button>
+                  </span>
+                </div>
+                <div className="selection-meta-strip mono">
+                  <span>
+                    {pick(lang, '95% CI:', '95% usaldus:')}{' '}
+                    {selectedModel.eciCiLow.toFixed(0)}–{selectedModel.eciCiHigh.toFixed(0)}
+                  </span>
+                  <span>
+                    {pick(lang, 'In/Out:', 'Sis./välj.:')}{' '}
+                    {formatPrice(selectedModel.inputPricePer1M)} /{' '}
+                    {formatPrice(selectedModel.outputPricePer1M)}
+                  </span>
+                  <span>
+                    {pick(lang, 'Context:', 'Kontekst:')}{' '}
+                    {formatContext(selectedModel.contextLength)}
+                  </span>
+                  <span>{localizeBloc(getRegionBloc(selectedModel), lang)}</span>
+                  {selectedModel.benchmarks.eki_et !== null &&
+                    selectedModel.benchmarks.eki_et !== undefined && (
+                      <span>EKI {selectedModel.benchmarks.eki_et.toFixed(1)}%</span>
+                    )}
+                  <span>{formatPriceSource(selectedModel.priceSource, lang)}</span>
+                </div>
               </div>
-              <div className="selection-meta-strip mono">
-                <span>
-                  {pick(lang, '95% CI:', '95% usaldus:')}{' '}
-                  {selectedModel.eciCiLow.toFixed(0)}–{selectedModel.eciCiHigh.toFixed(0)}
-                </span>
-                <span>
-                  {pick(lang, 'In/Out:', 'Sis./välj.:')}{' '}
-                  {formatPrice(selectedModel.inputPricePer1M)} /{' '}
-                  {formatPrice(selectedModel.outputPricePer1M)}
-                </span>
-                <span>
-                  {pick(lang, 'Context:', 'Kontekst:')}{' '}
-                  {formatContext(selectedModel.contextLength)}
-                </span>
-                <span>{localizeBloc(getRegionBloc(selectedModel), lang)}</span>
-                {selectedModel.benchmarks.eki_et !== null &&
-                  selectedModel.benchmarks.eki_et !== undefined && (
-                    <span>EKI {selectedModel.benchmarks.eki_et.toFixed(1)}%</span>
-                  )}
-                <span>{formatPriceSource(selectedModel.priceSource, lang)}</span>
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Screen-reader live announcement for keyboard-focused points (F2) */}
           <div className="sr-only" role="status" aria-live="polite">
@@ -1236,6 +1264,12 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
               className="pareto-svg"
               viewBox={`0 0 ${W} ${H}`}
               role="group"
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  setIsSvgFocusActive(false);
+                  setHovered(null);
+                }
+              }}
               aria-label={
                 yAxisMetric === 'eki'
                   ? pick(
@@ -1375,15 +1409,11 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                     opacity = hovered ? 0.2 : 0.7;
                   }
 
-                  return m.weightType === 'open' ? (
-                    <path
+                  const isFocused = isSvgFocusActive && focusedPointId === m.id;
+                  return (
+                    <g
                       key={m.id}
                       ref={setPointRef(m.id)}
-                      d={diamondPath(cx, cy, r)}
-                      fill={fill}
-                      fillOpacity={opacity}
-                      stroke="#ffffff"
-                      strokeWidth={0.9}
                       className="chart-point"
                       tabIndex={m.id === activeTabPointId ? 0 : -1}
                       role="button"
@@ -1399,34 +1429,42 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                       onBlur={() => setHovered(null)}
                       onKeyDown={(e) => handlePointKeyDown(m, e)}
                       onClick={() => onSelectModel(m.id)}
-                    />
-                  ) : (
-                    <circle
-                      key={m.id}
-                      ref={setPointRef(m.id)}
-                      cx={cx}
-                      cy={cy}
-                      r={r}
-                      fill={fill}
-                      fillOpacity={opacity}
-                      stroke="#ffffff"
-                      strokeWidth={0.9}
-                      className="chart-point"
-                      tabIndex={m.id === activeTabPointId ? 0 : -1}
-                      role="button"
-                      aria-label={pointAriaLabel(m)}
-                      onMouseEnter={(e) => {
-                        if (!isCoarsePointer) setHovered({ model: m, x: e.clientX, y: e.clientY });
-                      }}
-                      onMouseMove={(e) => {
-                        if (!isCoarsePointer) setHovered({ model: m, x: e.clientX, y: e.clientY });
-                      }}
-                      onMouseLeave={() => setHovered(null)}
-                      onFocus={(e) => handlePointFocus(m, e.currentTarget)}
-                      onBlur={() => setHovered(null)}
-                      onKeyDown={(e) => handlePointKeyDown(m, e)}
-                      onClick={() => onSelectModel(m.id)}
-                    />
+                    >
+                      {/* Invisible WCAG-safe hit circle for mobile thumb taps (F3) */}
+                      <circle cx={cx} cy={cy} r={isMobile ? 16 : 9} fill="transparent" />
+                      {isFocused && (
+                        <circle
+                          cx={cx}
+                          cy={cy}
+                          r={r + 5}
+                          fill="none"
+                          stroke="#0057b8"
+                          strokeWidth={2.5}
+                          pointerEvents="none"
+                        />
+                      )}
+                      {m.weightType === 'open' ? (
+                        <path
+                          d={diamondPath(cx, cy, r)}
+                          fill={fill}
+                          fillOpacity={opacity}
+                          stroke="#ffffff"
+                          strokeWidth={0.9}
+                          pointerEvents="none"
+                        />
+                      ) : (
+                        <circle
+                          cx={cx}
+                          cy={cy}
+                          r={r}
+                          fill={fill}
+                          fillOpacity={opacity}
+                          stroke="#ffffff"
+                          strokeWidth={0.9}
+                          pointerEvents="none"
+                        />
+                      )}
+                    </g>
                   );
                 })}
 
@@ -1438,6 +1476,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                   const cx = xScale(p);
                   const cy = yScale(getYVal(m)!);
                   const isSelected = m.id === selectedModelId;
+                  const isFocused = isSvgFocusActive && focusedPointId === m.id;
                   const r = pointRadius(m, frontierIds.has(m.id), isSelected);
                   const baseFill =
                     highlightMode === 'lab'
@@ -1451,8 +1490,28 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                   const strokeW = isSelected ? 3 : 1.6;
 
                   return (
-                    <g key={m.id}>
-                      {focusedPointId === m.id && (
+                    <g
+                      key={m.id}
+                      ref={setPointRef(m.id)}
+                      className="chart-point"
+                      tabIndex={m.id === activeTabPointId ? 0 : -1}
+                      role="button"
+                      aria-label={pointAriaLabel(m)}
+                      onMouseEnter={(e) => {
+                        if (!isCoarsePointer) setHovered({ model: m, x: e.clientX, y: e.clientY });
+                      }}
+                      onMouseMove={(e) => {
+                        if (!isCoarsePointer) setHovered({ model: m, x: e.clientX, y: e.clientY });
+                      }}
+                      onMouseLeave={() => setHovered(null)}
+                      onFocus={(e) => handlePointFocus(m, e.currentTarget)}
+                      onBlur={() => setHovered(null)}
+                      onKeyDown={(e) => handlePointKeyDown(m, e)}
+                      onClick={() => onSelectModel(m.id)}
+                    >
+                      {/* Invisible WCAG-safe hit circle for mobile thumb taps (F3) */}
+                      <circle cx={cx} cy={cy} r={isMobile ? 16 : 11} fill="transparent" />
+                      {isFocused && (
                         <circle
                           cx={cx}
                           cy={cy}
@@ -1472,55 +1531,26 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                           fillOpacity={0.35}
                           stroke="#111214"
                           strokeWidth={1.8}
+                          pointerEvents="none"
                         />
                       )}
                       {m.weightType === 'open' ? (
                         <path
-                          ref={setPointRef(m.id)}
                           d={diamondPath(cx, cy, r + 1)}
                           fill={baseFill}
                           stroke={strokeColor}
                           strokeWidth={strokeW}
-                          className="chart-point"
-                          tabIndex={m.id === activeTabPointId ? 0 : -1}
-                          role="button"
-                          aria-label={pointAriaLabel(m)}
-                          onMouseEnter={(e) => {
-                            if (!isCoarsePointer) setHovered({ model: m, x: e.clientX, y: e.clientY });
-                          }}
-                          onMouseMove={(e) => {
-                            if (!isCoarsePointer) setHovered({ model: m, x: e.clientX, y: e.clientY });
-                          }}
-                          onMouseLeave={() => setHovered(null)}
-                          onFocus={(e) => handlePointFocus(m, e.currentTarget)}
-                          onBlur={() => setHovered(null)}
-                          onKeyDown={(e) => handlePointKeyDown(m, e)}
-                          onClick={() => onSelectModel(m.id)}
+                          pointerEvents="none"
                         />
                       ) : (
                         <circle
-                          ref={setPointRef(m.id)}
                           cx={cx}
                           cy={cy}
                           r={r}
                           fill={baseFill}
                           stroke={strokeColor}
                           strokeWidth={strokeW}
-                          className="chart-point"
-                          tabIndex={m.id === activeTabPointId ? 0 : -1}
-                          role="button"
-                          aria-label={pointAriaLabel(m)}
-                          onMouseEnter={(e) => {
-                            if (!isCoarsePointer) setHovered({ model: m, x: e.clientX, y: e.clientY });
-                          }}
-                          onMouseMove={(e) => {
-                            if (!isCoarsePointer) setHovered({ model: m, x: e.clientX, y: e.clientY });
-                          }}
-                          onMouseLeave={() => setHovered(null)}
-                          onFocus={(e) => handlePointFocus(m, e.currentTarget)}
-                          onBlur={() => setHovered(null)}
-                          onKeyDown={(e) => handlePointKeyDown(m, e)}
-                          onClick={() => onSelectModel(m.id)}
+                          pointerEvents="none"
                         />
                       )}
                     </g>
@@ -1601,7 +1631,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                 {yAxisMetric === 'eki'
                   ? pick(lang, 'EKI Estonian (%)', 'EKI eesti keel (%)')
                   : isMobile
-                    ? 'ECI Score'
+                    ? pick(lang, 'ECI Score', 'ECI skoor')
                     : 'Epoch Capabilities Index (ECI)'}
               </text>
             </svg>
@@ -1620,7 +1650,10 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                     ? 'Pareto frontier only'
                     : 'all matching'}
                 ; {unpricedCountForMetric} unpriced {yAxisMetric === 'eki' ? 'EKI' : 'ECI'} omitted).{' '}
-                Pareto = highest score for its price. Use Arrow keys or click to sync.
+                Pareto = highest score for its price.{' '}
+                {isCoarsePointer
+                  ? 'Tap a point to inspect.'
+                  : 'Use Arrow keys or click to sync.'}
               </>
             ) : (
               <>
@@ -1632,8 +1665,10 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                     ? 'ainult Pareto piir'
                     : 'kõik sobivad'}
                 ; {unpricedCountForMetric} hinnata {yAxisMetric === 'eki' ? 'EKI' : 'ECI'} välja
-                jäetud). Pareto = oma hinna kohta parim skoor. Kasuta nooleklahve või klõpsa
-                sünkroonimiseks.
+                jäetud). Pareto = oma hinna kohta parim skoor.{' '}
+                {isCoarsePointer
+                  ? 'Puuduta punkti detailide nägemiseks.'
+                  : 'Kasuta nooleklahve või klõpsa sünkroonimiseks.'}
               </>
             )}
           </span>

@@ -411,6 +411,22 @@ export const App: React.FC = () => {
         ? superpowerSummary.blocs.find((b) => b.bloc === blocFilter) ?? null
         : null;
 
+    // Active filtered superpower shares for right-rail Stat 3 (F6)
+    const attributedActive = activePriced.filter((m) => getRegionBloc(m) !== 'Unattributed');
+    const attTotal = attributedActive.length;
+    const activeUsaSharePct =
+      attTotal > 0
+        ? (attributedActive.filter((m) => getRegionBloc(m) === 'USA').length / attTotal) * 100
+        : usaSharePct;
+    const activeChinaSharePct =
+      attTotal > 0
+        ? (attributedActive.filter((m) => getRegionBloc(m) === 'China').length / attTotal) * 100
+        : chinaSharePct;
+    const activeEuSharePct =
+      attTotal > 0
+        ? (attributedActive.filter((m) => getRegionBloc(m) === 'EU / Europe').length / attTotal) * 100
+        : euSharePct;
+
     return {
       activeLeader,
       activeOpenBest,
@@ -418,6 +434,10 @@ export const App: React.FC = () => {
       activeCostMultiple,
       efficiencyCompareNote,
       paretoBoardModels,
+      activeParetoCount: activeFrontier.length,
+      activeUsaSharePct,
+      activeChinaSharePct,
+      activeEuSharePct,
       activeBlocCount: activeBlocEntry?.count ?? null,
       activeBlocSharePct: activeBlocEntry?.sharePct ?? null,
     };
@@ -508,6 +528,10 @@ export const App: React.FC = () => {
       activeCostMultiple={reactiveTelemetry.activeCostMultiple}
       activeBlocCount={reactiveTelemetry.activeBlocCount}
       activeBlocSharePct={reactiveTelemetry.activeBlocSharePct}
+      activeParetoCount={reactiveTelemetry.activeParetoCount}
+      activeUsaSharePct={reactiveTelemetry.activeUsaSharePct}
+      activeChinaSharePct={reactiveTelemetry.activeChinaSharePct}
+      activeEuSharePct={reactiveTelemetry.activeEuSharePct}
       paretoTop={reactiveTelemetry.paretoBoardModels}
       selectedModelId={selectedModelId}
       onSelectModel={(id) => setSelectedModelId((prev) => (prev === id ? null : id))}

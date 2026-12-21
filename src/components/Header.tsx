@@ -105,7 +105,7 @@ export const Header: React.FC<HeaderProps> = ({
     { id: 'superpowers-section', label: pick(lang, '02 Powers', '02 Suurriigid') },
     { id: 'matrix-section', label: pick(lang, '03 Matrix', '03 Maatriks') },
     { id: 'radar-section', label: pick(lang, '04 Radar', '04 Radar') },
-    { id: 'pipeline-section', label: pick(lang, '05 Pipeline', '05 Toru') },
+    { id: 'pipeline-section', label: pick(lang, '05 Pipeline', '05 Andmetoru') },
   ];
 
   return (
@@ -121,13 +121,33 @@ export const Header: React.FC<HeaderProps> = ({
             <span>FrontierLens</span>
           </a>
 
-          {/* Advisor CTA stays pinned on Row 1 even on 390px mobile (F2) */}
-          <a
-            href={`./advisor.html?lang=${lang}`}
-            className="oh-nav-link cta-link mobile-pin-cta"
-          >
-            {pick(lang, 'Advisor →', 'Paketijuhend →')}
-          </a>
+          {/* Compact mobile-only status & language controls on Row 1 for true 2-row mobile header (F5) */}
+          <div className="mobile-row1-utils">
+            <button
+              type="button"
+              className={`${pillClass} mobile-compact-pill`}
+              aria-expanded={syncOpen}
+              aria-controls="sync-details-popover"
+              aria-label={pick(lang, 'API sync status and refresh menu', 'API olek ja värskendamise menüü')}
+              onClick={() => setSyncOpen((prev) => !prev)}
+            >
+              <span className="status-dot" aria-hidden="true" />
+              <span>
+                {syncState.status === 'syncing'
+                  ? '…'
+                  : syncState.status === 'offline'
+                    ? '!'
+                    : syncState.liveModelsSeen}
+              </span>
+            </button>
+            <LanguageSwitch lang={lang} onChange={onLangChange} />
+            <a
+              href={`./advisor.html?lang=${lang}`}
+              className="oh-nav-link cta-link mobile-pin-cta"
+            >
+              {pick(lang, 'Advisor →', 'Paketid →')}
+            </a>
+          </div>
         </div>
 
         <div className="overhead-nav-wrap">
@@ -155,6 +175,7 @@ export const Header: React.FC<HeaderProps> = ({
               {pick(lang, 'Advisor →', 'Paketijuhend →')}
             </a>
           </nav>
+          <span className="nav-scroll-arrow" aria-hidden="true">›</span>
         </div>
 
         {/* Merged LIVE + Sync control + Language + CVI (F10: 9 items total, clean single row in EST & ENG at 1280px) */}
@@ -198,20 +219,11 @@ export const Header: React.FC<HeaderProps> = ({
                 <div className="sync-popover-title">
                   {pick(lang, 'Data Sync Status', 'Andmete sünkroonimise seis')}
                 </div>
-                <p className="sync-popover-body">{syncMessage}</p>
+                <p className="sync-popover-body" role="status" aria-live="polite">{syncMessage}</p>
                 <div className="sync-popover-meta mono">
                   {pick(lang, 'Snapshot:', 'Andmekoopia:')} {formatDateFull(generatedAt, lang)}
                 </div>
                 <div className="sync-popover-actions">
-                  <a
-                    href="./seletuskiri.html"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn btn-sm mobile-popover-cvi"
-                  >
-                    <span>{pick(lang, 'CVI (ET)', 'CVI')}</span>
-                    <ExternalLinkIcon size={11} />
-                  </a>
                   <button
                     type="button"
                     className="btn btn-sm"

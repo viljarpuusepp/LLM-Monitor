@@ -34,6 +34,10 @@ interface KpiStripProps {
   activeCostMultiple: number;
   activeBlocCount: number | null;
   activeBlocSharePct: number | null;
+  activeParetoCount: number;
+  activeUsaSharePct: number;
+  activeChinaSharePct: number;
+  activeEuSharePct: number;
   paretoTop: ModelRecord[];
   selectedModelId: string | null;
   onSelectModel: (id: string) => void;
@@ -82,6 +86,10 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
   activeCostMultiple,
   activeBlocCount,
   activeBlocSharePct,
+  activeParetoCount,
+  activeUsaSharePct,
+  activeChinaSharePct,
+  activeEuSharePct,
   paretoTop,
   selectedModelId,
   onSelectModel,
@@ -134,7 +142,9 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
 
       <button
         type="button"
-        className="side-stat-block yellow-lead"
+        className={`side-stat-block yellow-lead ${leader && selectedModelId === leader.id ? 'active-stat' : ''}`}
+        disabled={!leader}
+        aria-pressed={Boolean(leader && selectedModelId === leader.id)}
         onClick={() => {
           if (leader) onSelectModel(leader.id);
         }}
@@ -145,7 +155,9 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
               ? pick(lang, 'Peak EKI Estonian', 'Tipp EKI eesti keel')
               : pick(lang, 'Peak Audited ECI', 'Tipp-ECI skoor')}
           </span>
-          <span className="side-stat-cue" aria-hidden="true">↗</span>
+          <span className="side-stat-cue" aria-hidden="true">
+            {leader ? pick(lang, 'Select', 'Vali') : ''}
+          </span>
         </span>
         <span className="side-stat-num">{scoreFor(leader)}</span>
         <span className="side-stat-cap">
@@ -162,16 +174,20 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
 
       <button
         type="button"
-        className="side-stat-block"
+        className={`side-stat-block ${showOpenVsClosed && openVal && selectedModelId === openVal.id ? 'active-stat' : ''}`}
+        disabled={!showOpenVsClosed || !openVal}
+        aria-pressed={Boolean(showOpenVsClosed && openVal && selectedModelId === openVal.id)}
         onClick={() => {
-          if (openVal) onSelectModel(openVal.id);
+          if (showOpenVsClosed && openVal) onSelectModel(openVal.id);
         }}
       >
         <span className="side-stat-head">
           <span className="side-stat-tag">
             {pick(lang, 'Open-Weight Efficiency', 'Avatud kaalude tõhusus')}
           </span>
-          <span className="side-stat-cue" aria-hidden="true">↗</span>
+          <span className="side-stat-cue" aria-hidden="true">
+            {showOpenVsClosed && openVal ? pick(lang, 'Select', 'Vali') : ''}
+          </span>
         </span>
         <span className="side-stat-num">
           {showOpenVsClosed && activeOpenSharePct > 0
@@ -213,7 +229,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
         <span className="side-stat-num">
           {blocFilter !== 'all'
             ? `${(activeBlocSharePct ?? 0).toFixed(0)}%`
-            : `${(usaSharePct + chinaSharePct).toFixed(0)}%`}
+            : `${((isFiltered ? activeUsaSharePct + activeChinaSharePct : usaSharePct + chinaSharePct)).toFixed(0)}%`}
         </span>
         <span className="side-stat-cap">
           {blocFilter !== 'all'
@@ -222,11 +238,17 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
                 `${activeBlocCount ?? 0} attributed ECI models · Global US ${usaSharePct.toFixed(0)}% · CN ${chinaSharePct.toFixed(0)}%`,
                 `${activeBlocCount ?? 0} riigiga ECI mudelit · Kokku US ${usaSharePct.toFixed(0)}% · CN ${chinaSharePct.toFixed(0)}%`
               )
-            : pick(
-                lang,
-                `USA ${usaSharePct.toFixed(0)}% · CN ${chinaSharePct.toFixed(0)}% · EU ${euSharePct.toFixed(0)}% · ${absentNote}`,
-                `USA ${usaSharePct.toFixed(0)}% · CN ${chinaSharePct.toFixed(0)}% · EL ${euSharePct.toFixed(0)}% · ${absentNote}`
-              )}
+            : isFiltered
+              ? pick(
+                  lang,
+                  `USA ${activeUsaSharePct.toFixed(0)}% · CN ${activeChinaSharePct.toFixed(0)}% · EU ${activeEuSharePct.toFixed(0)}% (in view)`,
+                  `USA ${activeUsaSharePct.toFixed(0)}% · CN ${activeChinaSharePct.toFixed(0)}% · EL ${activeEuSharePct.toFixed(0)}% (vaates)`
+                )
+              : pick(
+                  lang,
+                  `USA ${usaSharePct.toFixed(0)}% · CN ${chinaSharePct.toFixed(0)}% · EU ${euSharePct.toFixed(0)}% · ${absentNote}`,
+                  `USA ${usaSharePct.toFixed(0)}% · CN ${chinaSharePct.toFixed(0)}% · EL ${euSharePct.toFixed(0)}% · ${absentNote}`
+                )}
         </span>
       </button>
 
@@ -234,7 +256,13 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
         <div className="board-list-head">
           <span>{pick(lang, 'Pareto Board', 'Pareto liidrid')}</span>
           <span className="mono" style={{ fontSize: 11.5 }}>
-            +{metrics.newLast30Days} {pick(lang, 'new', 'uut')}
+            {activeParetoCount > 0
+              ? pick(
+                  lang,
+                  `Top ${Math.min(4, activeParetoCount)} of ${activeParetoCount}`,
+                  `Tipp ${Math.min(4, activeParetoCount)} / ${activeParetoCount}`
+                )
+              : '0'}
           </span>
         </div>
         {paretoTop.slice(0, 4).map((m) => {
@@ -268,7 +296,8 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
           onClick={() => scrollToSection('radar-section')}
         >
           <span>
-            {pick(lang, 'Latest:', 'Viimane:')} {formatDateShort(latestReleaseDate, lang)}
+            {formatDateShort(latestReleaseDate, lang)} · +{metrics.newLast30Days}{' '}
+            {pick(lang, 'new', 'uut')}
           </span>
           <span className="mono" style={{ fontSize: 11.5 }}>
             {counts.unbenchmarkedNewReleases} {pick(lang, 'pending', 'ootel')} →

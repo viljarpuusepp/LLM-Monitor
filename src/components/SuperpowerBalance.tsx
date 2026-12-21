@@ -45,6 +45,7 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
 }) => {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [focusedIdx, setFocusedIdx] = useState<number | null>(null);
+  const [isTimelineFocusActive, setIsTimelineFocusActive] = useState(false);
   const periodRefs = useRef<Array<SVGRectElement | null>>([]);
 
   const summary = useMemo(() => computeSuperpowerSummaries(models, lang), [models, lang]);
@@ -272,6 +273,12 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
               'Joon-graafik USA, Hiina, EL-i ja AÜE tippvõimekuse (ECI) võrdlusega aastatel 2023–2026'
             )}
             onMouseLeave={() => setHoveredIdx(null)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                setIsTimelineFocusActive(false);
+                setHoveredIdx(null);
+              }
+            }}
           >
             {yTicks.map((v) => {
               const py = yPos(v);
@@ -303,7 +310,7 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
             {timeline.map((pt, i) => {
               const px = xPos(i);
               const isHov = hoveredIdx === i;
-              const isFocused = focusedIdx === i;
+              const isFocused = isTimelineFocusActive && focusedIdx === i;
               const activeTabIdx = focusedIdx ?? timeline.length - 1;
               const colW = timeline.length > 1 ? plotW / (timeline.length - 1) : plotW;
               return (
@@ -347,6 +354,7 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
                     onMouseEnter={() => setHoveredIdx(i)}
                     onFocus={() => {
                       setFocusedIdx(i);
+                      setIsTimelineFocusActive(true);
                       setHoveredIdx(i);
                     }}
                     onBlur={() => setHoveredIdx(null)}
