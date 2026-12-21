@@ -62,13 +62,13 @@ export const NeedsRecommender: React.FC<NeedsRecommenderProps> = ({
   const backupPrice = isStudent ? backup.eduPriceDisplay : backup.priceDisplay;
 
   return (
-    <section className="editorial-section" id="recommender" aria-labelledby="rec-heading">
-      <div className="eyebrow">
-        {pick(lang, 'Decision Tool / Personal Pick', 'Otsustustööriist / Isiklik Soovitus')}
+    <section className="editorial-section" id="recommender" aria-labelledby="rec-heading" style={{ paddingTop: 22, paddingBottom: 22 }}>
+      <div className="section-head-row">
+        <span className="gate-code-tag">01</span>
+        <h1 id="rec-heading" className="h1-title">
+          {pick(lang, 'Which LLM plan fits your needs and budget?', 'Milline LLM pakett vastab sinu vajadustele ja eelarvele?')}
+        </h1>
       </div>
-      <h2 id="rec-heading" className="h2-title" style={{ marginTop: 6 }}>
-        {pick(lang, 'Select one or more needs and a monthly budget', 'Vali üks või mitu vajadust ja kuine eelarve')}
-      </h2>
       <p className="section-subtitle">
         {lang === 'en' ? (
           <>

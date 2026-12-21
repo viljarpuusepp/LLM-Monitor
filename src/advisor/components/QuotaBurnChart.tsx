@@ -330,12 +330,12 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
 
   return (
     <section className="editorial-section" id="burn-chart" aria-labelledby="burn-heading">
-      <div className="eyebrow">
-        {pick(lang, 'Fig. 1 / Quota Burn Speed & Effort', 'Joonis 1 / Limiidi kulumiskiirus & mõtlemisaste')}
+      <div className="section-head-row">
+        <span className="gate-code-tag">02</span>
+        <h2 id="burn-heading" className="h2-title">
+          {headline}
+        </h2>
       </div>
-      <h2 id="burn-heading" className="h2-title" style={{ marginTop: 6 }}>
-        {headline}
-      </h2>
       <p className="section-subtitle">
         {isCompareMode
           ? pick(
@@ -521,19 +521,19 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
             <>
               <span className="legend-item">
                 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                  <circle cx="6" cy="6" r="4" fill="#1d4e89" />
+                  <circle cx="6" cy="6" r="4" fill="#0057b8" />
                 </svg>
                 Light (+0 mõtlemist)
               </span>
               <span className="legend-item">
                 <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-                  <circle cx="7" cy="7" r="4.5" fill="#7baac2" stroke="#161616" strokeWidth="1" />
+                  <circle cx="7" cy="7" r="4.5" fill="#7aaee8" stroke="#111214" strokeWidth="1" />
                 </svg>
                 Medium (+2.5k väljundit)
               </span>
               <span className="legend-item">
                 <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-                  <circle cx="7" cy="7" r="5" fill="#ffffff" stroke="#161616" strokeWidth="2.2" />
+                  <circle cx="7" cy="7" r="5" fill="#ffffff" stroke="#111214" strokeWidth="2.2" />
                 </svg>
                 High (+9k väljundit)
               </span>
@@ -542,14 +542,14 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
             <>
               <span className="legend-item">
                 <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-                  <circle cx="7" cy="7" r="4.5" fill="#ffffff" stroke="#161616" strokeWidth="1.8" />
+                  <circle cx="7" cy="7" r="4.5" fill="#ffffff" stroke="#111214" strokeWidth="1.8" />
                 </svg>
                 Raske tippmudel (20% jaoks)
               </span>
               {showMidTiers && (
                 <span className="legend-item">
                   <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                    <circle cx="6" cy="6" r="3.5" fill="#736d63" stroke="#ffffff" strokeWidth="1" />
+                    <circle cx="6" cy="6" r="3.5" fill="#3d4248" stroke="#ffffff" strokeWidth="1" />
                   </svg>
                   Vahetase
                 </span>
@@ -558,8 +558,8 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
                 <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
                   <path
                     d="M7 1.2 L12.8 7 L7 12.8 L1.2 7 Z"
-                    fill="#1d4e89"
-                    stroke="#161616"
+                    fill="#0057b8"
+                    stroke="#111214"
                     strokeWidth="1"
                   />
                 </svg>
@@ -620,7 +620,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
                     x={pad.left - 10}
                     y={py + 4}
                     textAnchor="end"
-                    fontFamily="IBM Plex Mono, monospace"
+                    fontFamily="Chivo Mono, monospace"
                     fontSize={12}
                     fill="#4a463f"
                   >
@@ -654,7 +654,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
                     x={px}
                     y={pad.top + plotH + 21}
                     textAnchor="middle"
-                    fontFamily="IBM Plex Mono, monospace"
+                    fontFamily="Chivo Mono, monospace"
                     fontSize={12}
                     fill="#4a463f"
                   >
@@ -669,15 +669,15 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
               y1={pad.top + plotH}
               x2={W - pad.right}
               y2={pad.top + plotH}
-              stroke="#161616"
+              stroke="#111214"
               strokeWidth={1.2}
             />
 
             <text
               x={pad.left + 8}
               y={pad.top + 14}
-              fontFamily="Newsreader, Georgia, serif"
-              fontStyle="italic"
+              fontFamily="Archivo, sans-serif"
+              fontWeight={700}
               fontSize={13.5}
               fill="#4a463f"
             >
@@ -776,7 +776,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
                             cy={py}
                             r={5.8}
                             fill="#ffffff"
-                            stroke="#161616"
+                            stroke="#111214"
                             strokeWidth={2.2}
                             className="chart-point"
                             onMouseEnter={(e) => {
@@ -795,7 +795,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
                             x={xL - 9}
                             y={py + 4}
                             textAnchor="end"
-                            fontFamily="IBM Plex Sans, sans-serif"
+                            fontFamily="Archivo, sans-serif"
                             fontSize={12}
                             fontWeight={role === 'sweet' ? 700 : 600}
                             fill={pair.color}
@@ -811,7 +811,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
                               x={xH + 10}
                               y={py + 4}
                               textAnchor="start"
-                              fontFamily="IBM Plex Mono, monospace"
+                              fontFamily="Chivo Mono, monospace"
                               fontSize={11.5}
                               fontWeight={600}
                               fill="#4a463f"
@@ -889,7 +889,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
                             : -13)
                         }
                         textAnchor="middle"
-                        fontFamily="IBM Plex Mono, monospace"
+                        fontFamily="Chivo Mono, monospace"
                         fontSize={11.5}
                         fontWeight={700}
                         fill={pair.color}
@@ -953,7 +953,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
                                 x={mxp}
                                 y={myp + (idx % 2 === 0 ? -11 : 16)}
                                 textAnchor="middle"
-                                fontFamily="IBM Plex Mono, monospace"
+                                fontFamily="Chivo Mono, monospace"
                                 fontSize={11.5}
                                 fontWeight={600}
                                 fill="#4a463f"
@@ -1008,7 +1008,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
                             x={x1}
                             y={y1 + (pair.provider === 'anthropic' ? 18 : -11)}
                             textAnchor={x1 > W - pad.right - 70 ? 'end' : 'middle'}
-                            fontFamily="IBM Plex Sans, sans-serif"
+                            fontFamily="Archivo, sans-serif"
                             fontSize={12}
                             fontWeight={600}
                             fill="#4a463f"
@@ -1026,7 +1026,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
                     <path
                       d={`M ${x2} ${y2 - 7.5} L ${x2 + 7.5} ${y2} L ${x2} ${y2 + 7.5} L ${x2 - 7.5} ${y2} Z`}
                       fill={pair.color}
-                      stroke="#161616"
+                      stroke="#111214"
                       strokeWidth={1.2}
                       className="chart-point"
                       onMouseEnter={(e) => {
@@ -1057,7 +1057,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
                       x={x2 < pad.left + 115 ? x2 + 12 : x2 - 11}
                       y={y2 + (pair.provider === 'anthropic' ? 17 : 4)}
                       textAnchor={x2 < pad.left + 115 ? 'start' : 'end'}
-                      fontFamily="IBM Plex Sans, sans-serif"
+                      fontFamily="Archivo, sans-serif"
                       fontSize={12}
                       fontWeight={700}
                       fill={pair.color}
@@ -1092,7 +1092,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
                       height={11}
                       rx={1.5}
                       fill={color}
-                      stroke="#161616"
+                      stroke="#111214"
                       strokeWidth={1.1}
                       className="chart-point"
                       onMouseEnter={(e) => {
@@ -1123,7 +1123,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
                       x={cx + (model.name === 'Tencent Hy4' ? -9 : 9)}
                       y={cy - 6}
                       textAnchor={model.name === 'Tencent Hy4' ? 'end' : 'start'}
-                      fontFamily="IBM Plex Sans, sans-serif"
+                      fontFamily="Archivo, sans-serif"
                       fontSize={12}
                       fontWeight={700}
                       fill={color}
@@ -1143,9 +1143,9 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
                 x={W / 2}
                 y={H / 2}
                 textAnchor="middle"
-                fontFamily="IBM Plex Sans, sans-serif"
+                fontFamily="Archivo, sans-serif"
                 fontSize={13}
-                fill="#736d63"
+                fill="#3d4248"
               >
                 Ükski mudel ei vasta praegustele filtritele — tõsta hinnalage või vali teine pakkuja.
               </text>
@@ -1155,7 +1155,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
               x={pad.left + plotW / 2}
               y={H - 12}
               textAnchor="middle"
-              fontFamily="IBM Plex Sans, sans-serif"
+              fontFamily="Archivo, sans-serif"
               fontSize={12.5}
               fontWeight={600}
               fill="#4a463f"
@@ -1165,7 +1165,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
             <text
               transform={`translate(16 ${pad.top + plotH / 2}) rotate(-90)`}
               textAnchor="middle"
-              fontFamily="IBM Plex Sans, sans-serif"
+              fontFamily="Archivo, sans-serif"
               fontSize={12.5}
               fontWeight={600}
               fill="#4a463f"
@@ -1242,7 +1242,7 @@ export const QuotaBurnChart: React.FC<QuotaBurnChartProps> = ({
               {estimateTurnsForEffort(hovered.model, 'medium') ?? '—'}/5h
             </span>
             <span className="tt-key">High (+9k mõtl.)</span>
-            <span className="tt-val" style={{ color: '#e6c681' }}>
+            <span className="tt-val" style={{ color: '#f5c400' }}>
               {formatBurnSpeed(computeEffortBurnRate(hovered.model, 'high'))} · ~
               {estimateTurnsForEffort(hovered.model, 'high') ?? '—'}/5h
             </span>

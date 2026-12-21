@@ -106,17 +106,17 @@ export interface RecommendationResult {
 }
 
 export const PROVIDER_META: Record<ProviderKey, { label: string; color: string }> = {
-  openai: { label: 'OpenAI / ChatGPT', color: '#1d4e89' },
-  anthropic: { label: 'Anthropic / Claude', color: '#c84b31' },
+  openai: { label: 'OpenAI / ChatGPT', color: '#0057b8' },
+  anthropic: { label: 'Anthropic / Claude', color: '#d9381e' },
   google: { label: 'Google / Gemini', color: '#2e6b8a' },
   xai: { label: 'xAI / Grok', color: '#3d3a36' },
   meta: { label: 'Meta / Muse', color: '#5b6e58' },
-  mistral: { label: 'Mistral / Vibe', color: '#b57c14' },
+  mistral: { label: 'Mistral / Vibe', color: '#b88a00' },
   deepseek: { label: 'DeepSeek / API', color: '#736d63' },
   qwen: { label: 'Alibaba / Qwen', color: '#9e5324' },
   kimi: { label: 'Moonshot / Kimi', color: '#275d63' },
   glm: { label: 'Z.ai / GLM', color: '#7a3e48' },
-  github: { label: 'GitHub Copilot', color: '#161616' },
+  github: { label: 'GitHub Copilot', color: '#111214' },
   perplexity: { label: 'Perplexity', color: '#4a6b53' },
 };
 
@@ -249,7 +249,7 @@ export const PROVIDER_TIER_PAIRS: ProviderTierPair[] = [
   {
     provider: 'openai',
     label: 'OpenAI / ChatGPT',
-    color: '#1d4e89',
+    color: '#0057b8',
     heavyModelName: 'GPT-6.3 Astra',
     midTierModelNames: ['GPT-6.2 Astra', 'GPT-6.2 Sol'],
     sweetSpotModelName: 'GPT-6.1 Terra',
@@ -259,7 +259,7 @@ export const PROVIDER_TIER_PAIRS: ProviderTierPair[] = [
   {
     provider: 'anthropic',
     label: 'Anthropic / Claude',
-    color: '#c84b31',
+    color: '#d9381e',
     heavyModelName: 'Claude Fable 5.2',
     midTierModelNames: ['Claude Opus 5.5'],
     sweetSpotModelName: 'Claude Sonnet 5.5',
@@ -299,7 +299,7 @@ export const PROVIDER_TIER_PAIRS: ProviderTierPair[] = [
   {
     provider: 'mistral',
     label: 'Mistral / Vibe',
-    color: '#b57c14',
+    color: '#b88a00',
     heavyModelName: 'Mistral Large 4',
     midTierModelNames: [],
     sweetSpotModelName: 'Mistral 5 Flash Preview',

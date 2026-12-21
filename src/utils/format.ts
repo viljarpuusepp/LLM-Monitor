@@ -5,8 +5,18 @@ export function formatPrice(val: number | null | undefined): string {
   if (val === null || val === undefined || Number.isNaN(val)) return '—';
   if (val === 0) return '$0.00';
   if (val < 0.1) return `$${val.toFixed(3)}`;
-  if (val < 10) return `$${val.toFixed(2)}`;
+  if (val < 100) return `$${val.toFixed(2)}`;
   return `$${val.toFixed(1)}`;
+}
+
+export function formatPriceSource(source: string | null | undefined, lang: Lang = 'en'): string {
+  if (!source) return '—';
+  if (source === 'openrouter-live') {
+    return lang === 'et' ? 'OpenRouter (otse)' : 'OpenRouter (live)';
+  }
+  if (source === 'openrouter') return 'OpenRouter';
+  if (source === 'models.dev') return 'Models.dev';
+  return source;
 }
 
 export function formatPriceShort(val: number): string {

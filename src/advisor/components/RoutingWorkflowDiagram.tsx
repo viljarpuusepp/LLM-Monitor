@@ -7,17 +7,17 @@ interface RoutingWorkflowDiagramProps {
 
 export const RoutingWorkflowDiagram: React.FC<RoutingWorkflowDiagramProps> = ({ lang }) => {
   return (
-    <section className="editorial-section" aria-labelledby="routing-heading">
-      <div className="eyebrow">
-        {pick(lang, 'Fig. 3 / 80–20 Quota-Saving Strategy', 'Joonis 3 / 80–20 Limiidisäästu Strateegia')}
+    <section className="editorial-section" id="routing-section" aria-labelledby="routing-heading">
+      <div className="section-head-row">
+        <span className="gate-code-tag">04</span>
+        <h2 id="routing-heading" className="h2-title">
+          {pick(
+            lang,
+            'How to work all day without hitting your paid plan limit mid-task',
+            'Kuidas töötada kogu päeva nii, et tasulise paketi limiit ei lõppeks keset ülesannet'
+          )}
+        </h2>
       </div>
-      <h2 id="routing-heading" className="h2-title" style={{ marginTop: 6 }}>
-        {pick(
-          lang,
-          'How to work all day without hitting your paid plan limit mid-task',
-          'Kuidas töötada kogu päeva nii, et tasulise paketi limiit ei lõppeks keset ülesannet'
-        )}
-      </h2>
       <p className="section-subtitle">
         {pick(
           lang,
@@ -30,7 +30,7 @@ export const RoutingWorkflowDiagram: React.FC<RoutingWorkflowDiagramProps> = ({ 
         <div className="pipeline-svg-wrap">
           <svg
             className="pipeline-svg"
-            viewBox="0 0 1000 170"
+            viewBox="0 0 1000 184"
             role="img"
             aria-label={pick(
               lang,
@@ -48,85 +48,85 @@ export const RoutingWorkflowDiagram: React.FC<RoutingWorkflowDiagramProps> = ({ 
                 markerHeight="6.5"
                 orient="auto-start-reverse"
               >
-                <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#161616" />
+                <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#111214" />
               </marker>
             </defs>
 
-            <rect x="8" y="18" width="218" height="132" rx="2" fill="#f6f4ef" stroke="#b9b1a2" strokeWidth="1" />
-            <line x1="8" y1="42" x2="226" y2="42" stroke="#dcd6ca" strokeWidth="1" />
-            <text x="22" y="34" fontFamily="IBM Plex Mono, monospace" fontSize="10" fontWeight="700" fill="#1d4e89">
+            <rect x="8" y="16" width="218" height="150" fill="#ffffff" stroke="#111214" strokeWidth="2" />
+            <rect x="8" y="16" width="218" height="32" fill="#f5c400" stroke="#111214" strokeWidth="2" />
+            <text x="20" y="36" fontFamily="Chivo Mono, monospace" fontSize="11.5" fontWeight="600" fill="#111214">
               {pick(lang, '01 · ZERO-COST BASE', '01 · NULLKULU BAAS')}
             </text>
-            <text x="22" y="66" fontFamily="Newsreader, Georgia, serif" fontSize="14.5" fontWeight="600" fill="#161616">
+            <text x="20" y="72" fontFamily="Archivo, sans-serif" fontSize="15.5" fontWeight="800" fill="#111214">
               {pick(lang, 'Activate Free / EDU', 'Aktiveeri tasuta / EDU')}
             </text>
-            <text x="22" y="90" fontFamily="IBM Plex Sans, sans-serif" fontSize="11.5" fill="#4a463f">
+            <text x="20" y="96" fontFamily="Archivo, sans-serif" fontSize="12" fill="#3d4248">
               {pick(lang, 'Gemini AI Plus (12m, EU)', 'Gemini AI Plus (12k, EL)')}
             </text>
-            <text x="22" y="110" fontFamily="IBM Plex Sans, sans-serif" fontSize="11.5" fill="#4a463f">
+            <text x="20" y="118" fontFamily="Archivo, sans-serif" fontSize="12" fill="#3d4248">
               GitHub Copilot Student IDE
             </text>
-            <text x="22" y="130" fontFamily="IBM Plex Sans, sans-serif" fontSize="11.5" fill="#4a463f">
+            <text x="20" y="140" fontFamily="Archivo, sans-serif" fontSize="12" fill="#3d4248">
               {pick(lang, 'DeepSeek / Claude Free backup', 'DeepSeek / Claude Free varuks')}
             </text>
 
-            <line x1="226" y1="84" x2="262" y2="84" stroke="#161616" strokeWidth="1.3" markerEnd="url(#routeArrow)" />
+            <line x1="226" y1="90" x2="262" y2="90" stroke="#111214" strokeWidth="2" markerEnd="url(#routeArrow)" />
 
-            <rect x="264" y="18" width="218" height="132" rx="2" fill="#f6f4ef" stroke="#b9b1a2" strokeWidth="1" />
-            <line x1="264" y1="42" x2="482" y2="42" stroke="#dcd6ca" strokeWidth="1" />
-            <text x="278" y="34" fontFamily="IBM Plex Mono, monospace" fontSize="10" fontWeight="700" fill="#c84b31">
+            <rect x="264" y="16" width="218" height="150" fill="#ffffff" stroke="#111214" strokeWidth="2" />
+            <rect x="264" y="16" width="218" height="32" fill="#0057b8" stroke="#111214" strokeWidth="2" />
+            <text x="276" y="36" fontFamily="Chivo Mono, monospace" fontSize="11.5" fontWeight="600" fill="#ffffff">
               {pick(lang, '02 · 80% OF WORK', '02 · 80% TÖÖST')}
             </text>
-            <text x="278" y="66" fontFamily="Newsreader, Georgia, serif" fontSize="14.5" fontWeight="600" fill="#161616">
-              {pick(lang, 'Pick the Sweet Spot', 'Vali „Sweet Spot“ mudel')}
+            <text x="276" y="72" fontFamily="Archivo, sans-serif" fontSize="15.5" fontWeight="800" fill="#111214">
+              {pick(lang, 'Pick the Sweet Spot', 'Vali „Sweet Spot“')}
             </text>
-            <text x="278" y="90" fontFamily="IBM Plex Sans, sans-serif" fontSize="11.5" fill="#4a463f">
+            <text x="276" y="96" fontFamily="Archivo, sans-serif" fontSize="12" fill="#3d4248">
               ChatGPT: GPT-6.1 Terra / Sol
             </text>
-            <text x="278" y="110" fontFamily="IBM Plex Sans, sans-serif" fontSize="11.5" fill="#4a463f">
+            <text x="276" y="118" fontFamily="Archivo, sans-serif" fontSize="12" fill="#3d4248">
               {pick(lang, 'Claude: Sonnet 5.5 (not Fable)', 'Claude: Sonnet 5.5 (mitte Fable)')}
             </text>
-            <text x="278" y="130" fontFamily="IBM Plex Sans, sans-serif" fontSize="11.5" fill="#4a463f">
+            <text x="276" y="140" fontFamily="Archivo, sans-serif" fontSize="12" fill="#3d4248">
               Gemini: Hydrogen / 3.8 Flash
             </text>
 
-            <line x1="482" y1="84" x2="518" y2="84" stroke="#161616" strokeWidth="1.3" markerEnd="url(#routeArrow)" />
+            <line x1="482" y1="90" x2="518" y2="90" stroke="#111214" strokeWidth="2" markerEnd="url(#routeArrow)" />
 
-            <rect x="520" y="18" width="218" height="132" rx="2" fill="#f6f4ef" stroke="#b9b1a2" strokeWidth="1" />
-            <line x1="520" y1="42" x2="738" y2="42" stroke="#dcd6ca" strokeWidth="1" />
-            <text x="534" y="34" fontFamily="IBM Plex Mono, monospace" fontSize="10" fontWeight="700" fill="#b57c14">
+            <rect x="520" y="16" width="218" height="150" fill="#ffffff" stroke="#111214" strokeWidth="2" />
+            <rect x="520" y="16" width="218" height="32" fill="#d9381e" stroke="#111214" strokeWidth="2" />
+            <text x="532" y="36" fontFamily="Chivo Mono, monospace" fontSize="11.5" fontWeight="600" fill="#ffffff">
               {pick(lang, '03 · CONTEXT HYGIENE', '03 · KONTEKSTI HÜGIEEN')}
             </text>
-            <text x="534" y="66" fontFamily="Newsreader, Georgia, serif" fontSize="14.5" fontWeight="600" fill="#161616">
+            <text x="532" y="72" fontFamily="Archivo, sans-serif" fontSize="15.5" fontWeight="800" fill="#111214">
               {pick(lang, 'Avoid bloated chats', 'Väldi paisunud vestlusi')}
             </text>
-            <text x="534" y="90" fontFamily="IBM Plex Sans, sans-serif" fontSize="11.5" fill="#4a463f">
+            <text x="532" y="96" fontFamily="Archivo, sans-serif" fontSize="12" fill="#3d4248">
               {pick(lang, 'New topic = new chat window', 'Uus teema = uus vestlusaken')}
             </text>
-            <text x="534" y="110" fontFamily="IBM Plex Sans, sans-serif" fontSize="11.5" fill="#4a463f">
+            <text x="532" y="118" fontFamily="Archivo, sans-serif" fontSize="12" fill="#3d4248">
               {pick(lang, 'Store static PDFs in Projects', 'Pane püsifailid Projekti')}
             </text>
-            <text x="534" y="130" fontFamily="IBM Plex Sans, sans-serif" fontSize="11.5" fill="#4a463f">
-              {pick(lang, 'Batch small edits together', 'Ühenda küsimused ühte päringusse')}
+            <text x="532" y="140" fontFamily="Archivo, sans-serif" fontSize="12" fill="#3d4248">
+              {pick(lang, 'Batch small edits together', 'Ühenda küsimused üheks')}
             </text>
 
-            <line x1="738" y1="84" x2="774" y2="84" stroke="#161616" strokeWidth="1.3" markerEnd="url(#routeArrow)" />
+            <line x1="738" y1="90" x2="774" y2="90" stroke="#111214" strokeWidth="2" markerEnd="url(#routeArrow)" />
 
-            <rect x="776" y="18" width="216" height="132" rx="2" fill="#ffffff" stroke="#161616" strokeWidth="1.5" />
-            <line x1="776" y1="42" x2="992" y2="42" stroke="#161616" strokeWidth="1" />
-            <text x="790" y="34" fontFamily="IBM Plex Mono, monospace" fontSize="10" fontWeight="700" fill="#161616">
+            <rect x="776" y="16" width="216" height="150" fill="#ffffff" stroke="#111214" strokeWidth="2" />
+            <rect x="776" y="16" width="216" height="32" fill="#111214" stroke="#111214" strokeWidth="2" />
+            <text x="788" y="36" fontFamily="Chivo Mono, monospace" fontSize="11.5" fontWeight="600" fill="#f5c400">
               {pick(lang, '04 · 20% ESCALATION', '04 · 20% ESKALATSIOON')}
             </text>
-            <text x="790" y="66" fontFamily="Newsreader, Georgia, serif" fontSize="14.5" fontWeight="600" fill="#161616">
+            <text x="788" y="72" fontFamily="Archivo, sans-serif" fontSize="15.5" fontWeight="800" fill="#111214">
               {pick(lang, 'Flagship + API backup', 'Tippmudel + API varu')}
             </text>
-            <text x="790" y="90" fontFamily="IBM Plex Sans, sans-serif" fontSize="11.5" fill="#4a463f">
+            <text x="788" y="96" fontFamily="Archivo, sans-serif" fontSize="12" fill="#3d4248">
               {pick(lang, 'Astra / Fable / Carbon only for', 'Astra / Fable / Carbon ainult')}
             </text>
-            <text x="790" y="110" fontFamily="IBM Plex Sans, sans-serif" fontSize="11.5" fill="#4a463f">
+            <text x="788" y="118" fontFamily="Archivo, sans-serif" fontSize="12" fill="#3d4248">
               {pick(lang, 'hard bugs & final review', 'raskeks veaks & lõppkontrolliks')}
             </text>
-            <text x="790" y="130" fontFamily="IBM Plex Sans, sans-serif" fontSize="11.5" fill="#4a463f">
+            <text x="788" y="140" fontFamily="Archivo, sans-serif" fontSize="12" fill="#3d4248">
               {pick(lang, '+ $5–10 OpenRouter reserve', '+ $5–10 OpenRouter hädavaru')}
             </text>
           </svg>

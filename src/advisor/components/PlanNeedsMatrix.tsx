@@ -25,13 +25,13 @@ interface PlanNeedsMatrixProps {
 
 type SortKey = 'price' | 'name' | NeedKey;
 
-const RAMP_COLORS = ['#f3f1ec', '#d5e4eb', '#7baac2', '#143a52'];
+const RAMP_COLORS = ['#f2f4f7', '#d4e4f7', '#7aaee8', '#0b356b'];
 
 function styleForScore(score: number): { bg: string; color: string; label: string } {
-  if (score >= 4) return { bg: '#143a52', color: '#ffffff', label: 'Väga hea' };
-  if (score === 3) return { bg: '#7baac2', color: '#161616', label: 'Hea' };
-  if (score === 2) return { bg: '#d5e4eb', color: '#161616', label: 'Piiratud' };
-  return { bg: '#f3f1ec', color: '#4a463f', label: 'Nõrk' };
+  if (score >= 4) return { bg: '#0b356b', color: '#ffffff', label: 'Väga hea' };
+  if (score === 3) return { bg: '#7aaee8', color: '#111214', label: 'Hea' };
+  if (score === 2) return { bg: '#d4e4f7', color: '#111214', label: 'Piiratud' };
+  return { bg: '#f2f4f7', color: '#3d4248', label: 'Nõrk' };
 }
 
 export const PlanNeedsMatrix: React.FC<PlanNeedsMatrixProps> = ({
@@ -126,16 +126,16 @@ export const PlanNeedsMatrix: React.FC<PlanNeedsMatrixProps> = ({
 
   return (
     <section className="editorial-section" id="plan-matrix" aria-labelledby="plan-matrix-heading">
-      <div className="eyebrow">
-        {pick(lang, 'Fig. 2 / Plans × Needs Matrix', 'Joonis 2 / Pakettide × Vajaduste Maatriks')}
+      <div className="section-head-row">
+        <span className="gate-code-tag">03</span>
+        <h2 id="plan-matrix-heading" className="h2-title">
+          {pick(
+            lang,
+            `No single plan wins all ${visibleColumns.length} categories`,
+            `Ükski üksik pakett ei võida kõigis ${visibleColumns.length} kategoorias`
+          )}
+        </h2>
       </div>
-      <h2 id="plan-matrix-heading" className="h2-title" style={{ marginTop: 6 }}>
-        {pick(
-          lang,
-          `No single plan wins all ${visibleColumns.length} categories`,
-          `Ükski üksik pakett ei võida kõigis ${visibleColumns.length} kategoorias`
-        )}
-      </h2>
       <p className="section-subtitle">
         {lang === 'en' ? (
           <>

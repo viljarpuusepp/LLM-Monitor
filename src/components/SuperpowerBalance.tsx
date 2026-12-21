@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import type { ModelRecord, RegionBloc } from '../types/llm';
 import {
   BLOC_COLORS,
@@ -43,6 +43,8 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
   onSelectModel,
 }) => {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [focusedIdx, setFocusedIdx] = useState<number | null>(null);
+  const periodRefs = useRef<Array<SVGRectElement | null>>([]);
 
   const summary = useMemo(() => computeSuperpowerSummaries(models, lang), [models, lang]);
   const timeline = useMemo(() => computeFrontierRaceTimeline(models), [models]);
@@ -177,12 +179,12 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
       id="superpowers-section"
       aria-labelledby="superpowers-heading"
     >
-      <div className="eyebrow">
-        {pick(lang, 'Fig. 2 / Geopolitical Frontier', 'Joonis 2 / Geopoliitiline jõuvahekord')}
+      <div className="section-head-row">
+        <span className="gate-code-tag">02</span>
+        <h2 id="superpowers-heading" className="h2-title">
+          {headingText}
+        </h2>
       </div>
-      <h2 id="superpowers-heading" className="h2-title" style={{ marginTop: 6 }}>
-        {headingText}
-      </h2>
       <p className="section-subtitle">
         {lang === 'en' ? (
           <>
@@ -238,7 +240,7 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
               )}
               {activePt.eu !== null && (
                 <span style={{ color: BLOC_TEXT_COLORS['EU / Europe'] }}>
-                  EU {activePt.eu.toFixed(1)}
+                  {pick(lang, 'EU', 'EL')} {activePt.eu.toFixed(1)}
                 </span>
               )}
               {activePt.usaMinusChina !== null && (
@@ -250,11 +252,19 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
           )}
         </div>
 
+        <div className="mobile-scroll-cue" aria-hidden="true">
+          {pick(
+            lang,
+            '← Swipe chart horizontally to view full timeline →',
+            '← Keri ajajoont horisontaalselt →'
+          )}
+        </div>
+
         <div className="chart-wrapper" style={{ marginTop: 8 }}>
           <svg
             className="race-svg"
             viewBox={`0 0 ${W} ${H}`}
-            role="img"
+            role="group"
             aria-label={pick(
               lang,
               'Line chart comparing peak Epoch Capabilities Index of USA, China, EU/Europe, and UAE from 2023 to late 2026',
@@ -271,16 +281,17 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
                     y1={py}
                     x2={W - pad.right}
                     y2={py}
-                    stroke="#e8e3d9"
-                    strokeWidth={1}
+                    stroke="#e3e6ea"
+                    strokeWidth={1.2}
                   />
                   <text
                     x={pad.left - 10}
                     y={py + 4}
                     textAnchor="end"
-                    fontFamily="IBM Plex Mono, monospace"
-                    fontSize={12}
-                    fill="#4a463f"
+                    fontFamily="Chivo Mono, monospace"
+                    fontSize={13.5}
+                    fontWeight={600}
+                    fill="#111214"
                   >
                     {v}
                   </text>
@@ -291,6 +302,7 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
             {timeline.map((pt, i) => {
               const px = xPos(i);
               const isHov = hoveredIdx === i;
+              const activeTabIdx = focusedIdx ?? timeline.length - 1;
               const colW = timeline.length > 1 ? plotW / (timeline.length - 1) : plotW;
               return (
                 <g key={pt.period}>
@@ -300,7 +312,7 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
                       y1={pad.top}
                       x2={px}
                       y2={pad.top + plotH}
-                      stroke="#b9b1a2"
+                      stroke="#8f969e"
                       strokeWidth={1.2}
                       strokeDasharray="3 3"
                     />
@@ -309,24 +321,30 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
                     x={px}
                     y={pad.top + plotH + 22}
                     textAnchor="middle"
-                    fontFamily="IBM Plex Mono, monospace"
-                    fontSize={12}
-                    fontWeight={isHov ? 700 : 500}
-                    fill={isHov ? '#161616' : '#4a463f'}
+                    fontFamily="Chivo Mono, monospace"
+                    fontSize={13.5}
+                    fontWeight={isHov ? 700 : 600}
+                    fill={isHov ? '#111214' : '#3d4248'}
                   >
                     {pt.period}
                   </text>
                   <rect
+                    ref={(el) => {
+                      periodRefs.current[i] = el;
+                    }}
                     x={px - colW / 2}
                     y={pad.top}
                     width={colW}
                     height={plotH}
                     fill="transparent"
-                    tabIndex={0}
+                    tabIndex={i === activeTabIdx ? 0 : -1}
                     role="button"
                     aria-label={`${pt.period}: USA ${pt.usa?.toFixed(1) ?? '—'}, ${pick(lang, 'China', 'Hiina')} ${pt.china?.toFixed(1) ?? '—'}, ${pick(lang, 'EU', 'EL')} ${pt.eu?.toFixed(1) ?? '—'}`}
                     onMouseEnter={() => setHoveredIdx(i)}
-                    onFocus={() => setHoveredIdx(i)}
+                    onFocus={() => {
+                      setFocusedIdx(i);
+                      setHoveredIdx(i);
+                    }}
                     onBlur={() => setHoveredIdx(null)}
                     onClick={() => setHoveredIdx(i)}
                     onKeyDown={(e) => {
@@ -335,6 +353,25 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
                         setHoveredIdx(i);
                       } else if (e.key === 'Escape') {
                         setHoveredIdx(null);
+                      } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        const next = (i + 1) % timeline.length;
+                        setFocusedIdx(next);
+                        periodRefs.current[next]?.focus();
+                      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        const prev = (i - 1 + timeline.length) % timeline.length;
+                        setFocusedIdx(prev);
+                        periodRefs.current[prev]?.focus();
+                      } else if (e.key === 'Home') {
+                        e.preventDefault();
+                        setFocusedIdx(0);
+                        periodRefs.current[0]?.focus();
+                      } else if (e.key === 'End') {
+                        e.preventDefault();
+                        const last = timeline.length - 1;
+                        setFocusedIdx(last);
+                        periodRefs.current[last]?.focus();
                       }
                     }}
                     style={{ cursor: 'pointer' }}
@@ -348,8 +385,8 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
               y1={pad.top + plotH}
               x2={W - pad.right}
               y2={pad.top + plotH}
-              stroke="#161616"
-              strokeWidth={1.2}
+              stroke="#111214"
+              strokeWidth={2}
             />
 
             {seriesMeta.map((s) => (
@@ -390,13 +427,13 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
                 key={lbl.key}
                 x={W - pad.right + 12}
                 y={lbl.y + 4}
-                fontFamily="IBM Plex Sans, sans-serif"
-                fontSize={12.5}
-                fontWeight={600}
+                fontFamily="Archivo, sans-serif"
+                fontSize={13.5}
+                fontWeight={700}
                 fill={lbl.textColor}
               >
                 {lbl.label}{' '}
-                <tspan fontFamily="IBM Plex Mono, monospace" fontSize={12} fontWeight={600}>
+                <tspan fontFamily="Chivo Mono, monospace" fontSize={13.5} fontWeight={600}>
                   {lbl.val.toFixed(1)}
                 </tspan>
               </text>
@@ -405,9 +442,9 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
             <text
               x={pad.left + 8}
               y={H - 8}
-              fontFamily="IBM Plex Mono, monospace"
-              fontSize={11.5}
-              fill="#4a463f"
+              fontFamily="Chivo Mono, monospace"
+              fontSize={13.5}
+              fill="#3d4248"
             >
               {pick(
                 lang,
@@ -464,7 +501,7 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
             >
               <div className="bloc-card-head">
                 <div>
-                  <span className="bloc-code mono" style={{ color: textColor }}>
+                  <span className="bloc-code mono">
                     {b.shortCode}
                   </span>
                   <h3 className="h3-title" style={{ display: 'inline', marginLeft: 8 }}>
@@ -502,8 +539,8 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
                   }}
                 >
                   {isActiveFilter
-                    ? pick(lang, 'Clear Fig. 1 filter', 'Eemalda filter')
-                    : pick(lang, `Filter Fig. 1: ${displayBloc} ↑`, `Filtreeri: ${displayBloc} ↑`)}
+                    ? pick(lang, 'Clear 01 Pareto filter', 'Eemalda 01 Pareto filter')
+                    : pick(lang, `Filter 01 Pareto: ${displayBloc} ↑`, `Filtreeri 01 Pareto: ${displayBloc} ↑`)}
                 </button>
 
                 {b.topModel && (
@@ -560,9 +597,13 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
         aria-label={pick(lang, 'Legacy and absent powers', 'Varasemad ja puuduvad suurriigid')}
       >
         {tailBlocs.map((b) => (
-          <div key={b.bloc} className="absent-row" role="listitem">
+          <div
+            key={b.bloc}
+            className={`absent-row ${b.count === 0 ? 'zero-presence' : ''}`}
+            role="listitem"
+          >
             <div className="absent-row-top">
-              <strong style={{ fontFamily: 'var(--font-display)', fontSize: 15 }}>
+              <strong style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 700 }}>
                 {blocDisplayName(b.bloc, lang)}
               </strong>
               <span className={`badge ${b.count === 0 ? 'badge-neutral' : 'badge-amber'}`}>

@@ -174,23 +174,46 @@ export const NewModelsRadar: React.FC<NewModelsRadarProps> = ({
 
   const sortArrow = (active: boolean, dir: 'asc' | 'desc') =>
     active ? (
-      <span aria-hidden="true" style={{ color: 'var(--accent-closed)' }}>
+      <span aria-hidden="true" style={{ color: 'var(--sign-yellow)' }}>
         {dir === 'asc' ? '▲' : '▼'}
       </span>
     ) : null;
 
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (
+      e.key === 'ArrowRight' ||
+      e.key === 'ArrowLeft' ||
+      e.key === 'Home' ||
+      e.key === 'End'
+    ) {
+      e.preventDefault();
+      const nextTab =
+        e.key === 'Home'
+          ? 'recent'
+          : e.key === 'End'
+            ? 'catalog'
+            : activeTab === 'recent'
+              ? 'catalog'
+              : 'recent';
+      setActiveTab(nextTab);
+      window.setTimeout(() => {
+        document.getElementById(`tab-${nextTab}`)?.focus();
+      }, 0);
+    }
+  };
+
   return (
     <section className="editorial-section" id="radar-section" aria-labelledby="radar-heading">
-      <div className="eyebrow">
-        {pick(lang, 'Fig. 4 / Live Model Feed & Catalog', 'Joonis 4 / Uute mudelite radar & kataloog')}
+      <div className="section-head-row">
+        <span className="gate-code-tag">04</span>
+        <h2 id="radar-heading" className="h2-title">
+          {pick(
+            lang,
+            'New releases radar and searchable benchmark catalog',
+            'Uute mudelite radar ja otsitav kataloog'
+          )}
+        </h2>
       </div>
-      <h2 id="radar-heading" className="h2-title" style={{ marginTop: 6 }}>
-        {pick(
-          lang,
-          'New releases radar and searchable benchmark catalog',
-          'Uute mudelite radar ja otsitav kataloog'
-        )}
-      </h2>
       <p className="section-subtitle">
         {pick(
           lang,
@@ -211,8 +234,10 @@ export const NewModelsRadar: React.FC<NewModelsRadarProps> = ({
             id="tab-recent"
             aria-controls="panel-recent"
             aria-selected={activeTab === 'recent'}
+            tabIndex={activeTab === 'recent' ? 0 : -1}
             className={`seg-btn ${activeTab === 'recent' ? 'active' : ''}`}
             onClick={() => setActiveTab('recent')}
+            onKeyDown={handleTabKeyDown}
           >
             {pick(
               lang,
@@ -226,8 +251,10 @@ export const NewModelsRadar: React.FC<NewModelsRadarProps> = ({
             id="tab-catalog"
             aria-controls="panel-catalog"
             aria-selected={activeTab === 'catalog'}
+            tabIndex={activeTab === 'catalog' ? 0 : -1}
             className={`seg-btn ${activeTab === 'catalog' ? 'active' : ''}`}
             onClick={() => setActiveTab('catalog')}
+            onKeyDown={handleTabKeyDown}
           >
             {pick(
               lang,
@@ -243,6 +270,7 @@ export const NewModelsRadar: React.FC<NewModelsRadarProps> = ({
               <SearchIcon size={14} />
             </span>
             <input
+              id="radar-search-input"
               type="search"
               aria-label={pick(
                 lang,
@@ -267,7 +295,7 @@ export const NewModelsRadar: React.FC<NewModelsRadarProps> = ({
                 : pick(lang, `Export CSV (${models.length})`, `Ekspordi CSV (${models.length})`)}
             </span>
           </button>
-          <span className="skip-link" role="status" aria-live="polite">
+          <span className="sr-only" role="status" aria-live="polite">
             {csvFeedback
               ? pick(lang, `Exported ${models.length} models to CSV.`, `${models.length} mudelit eksporditi CSV-faili.`)
               : ''}

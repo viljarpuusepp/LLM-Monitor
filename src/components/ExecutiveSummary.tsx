@@ -44,7 +44,7 @@ export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({
 
   return (
     <section
-      className="editorial-section"
+      className="editorial-section tinted-band"
       id="summary-section"
       aria-labelledby="summary-heading"
     >
@@ -65,8 +65,8 @@ export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({
                 <strong>OpenRouter</strong> and <strong>Models.dev</strong> (
                 <strong>{counts.pricedBenchmarked}</strong> priced matches) plus Estonian language
                 scores from <strong>EKI Mõõdupuu</strong>. ECI places diverse tests onto one
-                IRT-calibrated scale, and blended price applies the standard 3:1 input-to-output
-                ratio per million tokens.
+                IRT-calibrated scale (common difficulty scale), and blended price applies the
+                standard 3:1 input-to-output ratio per million tokens.
               </p>
               <p className="summary-prose">
                 Audited frontier AI is heavily concentrated: the <strong>USA</strong> (
@@ -93,8 +93,8 @@ export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({
                 <strong>OpenRouterist</strong> ja <strong>Models.dev-ist</strong> (
                 <strong>{counts.pricedBenchmarked}</strong> hinnastatud mudelit) ning lisab{' '}
                 <strong>EKI mõõdupuu</strong> eesti keele skoorid. ECI koondab testid ühele
-                IRT-skaalale ja segahind kasutab standardset 3:1 sisendi-väljundi suhet miljoni
-                tokeni kohta.
+                IRT-raskusskaalale ja segahind kasutab standardset 3:1 sisendi-väljundi suhet
+                miljoni tokeni kohta.
               </p>
               <p className="summary-prose">
                 Auditeeritud tipp-AI on tugevalt koondunud: <strong>USA</strong> (
@@ -118,8 +118,13 @@ export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({
           className="summary-meta-box"
           aria-label={pick(lang, 'Dataset specifications', 'Andmestiku parameetrid')}
         >
-          <div className="eyebrow">
-            {pick(lang, 'Scope & Methodology', 'Ulatus & Metoodika')}
+          <div className="section-head-row" style={{ marginBottom: 4 }}>
+            <span className="gate-code-tag yellow">
+              {pick(lang, 'SCOPE', 'ULATUS')}
+            </span>
+            <strong style={{ fontSize: 13.5 }}>
+              {pick(lang, 'Methodology', 'Metoodika')}
+            </strong>
           </div>
           <ul className="summary-meta-list">
             <li>
@@ -132,7 +137,9 @@ export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({
               <span className="summary-meta-key">
                 {pick(lang, 'Price Formula', 'Hinnavalem')}
               </span>
-              <span className="summary-meta-val mono">(3×In + 1×Out) / 4</span>
+              <span className="summary-meta-val mono">
+                {pick(lang, '(3×In + 1×Out) / 4', '(3×sisend + 1×väljund) / 4')}
+              </span>
             </li>
             <li>
               <span className="summary-meta-key">

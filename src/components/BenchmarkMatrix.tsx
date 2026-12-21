@@ -19,7 +19,35 @@ interface BenchmarkMatrixProps {
 
 type SortKey = 'eci' | 'price' | 'name' | string;
 
-const RAMP_COLORS = ['#f3f1ec', '#d5e4eb', '#7baac2', '#2e6b8a', '#143a52'];
+const RAMP_COLORS = ['#f2f4f7', '#d4e4f7', '#7aaee8', '#1a63b8', '#0b356b'];
+
+const BENCHMARK_DESCRIPTIONS_ET: Record<string, string> = {
+  gpqa_diamond:
+    'Kraadiõppe taseme bioloogia-, füüsika- ja keemiaküsimused, mille on koostanud erialaeksperdid.',
+  otis_aime:
+    'Olümpiaaditaseme võistlusmatemaatika ülesanded AIME eksami formaadis.',
+  frontiermath_1_3:
+    'Privaatsed, lekkevastased uurimistaseme matemaatikaülesanded (tasemed 1–3).',
+  frontiermath_t4:
+    'Kõige raskem privaatne FrontierMath tase, mis nõuab mitmesammulist matemaatilist loovust.',
+  apex_agents:
+    'Pika horisondiga mitmesammulised agentide töövood tööriistade ja professionaalsete ülesannete vahel.',
+  simpleqa_verified:
+    'Lühikeste faktiküsimuste test, mis mõõdab tõepärasust ja hallutsinatsioonikindlust.',
+  arc_agi_2:
+    'Uudsed visuaal-sümboolsed arutlusmõistatused, mida ei saa meeldejätmisega lahendada.',
+  simplebench:
+    'Kavalad igapäevased ruumilise, ajalise, sotsiaalse ja keelelise mõtlemise ülesanded.',
+  eki_et:
+    'Eesti Keele Instituudi (EKI) koondindeks 7 eesti keele testi põhjal (grammatika, terminoloogia, idioomid, faktid, hallutsinatsioonid, propaganda).',
+};
+
+function localizeBenchmarkDesc(b: BenchmarkDef, lang: Lang): string {
+  if (lang === 'et' && BENCHMARK_DESCRIPTIONS_ET[b.id]) {
+    return BENCHMARK_DESCRIPTIONS_ET[b.id];
+  }
+  return b.description;
+}
 
 function localizeDomain(domain: string, lang: Lang): string {
   if (lang === 'en') return domain;
@@ -37,11 +65,11 @@ function localizeDomain(domain: string, lang: Lang): string {
 }
 
 function cellStyleForRatio(ratio: number): { bg: string; color: string } {
-  if (ratio >= 0.85) return { bg: '#143a52', color: '#ffffff' };
-  if (ratio >= 0.68) return { bg: '#2e6b8a', color: '#ffffff' };
-  if (ratio >= 0.48) return { bg: '#7baac2', color: '#161616' };
-  if (ratio >= 0.25) return { bg: '#d5e4eb', color: '#161616' };
-  return { bg: '#f3f1ec', color: '#4a463f' };
+  if (ratio >= 0.85) return { bg: '#0b356b', color: '#ffffff' };
+  if (ratio >= 0.68) return { bg: '#1a63b8', color: '#ffffff' };
+  if (ratio >= 0.48) return { bg: '#7aaee8', color: '#111214' };
+  if (ratio >= 0.25) return { bg: '#d4e4f7', color: '#111214' };
+  return { bg: '#f2f4f7', color: '#3d4248' };
 }
 
 export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
@@ -144,16 +172,16 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
 
   return (
     <section className="editorial-section" id="matrix-section" aria-labelledby="matrix-heading">
-      <div className="eyebrow">
-        {pick(lang, 'Fig. 3 / Capability Matrix', 'Joonis 3 / Võimekustestide maatriks')}
+      <div className="section-head-row">
+        <span className="gate-code-tag">03</span>
+        <h2 id="matrix-heading" className="h2-title">
+          {pick(
+            lang,
+            'Similar overall ECI scores mask sharp specialist trade-offs across domains',
+            'Sarnane üldine ECI skoor peidab suuri erinevusi üksiktestide lõikes'
+          )}
+        </h2>
       </div>
-      <h2 id="matrix-heading" className="h2-title" style={{ marginTop: 6 }}>
-        {pick(
-          lang,
-          'Similar overall ECI scores mask sharp specialist trade-offs across domains',
-          'Sarnane üldine ECI skoor peidab suuri erinevusi üksiktestide lõikes'
-        )}
-      </h2>
       <p className="section-subtitle">
         {lang === 'en' ? (
           <>
@@ -247,7 +275,7 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
               className="btn btn-sm"
               onClick={() => scrollToSection('pareto-section')}
             >
-              {pick(lang, 'Jump to Fig. 1 ↑', 'Hüppa joonisele 1 ↑')}
+              {pick(lang, 'Jump to 01 Pareto ↑', 'Hüppa 01 Paretole ↑')}
             </button>
             <button
               type="button"
@@ -281,7 +309,7 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
                       </span>
                     )}
                     <span className="th-domain">
-                      {pick(lang, 'Click model to sync Fig. 1', 'Klõpsa mudelil Fig. 1 sünk.')}
+                      {pick(lang, 'Click model to sync 01 Pareto', 'Klõpsa 01 Pareto sünk.')}
                     </span>
                   </button>
                 </th>
@@ -326,7 +354,7 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
                     key={b.id}
                     className={sortKey === b.id ? 'sorted' : ''}
                     aria-sort={ariaSortFor(b.id)}
-                    title={`${b.description} (n=${b.coverage})`}
+                    title={`${localizeBenchmarkDesc(b, lang)} (n=${b.coverage})`}
                   >
                     <button
                       type="button"
@@ -352,7 +380,6 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
                   <tr
                     key={m.id}
                     className={isSelected ? 'selected-row' : undefined}
-                    aria-selected={isSelected}
                     onClick={() => onSelectModel(isSelected ? null : m.id)}
                   >
                     <td className="cell-model">
@@ -473,8 +500,8 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
                 width: 14,
                 height: 12,
                 borderRadius: 1,
-                border: '1.5px solid #161616',
-                background: '#143a52',
+                border: '2px solid #111214',
+                background: '#0b356b',
               }}
             />
             {pick(lang, 'Cohort column leader', 'Veeru liider')}
@@ -502,7 +529,7 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
               <span className="mono" style={{ fontSize: 11, color: 'var(--ink-secondary)' }}>
                 ({localizeDomain(b.domain, lang)} · n={b.coverage})
               </span>
-              <div>{b.description}</div>
+              <div>{localizeBenchmarkDesc(b, lang)}</div>
             </div>
           ))}
         </div>

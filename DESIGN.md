@@ -1,144 +1,138 @@
 ---
 name: FrontierLens & Plan Advisor
-description: Broadsheet data-journalism design system for automated LLM capability monitoring and plan quota guidance.
+description: High-contrast international wayfinding design system for automated LLM capability monitoring and plan quota guidance.
+world: "wayfinding-cartography-signage-terminal-yellow-wayfinding"
 colors:
-  prussian-navy: "#1d4e89"
-  prussian-navy-deep: "#12335b"
-  prussian-navy-tint: "#e5eff8"
-  prussian-navy-soft: "#f0f5fa"
-  editorial-vermilion: "#c84b31"
-  editorial-vermilion-deep: "#8f2f1b"
-  editorial-vermilion-tint: "#fae8e4"
-  editorial-vermilion-soft: "#fdf4f2"
-  ochre-brass: "#b57c14"
-  ochre-brass-light: "#e6c681"
-  ochre-brass-tint: "#fbf2df"
-  ochre-brass-ink: "#7c520a"
-  archival-paper: "#f6f4ef"
-  figure-plate: "#ffffff"
-  warm-linen: "#ece8df"
-  parchment-rule: "#dcd6ca"
-  warm-stone: "#b9b1a2"
-  carbon-ink: "#161616"
-  warm-charcoal: "#4a463f"
-  muted-sepia: "#736d63"
-  dot-muted: "#c9c3b8"
-  ramp-0: "#f3f1ec"
-  ramp-1: "#d5e4eb"
-  ramp-2: "#7baac2"
-  ramp-3: "#2e6b8a"
-  ramp-4: "#143a52"
+  sign-yellow: "#f5c400"
+  sign-yellow-tint: "#fff6cc"
+  sign-yellow-ink: "#6e5200"
+  sign-yellow-deep: "#b88a00"
+  sign-black: "#111214"
+  panel-frame: "#1a1d21"
+  optical-white: "#ffffff"
+  surface-gray: "#f2f3f5"
+  divider-gray: "#d5d9de"
+  rule-gray: "#8f969e"
+  ink-secondary: "#3d4248"
+  ink-muted: "#555c65"
+  dot-muted: "#c2c8d0"
+  cobalt: "#0057b8"
+  cobalt-deep: "#003e85"
+  cobalt-tint: "#e6f0fa"
+  cobalt-soft: "#f0f6fc"
+  signal-vermilion: "#d9381e"
+  signal-vermilion-deep: "#a32410"
+  signal-vermilion-tint: "#fceae6"
+  signal-vermilion-soft: "#fef4f2"
+  ramp-0: "#f2f4f7"
+  ramp-1: "#d4e4f7"
+  ramp-2: "#7aaee8"
+  ramp-3: "#1a63b8"
+  ramp-4: "#0b356b"
 typography:
   display:
-    fontFamily: "Newsreader, Georgia, Times New Roman, serif"
-    fontSize: "clamp(32px, 4vw, 48px)"
-    fontWeight: 600
-    lineHeight: 1.06
-    letterSpacing: "-0.025em"
-  headline:
-    fontFamily: "Newsreader, Georgia, Times New Roman, serif"
-    fontSize: "clamp(22px, 2.3vw, 27px)"
-    fontWeight: 600
-    lineHeight: 1.2
-    letterSpacing: "-0.018em"
-  title:
-    fontFamily: "Newsreader, Georgia, Times New Roman, serif"
-    fontSize: "16.5px"
-    fontWeight: 600
-    lineHeight: 1.25
-    letterSpacing: "-0.01em"
-  body:
-    fontFamily: "IBM Plex Sans, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-    fontSize: "14px"
-    fontWeight: 400
-    lineHeight: 1.55
-  prose:
-    fontFamily: "IBM Plex Sans, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-    fontSize: "15px"
-    fontWeight: 400
-    lineHeight: 1.68
-  eyebrow:
-    fontFamily: "IBM Plex Mono, ui-monospace, Cascadia Mono, Consolas, monospace"
-    fontSize: "10.5px"
-    fontWeight: 600
-    letterSpacing: "0.1em"
-  mono-kpi:
-    fontFamily: "IBM Plex Mono, ui-monospace, Cascadia Mono, Consolas, monospace"
-    fontSize: "clamp(24px, 2.5vw, 31px)"
-    fontWeight: 600
+    fontFamily: "Archivo, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+    fontSize: "clamp(24px, 2.5vw, 30px)"
+    fontWeight: 800
     lineHeight: 1.1
     letterSpacing: "-0.025em"
+  headline:
+    fontFamily: "Archivo, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+    fontSize: "clamp(21px, 2.2vw, 26px)"
+    fontWeight: 800
+    lineHeight: 1.16
+    letterSpacing: "-0.022em"
+  title:
+    fontFamily: "Archivo, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+    fontSize: "16px"
+    fontWeight: 700
+    lineHeight: 1.22
+    letterSpacing: "-0.012em"
+  body:
+    fontFamily: "Archivo, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.5
+  prose:
+    fontFamily: "Archivo, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+    fontSize: "14.5px"
+    fontWeight: 400
+    lineHeight: 1.65
+  label:
+    fontFamily: "Archivo, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+    fontSize: "11px"
+    fontWeight: 800
+    letterSpacing: "0.06em"
+  mono-kpi:
+    fontFamily: "Chivo Mono, ui-monospace, Cascadia Mono, Consolas, monospace"
+    fontSize: "38px"
+    fontWeight: 600
+    lineHeight: 1.02
+    letterSpacing: "-0.04em"
     fontFeature: "tnum"
   mono-data:
-    fontFamily: "IBM Plex Mono, ui-monospace, Cascadia Mono, Consolas, monospace"
+    fontFamily: "Chivo Mono, ui-monospace, Cascadia Mono, Consolas, monospace"
     fontSize: "12px"
     fontWeight: 600
     fontFeature: "tnum"
 rounded:
-  xs: "2px"
-  sm: "3px"
-  md: "4px"
+  xs: "0px"
+  sm: "2px"
+  md: "2px"
 spacing:
-  shell-max: "1280px"
-  shell-pad-x: "28px"
-  section-y: "34px"
-  plate-y: "18px"
-  plate-x: "20px"
-  grid-gap: "24px"
+  shell-max: "1440px"
+  pad-x: "28px"
+  overhead-h: "60px"
+  section-y: "32px"
+  rail-w: "300px"
   control-gap: "6px"
 components:
   button-default:
-    backgroundColor: "{colors.figure-plate}"
-    textColor: "{colors.carbon-ink}"
+    backgroundColor: "{colors.optical-white}"
+    textColor: "{colors.sign-black}"
     rounded: "{rounded.xs}"
     padding: "6px 12px"
-  button-default-hover:
-    backgroundColor: "{colors.warm-linen}"
-    textColor: "{colors.carbon-ink}"
   button-primary:
-    backgroundColor: "{colors.carbon-ink}"
-    textColor: "{colors.archival-paper}"
+    backgroundColor: "{colors.sign-black}"
+    textColor: "{colors.sign-yellow}"
     rounded: "{rounded.xs}"
     padding: "6px 12px"
-  button-primary-hover:
-    backgroundColor: "#2e2c28"
-    textColor: "{colors.archival-paper}"
   button-small:
-    backgroundColor: "{colors.figure-plate}"
-    textColor: "{colors.carbon-ink}"
+    backgroundColor: "{colors.optical-white}"
+    textColor: "{colors.sign-black}"
     rounded: "{rounded.xs}"
     padding: "4px 10px"
-  segmented-item-active:
-    backgroundColor: "{colors.carbon-ink}"
-    textColor: "{colors.archival-paper}"
-    padding: "5px 10px"
-  chip-active:
-    backgroundColor: "{colors.carbon-ink}"
-    textColor: "{colors.archival-paper}"
+  gate-code-tag:
+    backgroundColor: "{colors.sign-black}"
+    textColor: "{colors.sign-yellow}"
     rounded: "{rounded.xs}"
-    padding: "7px 11px"
+    padding: "3px 8px"
+  overhead-bar:
+    backgroundColor: "{colors.sign-yellow}"
+    textColor: "{colors.sign-black}"
+    height: "60px"
+    padding: "8px 28px"
+  dark-filter-strip:
+    backgroundColor: "{colors.sign-black}"
+    textColor: "{colors.optical-white}"
+    padding: "10px 28px"
+  side-stat-yellow:
+    backgroundColor: "{colors.sign-yellow}"
+    textColor: "{colors.sign-black}"
+    padding: "16px 20px"
   badge-closed:
-    backgroundColor: "{colors.prussian-navy-tint}"
-    textColor: "{colors.prussian-navy-deep}"
+    backgroundColor: "{colors.cobalt-tint}"
+    textColor: "{colors.cobalt-deep}"
     rounded: "{rounded.xs}"
-    padding: "1px 6px"
+    padding: "2px 6px"
   badge-open:
-    backgroundColor: "{colors.editorial-vermilion-tint}"
-    textColor: "{colors.editorial-vermilion-deep}"
+    backgroundColor: "{colors.signal-vermilion-tint}"
+    textColor: "{colors.signal-vermilion-deep}"
     rounded: "{rounded.xs}"
-    padding: "1px 6px"
-  badge-signal:
-    backgroundColor: "{colors.ochre-brass-tint}"
-    textColor: "{colors.ochre-brass-ink}"
-    rounded: "{rounded.xs}"
-    padding: "1px 6px"
-  figure-plate:
-    backgroundColor: "{colors.figure-plate}"
-    rounded: "{rounded.sm}"
-    padding: "18px 20px 14px"
+    padding: "2px 6px"
   tooltip:
-    backgroundColor: "{colors.carbon-ink}"
-    textColor: "{colors.archival-paper}"
+    backgroundColor: "{colors.sign-black}"
+    textColor: "{colors.optical-white}"
     rounded: "{rounded.xs}"
     padding: "12px 14px"
 ---
@@ -147,133 +141,123 @@ components:
 
 ## Overview
 
-**Creative North Star: "The Broadsheet Observatory"**
+**Creative North Star: "Terminal Signage"**
 
-FrontierLens and Plan Advisor are styled as a printed analytical broadsheet and scientific archive sheet — merging classical data journalism with academic rigor. Rather than imitating a SaaS control panel, the system places prose, ledger numbers, and interactive plates directly on warm archival paper, separated by crisp ink rules so every figure reads cleanly both on a laptop and across a 16:9 classroom projector.
+FrontierLens and Plan Advisor borrow the discipline of international airport overhead wayfinding: bold yellow navigation bands that stay legible from the back row of a lecture hall, matte black control strips housing crisp inset code chips, and stark white data canvases built for daylight and 16:9 classroom projection. The system replaces cream-paper editorial blog layouts, serif headlines, and 4-box SaaS KPI templates with an immediate chart-first workbench.
 
-Visual restraint is structural, not decorative. Pure white is reserved exclusively for data plates and structured tables so charts command immediate optical contrast against the paper canvas. Generic SaaS card soup, neon or purple gradients, decorative drop shadows, and rounded pill-card grids are explicitly rejected; semantic color appears only when encoding real model origin, licensing weight class, highlight state, or sequential benchmark performance.
+Every color earns a single functional job. Schiphol Yellow belongs strictly to wayfinding bars, active dark-strip toggles, highlight lead blocks, and focus callouts. Cobalt encodes closed-weight US frontier models, Signal Vermilion encodes open-weight challenger models, and Sign Black anchors every structural border, inset score badge, and tooltip surface.
 
 **Key Characteristics:**
-- Warm archival paper canvas (`#f6f4ef`) paired with strict white figure plates (`#ffffff`) reserved for charts and tables.
-- Flat broadsheet hierarchy built with crisp `1px`, `1.5px`, `2px`, and `3px` ink rules — zero decorative shadows outside floating hover tooltips.
-- Three-voice editorial typography pairing optical serif display (`Newsreader`), neutral humanist body (`IBM Plex Sans`), and tabular monospace figures (`IBM Plex Mono`).
-- Colorblind-safe dual-accent semantic encoding (`Prussian Navy` `#1d4e89` vs. `Editorial Vermilion` `#c84b31`) reinforced by distinct marker geometry and diagonal hatching for missing data (`— ≠ 0%`).
+- Committed `60px` Schiphol Yellow (`#f5c400`) overhead bar paired with a matte Sign Black (`#111214`) filter strip and `1fr 300px` hero workbench putting the live Pareto plot above the fold.
+- Stark Optical White (`#ffffff`) working canvas and Surface Gray (`#f2f3f5`) telemetry rail separated by crisp `2px` and `3px` Sign Black rules.
+- Grotesque-plus-mono pairing (`Archivo` `500–800` + `Chivo Mono` `500–600` tabular figures) designed for rapid scanning at desktop and classroom-projection distances.
+- Colorblind-safe Cobalt (`#0057b8`) circles vs. Signal Vermilion (`#d9381e`) rotated diamonds with diagonal hatching for missing data (`— ≠ 0%`).
 
 ## Colors
 
-A restrained, colorblind-safe archival palette where semantic accents separate model blocs and weights while warm neutrals carry all structure and prose.
+A daylight-first, ultra-high-contrast palette where signage yellow guides navigation, stark black builds structure, and cobalt-vs-vermilion encodes model weight class.
 
 ### Primary
-- **Prussian Navy** (`#1d4e89`): Encodes USA and closed-weight frontier models, active links, keyboard focus rings (`2px solid #1d4e89`), and live sync dots. Paired with **Prussian Navy Deep** (`#12335b`) for text on tints, **Prussian Navy Tint** (`#e5eff8`) for closed-model badges and sorted column headers, and **Prussian Navy Soft** (`#f0f5fa`) for live status pills.
+- **Sign Yellow** (`#f5c400`): Overhead navigation bar, active dark-strip segmented buttons, lead Peak ECI telemetry block, sorted matrix column headers, and primary CTA text on Sign Black. Paired with **Sign Yellow Tint** (`#fff6cc`) for offline/EDU/selection banners, **Sign Yellow Ink** (`#6e5200`) for accessible text on light grounds, and **Sign Yellow Deep** (`#b88a00`) for EU chart strokes.
 
 ### Secondary
-- **Editorial Vermilion** (`#c84b31`): Encodes China and open-weight challenger models as well as open-share bar segments. Paired with **Editorial Vermilion Deep** (`#8f2f1b`) for eyebrows, section kickers, reset actions, and text inside open-weight badges, **Editorial Vermilion Tint** (`#fae8e4`) for open-model badge fills, and **Editorial Vermilion Soft** (`#fdf4f2`) for subtle challenger highlights.
+- **Cobalt** (`#0057b8`): Encodes USA and closed-weight frontier models, closed Pareto board score badges, and focus outlines (`2px solid #0057b8`). Paired with **Cobalt Deep** (`#003e85`) for text on tints, **Cobalt Tint** (`#e6f0fa`) for closed badges, and **Cobalt Soft** (`#f0f6fc`) for subtle fills.
 
 ### Tertiary
-- **Ochre Brass** (`#b57c14`): Marks EU attribution, active cross-linked selection borders, tooltip top rules, and student/EDU callout accents. Paired with **Ochre Brass Tint** (`#fbf2df`) for selected table rows, active bloc filters, and alert callouts, and **Ochre Brass Ink** (`#7c520a`) for accessible dark text on ochre tints.
+- **Signal Vermilion** (`#d9381e`): Encodes China and open-weight challenger models and open Pareto board score badges. Paired with **Signal Vermilion Deep** (`#a32410`) for accessible text on white, **Signal Vermilion Tint** (`#fceae6`) for open badges, and **Signal Vermilion Soft** (`#fef4f2`) for subtle fills.
 
 ### Neutral
-- **Archival Paper** (`#f6f4ef`): Global page canvas and inverted button text on dark ink controls.
-- **Figure Plate** (`#ffffff`): Reserved strictly for data charts, heatmap/data tables, input controls, and subtle button surfaces.
-- **Warm Linen** (`#ece8df`): Sticky table header ground, button hover fill, and recessed control tint.
-- **Parchment Rule** (`#dcd6ca`): Standard hairline divider between broadsheet sections, ledger columns, and table rows.
-- **Warm Stone** (`#b9b1a2`): Interactive control borders, muted tooltip sub-labels, and dashed separators.
-- **Carbon Ink** (`#161616`): Primary headlines, heavy masthead/section rules, active segmented/button fills, tooltip background, and leaderboard cell outlines.
-- **Warm Charcoal** (`#4a463f`): Body prose, narrative summaries, and default secondary control labels.
-- **Muted Sepia** (`#736d63`): Eyebrow metadata, control labels, footnotes, and table column sub-labels.
-- **Dot Muted** (`#c9c3b8`): De-emphasized scatter points outside active filter or hover focus.
+- **Optical White** (`#ffffff`): Primary chart canvas, workspace bands, and button fills.
+- **Surface Gray** (`#f2f3f5`): Right-hand telemetry rail, alternating tinted sections, sticky matrix headers, and detail drawers.
+- **Sign Black** (`#111214`): Dark filter strip, table headers on Radar, footer ground, inset gate marks, tooltip background, and primary structural borders (`2px–3px`).
+- **Panel Frame** (`#1a1d21`): Dark-strip button fills and secondary dark control states.
+- **Divider Gray** (`#d5d9de`): Internal row dividers and subtle borders inside plates.
+- **Rule Gray** (`#8f969e`): Dashed absent-strip dividers and inactive chip outlines.
+- **Ink Secondary** (`#3d4248`): Prose summaries, subtitles, and metadata captions (exceeds 9:1 on white).
+- **Ink Muted** (`#555c65`): Secondary telemetry and non-essential hints.
+- **Dot Muted** (`#c2c8d0`): Dominated scatter points outside the Pareto frontier.
 
 ### Sequential Matrix Ramp
-Perceptually uniform Prussian scale for benchmark heatmap cells from lowest to column-best:
-- **Ramp 0** (`#f3f1ec`) → **Ramp 1** (`#d5e4eb`) → **Ramp 2** (`#7baac2`) → **Ramp 3** (`#2e6b8a`) → **Ramp 4** (`#143a52`).
+Cool cobalt-slate scale for heatmap cells from lowest to column-best:
+- **Ramp 0** (`#f2f4f7`) → **Ramp 1** (`#d4e4f7`) → **Ramp 2** (`#7aaee8`) → **Ramp 3** (`#1a63b8`) → **Ramp 4** (`#0b356b`).
 
 ### Named Rules
-**The Two-Voice Semantic Rule.** Never mix decorative accent hues into charts or badges: Prussian Navy (`#1d4e89`) strictly denotes USA / closed-weight, Editorial Vermilion (`#c84b31`) strictly denotes China / open-weight, and Ochre Brass (`#b57c14`) strictly marks EU, EDU notices, or active cross-view selection.
+**The Wayfinding Yellow Rule.** Reserve Schiphol Yellow (`#f5c400`) strictly for navigation overhead bars, active selections, the single lead stat block, and callout banners — never flood data plots or prose paragraphs with yellow.
 
-**The Plate-Only White Rule.** Pure white (`#ffffff`) is reserved for `.figure-plate` data graphics, data tables, and compact form controls — never wrap narrative paragraphs, KPI cells, or executive summaries inside white card boxes.
+**The Chart-First Viewport Rule.** On load, the live primary visualization (Pareto plot on FrontierLens, interactive Plan Picker on Plan Advisor) must occupy the first `1280×800` viewport immediately beneath the overhead bar and dark control strip.
 
-**The Hatched-Gap Rule.** Missing benchmark cells and absent/legacy superpower entries never render as zero or empty white space; they use a `-45deg` diagonal hatch pattern with explicit `—` notation so `missing ≠ 0%`.
+**The Hatched-Gap Rule.** Missing benchmark scores and absent superpowers always render with a `-45deg` diagonal hatch and explicit `—` or `0` count (`missing ≠ 0%`).
 
 ## Typography
 
-**Display Font:** `Newsreader` (fallback `Georgia, 'Times New Roman', serif`) with optical sizing enabled for editorial authority in mastheads, section headlines, and tooltip model names.
-**Body Font:** `IBM Plex Sans` (fallback `-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`) for compact UI controls, matrix row names, and clear long-form analytical summaries.
-**Label & Mono Font:** `IBM Plex Mono` (fallback `ui-monospace, 'Cascadia Mono', Consolas, monospace`) exclusively for tabular numeric figures, uppercase kickers, badges, and status metadata.
+**Display & Body Font:** `Archivo` (fallback `-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`) for authoritative, compact grotesque headlines (`700–800`) and legible daylight UI text (`400–600`).
+**Numeric & Code Font:** `Chivo Mono` (fallback `ui-monospace, 'Cascadia Mono', Consolas, monospace`) reserved exclusively for tabular numeric telemetry, KPIs, matrix cells, API prices, gate marks, and live status chips.
 
 ### Hierarchy
-- **Display** (`Newsreader`, weight `600`, `clamp(32px, 4vw, 48px)`, line-height `1.06`, tracking `-0.025em`): Page masthead title only.
-- **Headline** (`Newsreader`, weight `600`, `clamp(22px, 2.3vw, 27px)`, line-height `1.2`, tracking `-0.018em`): Major broadsheet section headings and chart story headlines.
-- **Title** (`Newsreader`, weight `600`, `16.5px`, line-height `1.25`, tracking `-0.01em`): Compact card/panel subheadings, tooltip names (`15px`), and recommender verdict titles (`21px`).
-- **Prose** (`IBM Plex Sans`, weight `400`, `15px`, line-height `1.68`, max measure `68ch`): Executive summaries and analytical takeaways.
-- **Body** (`IBM Plex Sans`, weight `400`–`500`, `14px` base / `12.5px` dense UI, line-height `1.55`): Tables, buttons, matrix descriptions, and footnotes (`11.5px`).
-- **Eyebrow** (`IBM Plex Mono`, weight `600`, `10.5px`, uppercase, tracking `0.1em`): Section kickers and metadata column labels (`10px`, tracking `0.06em–0.08em`).
-- **Mono KPI** (`IBM Plex Mono`, weight `600`, `clamp(24px, 2.5vw, 31px)`, line-height `1.1`, tracking `-0.025em`, `tabular-nums`): Primary ledger metrics and bloc share figures (`26px`).
-- **Mono Data** (`IBM Plex Mono`, weight `600`, `11.5px–12.5px`, `tabular-nums`): Matrix cells, prices, API multipliers, and sortable numeric columns.
+- **Display** (`Archivo`, weight `800`, `clamp(24px, 2.5vw, 30px)`, line-height `1.1`, tracking `-0.025em`): Hero chart and Plan Picker titles.
+- **Headline** (`Archivo`, weight `800`, `clamp(21px, 2.2vw, 26px)`, line-height `1.16`, tracking `-0.022em`): Major section headings beside `[02]`–`[05]` gate tags.
+- **Title** (`Archivo`, weight `700`, `16px`, line-height `1.22`, tracking `-0.012em`): Compact card, panel, and sub-section headings.
+- **Prose** (`Archivo`, weight `400`, `14.5px`, line-height `1.65`, max measure `60ch`): Analytical summary paragraphs.
+- **Body** (`Archivo`, weight `400–700`, `14px` base / `12.5px` dense tables, line-height `1.5`): Controls, lists, footnotes, and tables.
+- **Label** (`Archivo`, weight `800`, `11px`, uppercase, tracking `0.06em`): Dark-strip filter labels, telemetry tags, and board headers.
+- **Mono KPI** (`Chivo Mono`, weight `600`, `38px`, line-height `1.02`, tracking `-0.04em`, `tabular-nums`): Side telemetry board headline numbers (`28px` on Advisor inline rail).
+- **Mono Data** (`Chivo Mono`, weight `600`, `11.5px–12.5px`, `tabular-nums`): Matrix cells, prices, percentages, and Pareto board score chips.
 
 ### Named Rules
-**The Tabular Figures Rule.** Every comparable numeric value — KPIs, scatter coordinates, matrix cells, token prices, percentages, and verdict prices — must render in `IBM Plex Mono` with `font-variant-numeric: tabular-nums` so columns align vertically on screen and projection.
+**The Projector Legibility Rule.** Maintain ≥ `12px` across SVG ticks, labels, and compact metadata, with `Archivo` bold/extrabold headings and ≥ `4.5:1` contrast so every figure reads from the back row of a lit classroom.
 
 ## Layout
 
-Centered single-column broadsheet shell (`max-width: 1280px`) with `20px 28px 64px` outer padding on desktop and `14px 16px 40px` below `640px`. Sections stack vertically with `34px` top/bottom breathing room separated by `1px solid #dcd6ca` horizontal rules; the final section omits its bottom border before the `2px solid #161616` footer rule.
-
-- **Masthead Grid:** Utility bar on top (`border-bottom: 1px solid #dcd6ca`), followed by an asymmetric `minmax(0, 1.3fr) minmax(240px, 0.7fr)` title/lead split (`24px` gap) anchored beneath a `3px solid #161616` top border.
-- **Asymmetric KPI Ledger:** Four-cell hairline grid (`1.2fr 1.25fr 1fr 1fr`) between a `2px` top ink rule and `1px` bottom ink rule; collapses to `2 × 2` at `≤ 1024px` and `1` column at `≤ 640px`.
-- **Summary Band:** `minmax(0, 1.75fr) minmax(260px, 0.9fr)` prose-and-specs split (`36px` gap); collapses to `1` column at `≤ 1024px`.
-- **Superpower Balance:** Full-width interactive half-year race plate above a `3`-column hairline grid (`22px` horizontal padding) and a `3`-column diagonally hatched absent/legacy strip (`1px dashed #b9b1a2` dividers); collapses to `1` column at `≤ 1024px`.
-- **Advisor Recommender & Verdict Strip:** `minmax(0, 1.5fr) minmax(0, 1fr)` multi-select controls (`24px` gap) over a `1.25fr 1.2fr 1fr` hairline verdict strip and an expandable `1.1fr 1.2fr 1fr` inline matrix detail drawer; all collapse to `1` column at `≤ 1024px`.
-- **Data Plates & Scroll Tables:** Scatter/race/pipeline SVGs enforce `min-width: 680px` (`780px` for pipeline) inside horizontally scrollable containers; matrices enforce `min-width: 960px` (`760px` for radar/catalog tables, `max-height: 460px` vertical scroll with sticky `thead`).
+Full-bleed `1440px` centered wayfinding shell on `#e5e8ec` outer backdrop:
+- **Overhead Bar:** `60px` Schiphol Yellow navigation band (`padding: 8px 28px`, `border-bottom: 3px solid #111214`).
+- **Dark Control Strip:** Matte Sign Black primary filter band (`padding: 10px 28px`), with optional collapsible `.controls-secondary` drawer directly below.
+- **Hero Workbench:** Asymmetric `minmax(0, 1fr) 300px` split putting the live Pareto plot on the left and the Surface Gray telemetry rail (Peak ECI yellow block, Open Efficiency, USA+China Share, clickable Pareto Board, `OPEN MATRIX →` CTA) on the right. Collapses to `1fr` at `≤ 1080px`.
+- **Below-the-Fold Bands:** Full-width `32px 28px` alternating Optical White and Surface Gray sections separated by crisp `2px solid #111214` rules, closing with a matte Sign Black footer (`#111214` ground, `#f5c400` links).
+- **Plan Advisor Grid:** `1fr` interactive Plan Picker opening above the fold, followed by the 4-column telemetry rail (`2×2` at `≤ 1080px`, `1` col at `≤ 640px`), Quota Burn chart, Plans Matrix, Summary band, and 80/20 Strategy diagram.
 
 ## Elevation & Depth
 
-This system is a **flat printed broadsheet**: layout hierarchy comes entirely from ink-rule weights, archival-to-white tonal shifts, and generous whitespace — never from stacked drop shadows or frosted glass.
+Strictly **flat signage planes** with crisp ink-rule borders (`1.5px`, `2px`, `3px`) instead of shadows or frosted glass.
 
 ### Shadow Vocabulary
-- **No resting elevation:** Sections, KPI cells, plates, buttons, chips, drawers, and badges use `box-shadow: none`.
-- **Tooltip lift** (`0 10px 28px rgba(22, 22, 22, 0.22)`): Used exclusively on `.floating-tooltip` hover overlays (`z-index: 60`) so dark ink readouts cleanly separate above dense scatter plots.
-- **Inset matrix highlight** (`inset 0 0 0 1.5px #161616` on column leaders; `inset 0 1.5px 0 #b57c14, inset 0 -1.5px 0 #b57c14` on selected cross-linked rows): Zero-blur hairline framing that preserves exact row geometry.
+- **No resting shadows:** Overhead bar, filter strip, telemetry blocks, matrix, plates, buttons, and chips carry `box-shadow: none`.
+- **Tooltip lift** (`0 10px 28px rgba(17, 18, 20, 0.28)`): Exclusive to `.floating-tooltip` hover overlays (`z-index: 60`) with a `4px solid #f5c400` top edge.
+- **Inset matrix highlights** (`inset 0 0 0 2px #111214` on column leaders; `inset 0 2px 0 #111214, inset 0 -2px 0 #111214` on selected rows): Zero-blur framing that preserves exact table geometry.
 
 ### Named Rules
-**The Ink-Rule Hierarchy Rule.** Communicate structural rank with rule weight — `3px` for masthead top, `2px` for major ledger/table/footer anchors, `1.5px` for table headers and detail drawers, `1px` for section and grid dividers, and `1px dashed` for secondary/absent strips — never with ambient card shadows.
+**The Sign-Rule Border Rule.** Frame structural regions with sharp `2px–3px` Sign Black rules (`0px–2px` corners) rather than ambient shadows, tinted halos, or rounded SaaS cards.
 
 ## Shapes
 
-Deliberately crisp, geometric, print-cut corners keep the interface disciplined and archival:
-
-- **Extra-small radius (`2px`):** Buttons, segmented controls, chips, badges, inputs, selects, tooltips, status pills, and matrix heatmap boxes.
-- **Small radius (`3px`):** `.figure-plate` and `.figure-plate-flush` data containers.
-- **Medium radius (`4px`):** Reserved token for rare larger framed surfaces.
-- **Redundant geometric encoding:** KPI markers and chart encodings pair color with form — Prussian Navy circles (`border-radius: 50%`) for closed-weight/USA, rotated Vermilion diamonds (`transform: rotate(45deg)`) for open-weight/China, solid Carbon Ink squares for totals, and Ochre Brass rects (`1px` radius) for EU/highlights.
-- **Focus rings:** Crisp `2px solid #1d4e89` outline with `2px` offset on `:focus-visible`.
+Architectural square-cut sign geometry:
+- **Zero radius (`0px`):** Buttons, segmented switches, gate marks, badges, matrix heatboxes, inputs, tooltips, and data plates.
+- **Small radius (`2px`):** Reserved for minor subtle tokens.
+- **Redundant geometric encoding:** Closed-weight/USA uses Cobalt circles; open-weight/China uses Signal Vermilion rotated diamonds; missing cells use `-45deg` diagonal hatching.
+- **Focus rings:** Crisp `2px solid #0057b8` outline with `2px` offset on `:focus-visible`.
 
 ## Components
 
-All components inherit archival ink rules, `2px`–`3px` sharp corners, and immediate state contrast with `0.12s–0.14s ease` color transitions.
-
-- **Buttons (`.btn`, `.btn-primary`, `.btn-sm`):** Crisp `2px`-radius action triggers. Default uses `#ffffff` fill, `1px solid #b9b1a2` border, `#161616` text, `6px 12px` padding (`4px 10px` small); hover shifts to `#ece8df` with `#161616` border; disabled drops to `opacity: 0.55`. Primary uses `#161616` fill and `#f6f4ef` text (hover `#2e2c28`).
-- **Segmented Controls (`.segmented`, `.seg-btn`):** Single-row joined toggle bar (`1px solid #b9b1a2` outer frame, `2px` radius) for binary/mode switches (`EST | ENG`, `Global ECI | EKI`, `Light | Medium | High`, `Tudeng / EDU | Tavakasutaja`). Inactive items sit transparently (`5px 10px` padding, `#4a463f` text) with `1px solid #dcd6ca` dividers; hover fills `#ece8df`; active fills `#161616` with `#f6f4ef` text.
-- **Selection & Provider Chips (`.rec-chip`, `.provider-chip`, `.toggle-chip`):** Compact `2px`-radius filter and multi-select controls (`1px solid #b9b1a2`, `#ffffff` fill). Recommender chips use `7px 11px` padding with a sub-hint (`10.5px`) and active `#161616` fill plus warm ochre checkmark (`#e6c681`). Provider chips (`4px 10px`) pair a `7px` color dot with bold active state on `#f6f4ef` and `#161616` border. Toggle checkboxes inherit `accent-color: #1d4e89`.
-- **Filter Select & Search Input (`.cvi-select`, `.search-box input`):** Sharp `2px`-radius form fields (`1px solid #b9b1a2`, `#ffffff` fill). Selects draw a custom dual-triangle chevron with `4.5px 26px 4.5px 10px` padding; search inputs widen to `250px` (`100%` on `≤ 640px`) with `6px 12px 6px 32px` padding and `#1d4e89` focus border plus `#e5eff8` focus ring.
-- **Badges & Live Status Pill (`.badge-*`, `.status-pill`):** Compact `IBM Plex Mono` uppercase tags (`10px`, `1px 6px` padding, `2px` radius): Closed (`#e5eff8` / `#12335b`), Open (`#fae8e4` / `#8f2f1b`), Signal/EDU (`#fbf2df` / `#7c520a`), Neutral (`#ece8df` / `#4a463f`). Live status pill (`4px 10px`, `11px` mono) shows a `6px` dot (pulsing `1.1s` during sync, Prussian Navy on live, muted linen offline).
-- **Broadsheet Masthead (`.top-header`):** Top-anchored `3px solid #161616` header with utility row (edition stamp, language switch, sync pill, cross-surface link) above the italic serif kicker, `Newsreader` `H1`, and left-ruled lead paragraph.
-- **Asymmetric KPI Ledger (`.kpi-ledger`):** Hairline-divided 4-column metric strip sitting directly on `#f6f4ef` paper (never boxed in white cards), pairing a geometric marker + mono eyebrow label with a large `tabular-nums` value and concise caption.
-- **Figure Plate & Floating Tooltip (`.figure-plate`, `.floating-tooltip`):** Pure white (`#ffffff`) chart container (`1px solid #dcd6ca`, `3px` radius, `18px 20px 14px` padding) with legend strip and footnote rule. Hovering points invokes the dark `#161616` tooltip (`2px solid #b57c14` top border, `0 10px 28px rgba(22, 22, 22, 0.22)` shadow, `250px–315px` width) displaying a `Newsreader` title and aligned mono key-value grid.
-- **Cross-Linked Heatmap Matrix & Inline Plan Drawer (`.matrix-table`, `.plan-detail-drawer`):** Sticky `#ece8df` header (`1.5px solid #161616` bottom border), `#e5eff8` active sorted header, `32px` sequential Prussian heat boxes (`2px` radius, hatched `.missing` state for absent cells, inset `#161616` leader outline), ochre `#fbf2df` cross-linked selected row, and expandable `#faf8f4` 3-column detail drawer (`1.5px solid #161616` top border) in Plan Advisor.
-- **Needs Recommender & 3-Column Verdict Strip (`.recommender-panel`, `.verdict-grid`):** Hairline-framed advisor tool (`2px` top, `1px` bottom ink rule) pairing multi-select need/budget chips with a 3-column verdict readout featuring color-coded mono kickers (Navy / Vermilion / Ochre), `Newsreader` `21px` plan title, mono price, and dashed metadata footer.
+- **Overhead Wayfinding Bar (`.overhead-bar`):** `60px` Schiphol Yellow top bar carrying the `[FL]` / `[PA]` black monogram square, uppercase numbered nav links (active black fill + yellow text), `LIVE` black inset chip, `Sync` button, `EST | ENG` switch, and `CVI` report link.
+- **Dark Filter Strip (`.dark-filter-strip`):** Matte Sign Black primary control bar housing `Y-Axis`, `Weights`, `Region`, `Options (7) ▾` disclosure toggle, and `Reset` button (active selections fill `#f5c400` with `#111214` text).
+- **Telemetry Side Board (`.hero-side-board`):** `300px` Surface Gray right rail stacking a Schiphol Yellow lead metric (`38px` `Chivo Mono`), two crisp clickable metric blocks, the 4-row **Pareto Board** (solid Cobalt/Vermilion score chips), and a full-width Sign Black CTA (`#f5c400` text).
+- **Buttons (`.btn`, `.btn-primary`, `.btn-sm`):** `0px` radius, `1.5px–2px` Sign Black border, `Archivo` bold text; hover fills `#f5c400`; primary fills `#111214` with `#f5c400` text.
+- **Segmented Controls (`.segmented`, `.seg-btn`):** Joined sharp-cornered toggles adapting cleanly to yellow overhead, dark control strip, and white workspace surfaces.
+- **Provider & Recommender Chips (`.provider-chip`, `.rec-chip`):** `1.5px` bordered toggle buttons; active states invert to Sign Black with `#f5c400` indicators.
+- **Matrix & Radar Tables (`.matrix-table`, `.data-table`):** Sticky `Model / Lab` column (`left: 0`), `2px solid #111214` borders, cool cobalt-slate sequential heatboxes, yellow sorted column headers, diagonal-hatched missing cells (`— ≠ 0%`), and Sign Black header strip on Radar tables.
+- **Floating Tooltip (`.floating-tooltip`):** Matte Sign Black overlay capped with a `4px` Schiphol Yellow rule and aligned `Chivo Mono` key-value grid.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** place every page section directly on Archival Paper (`#f6f4ef`) and reserve Figure Plate white (`#ffffff`) strictly for charts, data tables, and form controls.
-- **Do** encode model origin and weight class redundantly with both color (`#1d4e89` Prussian Navy vs. `#c84b31` Editorial Vermilion) and shape (circle vs. rotated diamond).
-- **Do** render every number, percentage, price, multiplier, and matrix score in `IBM Plex Mono` with `font-variant-numeric: tabular-nums`.
-- **Do** display missing benchmark cells and absent superpowers using the `-45deg` diagonal hatch pattern with explicit `—` or `0` labeling so absence is never confused with a low score.
-- **Do** build structural hierarchy through crisp ink-rule weights (`3px` masthead, `2px` ledger/footer, `1.5px` table headers, `1px` section dividers) and sharp `2px–3px` radii.
-- **Do** keep `focus-visible` outlines (`2px solid #1d4e89`, `2px` offset) intact on every button, segmented switch, chip, table row, and link.
+- **Do** open both FrontierLens and Plan Advisor directly into their primary interactive visualization (`Pareto plot` / `Plan Picker`) inside the first `1280×800` viewport.
+- **Do** use `Schiphol Yellow` (`#f5c400`) strictly for navigation bands, active control toggles, the single lead telemetry block, and focus callouts.
+- **Do** pair `Cobalt` (`#0057b8`) circles and `Signal Vermilion` (`#d9381e`) diamonds with `2px solid #111214` rules for unmistakable classroom-projector contrast.
+- **Do** render every numeric value, score, price, and gate code in `Chivo Mono` with `font-variant-numeric: tabular-nums`.
+- **Do** keep missing data cells hatched (`-45deg`) with explicit `—` or `0` labels (`missing ≠ 0%`).
 
 ### Don't:
-- **Don't** wrap prose summaries, KPI cells, or superpower columns inside shadowed white SaaS card boxes or rounded pill containers (`border-radius > 4px` outside circular markers/dots).
-- **Don't** introduce neon colors, purple-to-blue gradients, dark-mode backgrounds, or decorative `box-shadow` elevations beyond `.floating-tooltip` (`0 10px 28px rgba(22, 22, 22, 0.22)`).
-- **Don't** use `Prussian Navy`, `Editorial Vermilion`, or `Ochre Brass` purely for decoration; each carries a fixed semantic meaning across both FrontierLens and Plan Advisor.
-- **Don't** replace `Newsreader`, `IBM Plex Sans`, or `IBM Plex Mono` with generic defaults such as `Inter`, `Space Grotesk`, or `JetBrains Mono`.
-- **Don't** rely on color alone to indicate active sort columns, selected matrix rows, missing data, or USA/China distinctions.
+- **Don't** reintroduce warm cream/beige grounds (`#f6f4ef`), serif display faces (`Newsreader`), or long prose walls above the primary chart.
+- **Don't** wrap metrics or narrative sections inside shadowed rounded white SaaS cards (`border-radius > 2px`).
+- **Don't** flood large chart areas, prose blocks, or table rows with full-strength yellow.
+- **Don't** ship small gray low-contrast text (`< 4.5:1`) or micro-copy below `11px` on functional UI labels.
+- **Don't** use monospace (`Chivo Mono`) as costume on long prose paragraphs; reserve it strictly for data, prices, codes, and telemetry.

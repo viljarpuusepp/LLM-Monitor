@@ -101,14 +101,6 @@ export const AdvisorApp: React.FC = () => {
       />
 
       <main id="advisor-main">
-        <AdvisorKpiStrip lang={lang} isStudent={isStudent} models={dataset.models} />
-
-        <AdvisorSummary
-          lang={lang}
-          isStudent={isStudent}
-          pricedModelCount={dataset.counts.pricedBenchmarked}
-        />
-
         <NeedsRecommender
           lang={lang}
           selectedUseCases={selectedUseCases}
@@ -120,6 +112,8 @@ export const AdvisorApp: React.FC = () => {
           models={dataset.models}
           onFocusProvider={(p) => setFocusedProvider(p)}
         />
+
+        <AdvisorKpiStrip lang={lang} isStudent={isStudent} models={dataset.models} />
 
         <QuotaBurnChart
           lang={lang}
@@ -133,6 +127,12 @@ export const AdvisorApp: React.FC = () => {
           isStudent={isStudent}
           models={dataset.models}
           onFocusProvider={(p) => setFocusedProvider(p)}
+        />
+
+        <AdvisorSummary
+          lang={lang}
+          isStudent={isStudent}
+          pricedModelCount={dataset.counts.pricedBenchmarked}
         />
 
         <RoutingWorkflowDiagram lang={lang} />

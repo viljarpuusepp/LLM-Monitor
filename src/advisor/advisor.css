@@ -1,6 +1,6 @@
 /* ==========================================================================
-   LLM Paketi- ja Limiidijuhend — Advisor-specific broadsheet layout classes
-   Inherits all CVI tokens from ../styles/cvi.css
+   LLM Paketi- ja Limiidijuhend — Terminal Signage Advisor Styles
+   Inherits all tokens from ../styles/cvi.css
    ========================================================================== */
 
 .edu-switch-wrap {
@@ -14,24 +14,56 @@
   font-size: 11.5px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink-secondary);
+  letter-spacing: 0.05em;
+  color: #c8cdd4;
+}
+
+/* Advisor compact inline metric bar inside hero rail */
+.advisor-rail-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 2px solid var(--sign-black);
+  background: var(--bg-rail);
+}
+
+.advisor-rail-cell {
+  padding: 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.advisor-rail-cell + .advisor-rail-cell {
+  border-left: 2px solid var(--sign-black);
+}
+
+.advisor-rail-cell.yellow-lead {
+  background: var(--sign-yellow);
+}
+
+.advisor-rail-num {
+  font-family: var(--font-mono);
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: var(--sign-black);
 }
 
 /* Interactive Needs Recommender */
 .recommender-panel {
-  margin-top: 16px;
-  border-top: 2px solid var(--ink-primary);
-  border-bottom: 1px solid var(--ink-primary);
-  padding: 18px 0;
+  margin-top: 14px;
+  border: 2px solid var(--sign-black);
+  padding: 18px 20px;
+  background: #ffffff;
 }
 
 .rec-controls-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   gap: 24px;
   padding-bottom: 18px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 2px solid var(--sign-black);
 }
 
 .rec-option-grid {
@@ -42,36 +74,35 @@
 }
 
 .rec-chip {
-  border: 1px solid var(--border-strong);
-  background: var(--bg-surface);
-  color: var(--ink-secondary);
+  border: 1.5px solid #9aa1a9;
+  background: #ffffff;
+  color: var(--ink-primary);
   padding: 7px 11px;
-  border-radius: var(--radius-xs);
   cursor: pointer;
   text-align: left;
   font-family: var(--font-body);
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 600;
   transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
 }
 
 .rec-chip:hover {
-  border-color: var(--ink-primary);
-  color: var(--ink-primary);
+  border-color: var(--sign-black);
+  background: var(--bg-subtle);
 }
 
 .rec-chip.active {
-  background: var(--ink-primary);
-  border-color: var(--ink-primary);
-  color: #f6f4ef;
+  background: var(--sign-black);
+  border-color: var(--sign-black);
+  color: #ffffff;
 }
 
 .rec-chip-hint {
   display: block;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 400;
-  opacity: 0.78;
-  margin-top: 1px;
+  opacity: 0.85;
+  margin-top: 2px;
 }
 
 .rec-label-row {
@@ -87,17 +118,13 @@
   background: transparent;
   padding: 0;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   color: var(--accent-open-deep);
   cursor: pointer;
-  border-bottom: 1px solid transparent;
-}
-
-.rec-reset-btn:hover {
-  border-bottom-color: var(--accent-open-deep);
+  text-decoration: underline;
 }
 
 .rec-chip-title-row {
@@ -108,60 +135,66 @@
 
 .rec-chip-check {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
-  color: #e6c681;
+  color: var(--sign-yellow);
 }
 
-/* 3-Column Hairline Verdict Strip */
+/* 3-Column High-Contrast Verdict Strip */
 .verdict-grid {
   display: grid;
   grid-template-columns: 1.25fr 1.2fr 1fr;
-  margin-top: 18px;
+  margin-top: 16px;
 }
 
 .verdict-col {
-  padding: 4px 20px 4px 0;
+  padding: 6px 20px 6px 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
 .verdict-col + .verdict-col {
-  border-left: 1px solid var(--border);
+  border-left: 2px solid var(--sign-black);
   padding-left: 20px;
 }
 
 .verdict-kicker {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 2px 7px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--accent-closed);
+  letter-spacing: 0.05em;
+  background: var(--accent-closed);
+  color: #ffffff;
 }
 
 .verdict-kicker.vermilion {
-  color: var(--accent-open-deep);
+  background: var(--accent-open);
+  color: #ffffff;
 }
 
 .verdict-kicker.ochre {
-  color: var(--accent-signal-ink);
+  background: var(--sign-yellow);
+  color: var(--sign-black);
 }
 
 .verdict-title {
   font-family: var(--font-display);
   font-size: 21px;
-  font-weight: 600;
-  line-height: 1.18;
-  color: var(--ink-primary);
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--sign-black);
 }
 
 .verdict-price {
   font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 600;
-  color: var(--ink-primary);
+  color: var(--sign-black);
 }
 
 .verdict-copy {
@@ -175,27 +208,27 @@
 .verdict-meta {
   margin-top: auto;
   padding-top: 8px;
-  border-top: 1px dashed var(--border);
-  font-size: 11.5px;
-  color: var(--ink-muted);
+  border-top: 1px dashed #8f969e;
+  font-size: 12px;
+  color: var(--ink-secondary);
 }
 
-/* EDU Alert Line */
+/* EDU Callout Banner */
 .edu-callout {
-  margin-top: 12px;
+  margin-top: 14px;
   padding: 10px 14px;
-  background: var(--accent-signal-tint);
-  border-left: 3px solid var(--accent-signal);
+  background: var(--sign-yellow-tint);
+  border: 2px solid var(--sign-black);
   font-size: 12.5px;
-  color: var(--accent-signal-ink);
+  color: var(--sign-black);
   line-height: 1.48;
 }
 
 /* Matrix inline detail drawer */
 .plan-detail-drawer {
   padding: 14px 18px;
-  background: #faf8f4;
-  border-top: 1.5px solid var(--ink-primary);
+  background: var(--bg-subtle);
+  border-top: 2px solid var(--sign-black);
   display: grid;
   grid-template-columns: 1.1fr 1.2fr 1fr;
   gap: 20px;
@@ -204,28 +237,35 @@
 
 .plan-detail-label {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink-muted);
+  letter-spacing: 0.05em;
+  color: var(--ink-secondary);
   margin-bottom: 4px;
 }
 
-/* Rating box inside Plan Matrix */
 .score-box {
   height: 30px;
   margin: 5px 3px;
-  border-radius: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1080px) {
+  .advisor-rail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .advisor-rail-cell:nth-child(3) {
+    border-left: none;
+  }
+  .advisor-rail-cell:nth-child(n + 3) {
+    border-top: 2px solid var(--sign-black);
+  }
   .rec-controls-grid,
   .verdict-grid,
   .plan-detail-drawer {
@@ -235,7 +275,17 @@
   .verdict-col + .verdict-col {
     border-left: none;
     padding-left: 0;
-    border-top: 1px solid var(--border);
+    border-top: 2px solid var(--sign-black);
     padding-top: 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  .advisor-rail-grid {
+    grid-template-columns: 1fr;
+  }
+  .advisor-rail-cell + .advisor-rail-cell {
+    border-left: none;
+    border-top: 2px solid var(--sign-black);
   }
 }

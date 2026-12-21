@@ -13,7 +13,7 @@ export const AdvisorSummary: React.FC<AdvisorSummaryProps> = ({
   pricedModelCount,
 }) => {
   return (
-    <section className="editorial-section" aria-labelledby="advisor-summary-heading">
+    <section className="editorial-section tinted-band" id="summary-advisor" aria-labelledby="advisor-summary-heading">
       <div className="summary-band">
         <div>
           <h2 id="advisor-summary-heading" className="h2-title">
@@ -75,7 +75,12 @@ export const AdvisorSummary: React.FC<AdvisorSummaryProps> = ({
           className="summary-meta-box"
           aria-label={pick(lang, 'Guide scope', 'Juhendi ulatus')}
         >
-          <div className="eyebrow">{pick(lang, 'Methodology & Status', 'Metoodika & Staatus')}</div>
+          <div className="section-head-row" style={{ marginBottom: 4 }}>
+            <span className="gate-code-tag yellow">{pick(lang, 'SCOPE', 'ULATUS')}</span>
+            <strong style={{ fontSize: 13.5 }}>
+              {pick(lang, 'Methodology & Status', 'Metoodika & Staatus')}
+            </strong>
+          </div>
           <ul className="summary-meta-list">
             <li>
               <span className="summary-meta-key">

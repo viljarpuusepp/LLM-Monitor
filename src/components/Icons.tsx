@@ -124,9 +124,9 @@ export const LayersIcon: React.FC<IconProps> = ({ size = 18, className }) => (
 
 export const BrandLogoIcon: React.FC<IconProps> = ({ size = 22, className }) => (
   <svg {...baseProps(size, className)}>
-    <path d="M4 18h16" stroke="#b9b1a2" />
-    <path d="M5 15L10 11L15 8L19 5" stroke="#161616" strokeWidth="2.2" />
-    <circle cx="10" cy="11" r="2" fill="#c84b31" stroke="#f6f4ef" strokeWidth="1.2" />
-    <circle cx="19" cy="5" r="2.2" fill="#1d4e89" stroke="#f6f4ef" strokeWidth="1.2" />
+    <path d="M4 18h16" stroke="#8f969e" />
+    <path d="M5 15L10 11L15 8L19 5" stroke="#111214" strokeWidth="2.2" />
+    <circle cx="10" cy="11" r="2" fill="#d9381e" stroke="#f5c400" strokeWidth="1.2" />
+    <circle cx="19" cy="5" r="2.2" fill="#0057b8" stroke="#f5c400" strokeWidth="1.2" />
   </svg>
 );

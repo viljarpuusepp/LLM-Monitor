@@ -453,21 +453,21 @@ const EU_EUROPE_MARKERS = [
 ];
 
 export const BLOC_COLORS: Record<Exclude<RegionBloc, 'Unattributed'>, string> = {
-  USA: '#1d4e89',
-  China: '#c84b31',
-  'EU / Europe': '#b57c14',
-  'UAE & RoW': '#736d63',
-  India: '#9b9488',
-  Russia: '#9b9488',
+  USA: '#0057b8',
+  China: '#d9381e',
+  'EU / Europe': '#b88a00',
+  'UAE & RoW': '#555c65',
+  India: '#8f969e',
+  Russia: '#8f969e',
 };
 
 export const BLOC_TEXT_COLORS: Record<Exclude<RegionBloc, 'Unattributed'>, string> = {
-  USA: '#12335b',
-  China: '#8f2f1b',
-  'EU / Europe': '#7c520a',
-  'UAE & RoW': '#4a463f',
-  India: '#4a463f',
-  Russia: '#4a463f',
+  USA: '#003e85',
+  China: '#a32410',
+  'EU / Europe': '#6e5200',
+  'UAE & RoW': '#3d4248',
+  India: '#3d4248',
+  Russia: '#3d4248',
 };
 
 export const BLOC_SHORT_CODES: Record<RegionBloc, string> = {

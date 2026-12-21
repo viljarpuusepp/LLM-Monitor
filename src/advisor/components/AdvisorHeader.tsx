@@ -24,44 +24,41 @@ export const AdvisorHeader: React.FC<AdvisorHeaderProps> = ({
   onSync,
 }) => {
   return (
-    <header className="top-header">
+    <header>
       <a href="#advisor-main" className="skip-link">
         {pick(lang, 'Skip to main content', 'Liigu põhisisu juurde')}
       </a>
-      <div className="masthead-utility">
-        <div className="masthead-edition">
-          {pick(
-            lang,
-            'University of Tartu · LTAT.02.008 · Practical LLM Plan & Limit Advisor',
-            'Tartu Ülikool · LTAT.02.008 · Praktiline LLM paketi- ja limiidijuhend'
-          )}
+
+      <div className="overhead-bar">
+        <div className="overhead-left">
+          <a href="#recommender" className="brand-lockup">
+            <span className="gate-mark" aria-hidden="true">PA</span>
+            <span>{pick(lang, 'Plan Advisor', 'Paketijuhend')}</span>
+          </a>
+
+          <nav
+            className="overhead-nav"
+            aria-label={pick(lang, 'Primary navigation', 'Peamenüü')}
+          >
+            <a href="#recommender" className="oh-nav-link active">
+              {pick(lang, '01 Picker', '01 Valija')}
+            </a>
+            <a href="#burn-chart" className="oh-nav-link">
+              {pick(lang, '02 Burn Rate', '02 Limiit')}
+            </a>
+            <a href="#plan-matrix" className="oh-nav-link">
+              {pick(lang, '03 Matrix', '03 Maatriks')}
+            </a>
+            <a href="#routing-section" className="oh-nav-link">
+              {pick(lang, '04 Strategy', '04 Strateegia')}
+            </a>
+            <a href={`./index.html?lang=${lang}`} className="oh-nav-link cta-link">
+              ← FrontierLens
+            </a>
+          </nav>
         </div>
 
-        <div className="header-actions">
-          <LanguageSwitch lang={lang} onChange={onLangChange} />
-
-          <div className="edu-switch-wrap">
-            <span className="edu-switch-label">{pick(lang, 'Status', 'Staatus')}</span>
-            <div className="segmented" role="group" aria-label={pick(lang, 'User status', 'Kasutaja staatus')}>
-              <button
-                type="button"
-                aria-pressed={isStudent}
-                className={`seg-btn ${isStudent ? 'active' : ''}`}
-                onClick={() => onToggleStudent(true)}
-              >
-                {pick(lang, 'Student / EDU', 'Tudeng / EDU')}
-              </button>
-              <button
-                type="button"
-                aria-pressed={!isStudent}
-                className={`seg-btn ${!isStudent ? 'active' : ''}`}
-                onClick={() => onToggleStudent(false)}
-              >
-                {pick(lang, 'Standard', 'Tavakasutaja')}
-              </button>
-            </div>
-          </div>
-
+        <div className="overhead-right">
           <button
             type="button"
             className="btn"
@@ -72,57 +69,61 @@ export const AdvisorHeader: React.FC<AdvisorHeaderProps> = ({
             <SyncIcon size={13} className={syncState.status === 'syncing' ? 'spin' : undefined} />
             <span>
               {syncState.status === 'live'
-                ? 'Live API'
-                : pick(lang, 'Refresh prices', 'Uuenda hinnad')}
+                ? 'LIVE API'
+                : pick(lang, 'Sync', 'Uuenda')}
             </span>
           </button>
 
-          <nav
-            aria-label={pick(lang, 'Primary navigation', 'Peamenüü')}
-            style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 8 }}
-          >
-            <a href={`./index.html?lang=${lang}`} className="btn btn-primary">
-              <span>← FrontierLens</span>
-            </a>
+          <LanguageSwitch lang={lang} onChange={onLangChange} />
 
-            <a
-              href="./seletuskiri-advisor.html"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn"
-              title={pick(
-                lang,
-                'Explanatory CVI & methodology report (Estonian)',
-                'Visuaalne CVI ja metoodika seletuskiri (eesti keeles)'
-              )}
-            >
-              <span>{pick(lang, 'Report & CVI (ET)', 'Seletuskiri & CVI')}</span>
-              <ExternalLinkIcon size={12} />
-            </a>
-          </nav>
+          <a
+            href="./seletuskiri-advisor.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn"
+            title={pick(
+              lang,
+              'Explanatory CVI & methodology report (Estonian)',
+              'Visuaalne CVI ja metoodika seletuskiri (eesti keeles)'
+            )}
+          >
+            <span>CVI</span>
+            <ExternalLinkIcon size={11} />
+          </a>
         </div>
       </div>
 
-      <div className="masthead-main">
-        <div>
-          <p className="masthead-kicker">
-            {pick(
-              lang,
-              'Free, EDU & Paid Plan Comparison (Dec 2026)',
-              'Tasuta, EDU ja tasuliste pakettide võrdlus (dets 2026)'
-            )}
-          </p>
-          <h1 className="h1-title">
-            {pick(lang, 'Which LLM Should You Choose?', 'Milline LLM valida?')}
-          </h1>
+      {/* Dark control strip housing EDU / Standard status toggle */}
+      <div className="dark-filter-strip">
+        <div className="edu-switch-wrap">
+          <span className="edu-switch-label">{pick(lang, 'Status', 'Staatus')}</span>
+          <div className="segmented" role="group" aria-label={pick(lang, 'User status', 'Kasutaja staatus')}>
+            <button
+              type="button"
+              aria-pressed={isStudent}
+              className={`seg-btn ${isStudent ? 'active' : ''}`}
+              onClick={() => onToggleStudent(true)}
+            >
+              {pick(lang, 'Student / EDU', 'Tudeng / EDU')}
+            </button>
+            <button
+              type="button"
+              aria-pressed={!isStudent}
+              className={`seg-btn ${!isStudent ? 'active' : ''}`}
+              onClick={() => onToggleStudent(false)}
+            >
+              {pick(lang, 'Standard', 'Tavakasutaja')}
+            </button>
+          </div>
         </div>
-        <p className="header-lead">
+
+        <span className="mono" style={{ fontSize: 12, color: '#e4e7eb' }}>
           {pick(
             lang,
-            'A practical guide answering two questions: which free, EDU, or paid plan fits your needs, and which model inside that plan keeps your usage limit from running out too fast.',
-            'Praktiline juhend vastab kahele küsimusele: milline tasuta, EDU-soodustusega või tasuline pakett vastab sinu vajadustele ning millist mudelit paketi sees kasutada, et limiit liiga kiiresti otsa ei saaks.'
+            'Free, EDU & Paid LLM Plans · Dec 2026',
+            'Tasuta, EDU ja tasuliste pakettide võrdlus · dets 2026'
           )}
-        </p>
+        </span>
       </div>
     </header>
   );

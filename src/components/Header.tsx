@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { LiveSyncState } from '../types/llm';
 import { LanguageSwitch, type Lang, pick } from '../i18n/lang';
 import { formatDateFull } from '../utils/format';
@@ -13,6 +13,16 @@ interface HeaderProps {
   onSync: () => void;
 }
 
+const SECTION_IDS = [
+  'pareto-section',
+  'superpowers-section',
+  'matrix-section',
+  'radar-section',
+  'pipeline-section',
+] as const;
+
+type SectionId = (typeof SECTION_IDS)[number];
+
 export const Header: React.FC<HeaderProps> = ({
   lang,
   onLangChange,
@@ -22,6 +32,29 @@ export const Header: React.FC<HeaderProps> = ({
   onSync,
 }) => {
   const [offlineDismissed, setOfflineDismissed] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<SectionId>('pareto-section');
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]?.target?.id) {
+          setActiveSection(visible[0].target.id as SectionId);
+        }
+      },
+      { rootMargin: '-25% 0px -55% 0px', threshold: [0.05, 0.25, 0.5] }
+    );
+
+    for (const id of SECTION_IDS) {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, []);
 
   const pillClass =
     syncState.status === 'live'
@@ -30,45 +63,110 @@ export const Header: React.FC<HeaderProps> = ({
         ? 'status-pill syncing'
         : 'status-pill offline';
 
+  const navItems: Array<{ id: SectionId; label: string }> = [
+    { id: 'pareto-section', label: pick(lang, '01 Pareto', '01 Pareto') },
+    { id: 'superpowers-section', label: pick(lang, '02 Powers', '02 Suurriigid') },
+    { id: 'matrix-section', label: pick(lang, '03 Matrix', '03 Maatriks') },
+    { id: 'radar-section', label: pick(lang, '04 Radar', '04 Radar') },
+    { id: 'pipeline-section', label: pick(lang, '05 Pipeline', '05 Toru') },
+  ];
+
   return (
-    <header className="top-header">
+    <header>
       <a href="#main-content" className="skip-link">
         {pick(lang, 'Skip to main content', 'Liigu põhisisu juurde')}
       </a>
 
-      <div className="masthead-utility">
-        <div className="masthead-edition">
-          {pick(
-            lang,
-            'University of Tartu · LTAT.02.008 Data Visualization · Live Observatory',
-            'Tartu Ülikool · LTAT.02.008 Andmete visualiseerimine · Reaalaja vaatleja'
-          )}
+      <div className="overhead-bar">
+        <div className="overhead-left">
+          <a href="#pareto-section" className="brand-lockup">
+            <span className="gate-mark" aria-hidden="true">FL</span>
+            <span>FrontierLens</span>
+          </a>
+
+          <nav
+            className="overhead-nav"
+            aria-label={pick(lang, 'Primary navigation', 'Peamenüü')}
+          >
+            {navItems.map((item) => {
+              const isActive = activeSection === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  className={`oh-nav-link ${isActive ? 'active' : ''}`}
+                  aria-current={isActive ? 'location' : undefined}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
+            <a href={`./advisor.html?lang=${lang}`} className="oh-nav-link cta-link">
+              {pick(lang, 'Advisor →', 'Paketijuhend →')}
+            </a>
+          </nav>
         </div>
 
-        <div className="header-actions">
-          <LanguageSwitch lang={lang} onChange={onLangChange} />
+        <div className="overhead-right">
+          <div className="sync-popover-wrap">
+            <button
+              type="button"
+              className={pillClass}
+              aria-expanded={syncOpen}
+              aria-controls="sync-details-popover"
+              onClick={() => setSyncOpen((prev) => !prev)}
+            >
+              <span className="status-dot" aria-hidden="true" />
+              <span>
+                {syncState.status === 'syncing' && pick(lang, 'SYNCING…', 'SÜNGIN…')}
+                {syncState.status === 'live' &&
+                  pick(
+                    lang,
+                    `LIVE · ${syncState.liveModelsSeen} API`,
+                    `OTSE · ${syncState.liveModelsSeen} API`
+                  )}
+                {(syncState.status === 'snapshot' || syncState.status === 'idle') &&
+                  formatDateFull(generatedAt, lang)}
+                {syncState.status === 'offline' && pick(lang, 'OFFLINE', 'VÕRGUTA')}
+              </span>
+            </button>
 
-          <div
-            className={pillClass}
-            title={syncMessage}
-            role="status"
-            aria-live="polite"
-          >
-            <span className="status-dot" aria-hidden="true" />
-            <span>
-              {syncState.status === 'syncing' &&
-                pick(lang, 'Syncing OpenRouter…', 'Sünkroniseerin OpenRouter…')}
-              {syncState.status === 'live' &&
-                pick(
-                  lang,
-                  `Live · ${syncState.liveModelsSeen} models${syncState.pricesUpdated > 0 ? ` · ${syncState.pricesUpdated} updated` : ''}${syncState.newModelsDiscovered > 0 ? ` (+${syncState.newModelsDiscovered} new)` : ''}`,
-                  `Live · ${syncState.liveModelsSeen} mudelit${syncState.pricesUpdated > 0 ? ` · ${syncState.pricesUpdated} uuend.` : ''}${syncState.newModelsDiscovered > 0 ? ` (+${syncState.newModelsDiscovered} uut)` : ''}`
-                )}
-              {(syncState.status === 'snapshot' || syncState.status === 'idle') &&
-                `${pick(lang, 'Snapshot', 'Seis')} · ${formatDateFull(generatedAt, lang)}`}
-              {syncState.status === 'offline' &&
-                `${pick(lang, 'Offline', 'Võrguühenduseta')} · ${formatDateFull(generatedAt, lang)}`}
-            </span>
+            {syncOpen && (
+              <div
+                id="sync-details-popover"
+                className="sync-popover"
+                role="dialog"
+                aria-label={pick(lang, 'Live API sync status details', 'Live API sünkroonimise detailid')}
+              >
+                <div className="sync-popover-title">
+                  {pick(lang, 'Data Sync Status', 'Andmete sünkroonimise seis')}
+                </div>
+                <p className="sync-popover-body">{syncMessage}</p>
+                <div className="sync-popover-meta mono">
+                  {pick(lang, 'Snapshot:', 'Andmekoopia:')} {formatDateFull(generatedAt, lang)}
+                </div>
+                <div className="sync-popover-actions">
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => {
+                      setOfflineDismissed(false);
+                      onSync();
+                    }}
+                    disabled={syncState.status === 'syncing'}
+                  >
+                    {pick(lang, 'Retry sync', 'Uuenda nüüd')}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => setSyncOpen(false)}
+                  >
+                    {pick(lang, 'Close', 'Sulge')}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <button
@@ -81,32 +179,20 @@ export const Header: React.FC<HeaderProps> = ({
             disabled={syncState.status === 'syncing'}
           >
             <SyncIcon size={13} className={syncState.status === 'syncing' ? 'spin' : undefined} />
-            <span>{pick(lang, 'Refresh API', 'Uuenda API')}</span>
+            <span>{pick(lang, 'Sync', 'Uuenda')}</span>
           </button>
 
-          <nav
-            aria-label={pick(lang, 'Primary navigation', 'Peamenüü')}
-            style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 8 }}
-          >
-            <a href={`./advisor.html?lang=${lang}`} className="btn btn-primary">
-              <span>{pick(lang, 'Plan Advisor →', 'Paketijuhend →')}</span>
-            </a>
+          <LanguageSwitch lang={lang} onChange={onLangChange} />
 
-            <a
-              href="./seletuskiri.html"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn"
-              title={pick(
-                lang,
-                'Explanatory CVI & methodology report (Estonian)',
-                'Visuaalne CVI ja metoodika seletuskiri (eesti keeles)'
-              )}
-            >
-              <span>{pick(lang, 'Report & CVI (ET)', 'Seletuskiri & CVI')}</span>
-              <ExternalLinkIcon size={12} />
-            </a>
-          </nav>
+          <a
+            href="./seletuskiri.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn"
+          >
+            <span>{pick(lang, 'CVI (ET)', 'CVI')}</span>
+            <ExternalLinkIcon size={11} />
+          </a>
         </div>
       </div>
 
@@ -116,7 +202,7 @@ export const Header: React.FC<HeaderProps> = ({
             <strong>{pick(lang, 'Offline mode:', 'Võrguühenduseta režiim:')}</strong>{' '}
             {pick(
               lang,
-              `Could not reach OpenRouter live API. Showing verified cached snapshot from ${formatDateFull(generatedAt, 'en')}.`,
+              `Could not reach OpenRouter live API. Showing cached snapshot from ${formatDateFull(generatedAt, 'en')}.`,
               `OpenRouteri reaalaja API ei vastanud. Kuvatakse kinnitatud varukoopia seisuga ${formatDateFull(generatedAt, 'et')}.`
             )}
           </span>
@@ -141,38 +227,6 @@ export const Header: React.FC<HeaderProps> = ({
           </span>
         </div>
       )}
-
-      <div className="masthead-main">
-        <div>
-          <p className="masthead-kicker">
-            {pick(
-              lang,
-              'LLM Capability, Pricing & Geopolitics',
-              'Keelemudelite võimekus, hind ja geopoliitika'
-            )}
-          </p>
-          <h1 className="h1-title">FrontierLens</h1>
-        </div>
-        <p className="header-lead">
-          {pick(
-            lang,
-            'An automated monitor comparing audited intelligence benchmarks, API token costs, and the global balance of open-weight and closed-weight language models.',
-            'Automaatne vaatleja, mis võrdleb auditeeritud võimekusteste, API tokenihindu ning avatud ja suletud kaaludega keelemudelite globaalset jõuvahekorda.'
-          )}
-        </p>
-      </div>
-
-      <nav
-        className="section-jump-nav"
-        aria-label={pick(lang, 'Jump to dashboard section', 'Liigu töölaua jaotisesse')}
-      >
-        <a href="#summary-section">{pick(lang, 'Summary', 'Kokkuvõte')}</a>
-        <a href="#pareto-section">{pick(lang, 'Fig. 1 Pareto', 'Joonis 1 Pareto')}</a>
-        <a href="#superpowers-section">{pick(lang, 'Fig. 2 Superpowers', 'Joonis 2 Suurriigid')}</a>
-        <a href="#matrix-section">{pick(lang, 'Fig. 3 Matrix', 'Joonis 3 Maatriks')}</a>
-        <a href="#radar-section">{pick(lang, 'Fig. 4 Radar', 'Joonis 4 Radar')}</a>
-        <a href="#pipeline-section">{pick(lang, 'Fig. 5 Pipeline', 'Joonis 5 Andmetoru')}</a>
-      </nav>
     </header>
   );
 };
