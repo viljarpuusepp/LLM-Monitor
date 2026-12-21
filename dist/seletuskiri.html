@@ -7,31 +7,34 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Chivo+Mono:wght@500;600&display=swap"
       rel="stylesheet"
     />
     <style>
       :root {
-        --bg-canvas: #f6f4ef;
-        --bg-surface: #ffffff;
-        --bg-subtle: #ece8df;
-        --border: #dcd6ca;
-        --border-strong: #b9b1a2;
-        --ink-primary: #161616;
-        --ink-secondary: #4a463f;
-        --ink-muted: #736d63;
-        --accent-closed: #1d4e89;
-        --accent-closed-deep: #12335b;
-        --accent-closed-tint: #e5eff8;
-        --accent-open: #c84b31;
-        --accent-open-deep: #8f2f1b;
-        --accent-open-tint: #fae8e4;
-        --accent-signal: #b57c14;
-        --accent-signal-tint: #fbf2df;
-        --accent-signal-ink: #7c520a;
-        --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
-        --font-body: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-        --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+        --sign-yellow: #f5c400;
+        --sign-yellow-tint: #fff6cc;
+        --sign-yellow-ink: #6e5200;
+        --sign-yellow-deep: #b88a00;
+        --sign-black: #111214;
+        --optical-white: #ffffff;
+        --surface-gray: #f2f3f5;
+        --divider-gray: #d5d9de;
+        --rule-gray: #8f969e;
+        --ink-primary: #111214;
+        --ink-secondary: #3d4248;
+        --ink-muted: #555c65;
+        --cobalt: #0057b8;
+        --cobalt-deep: #003e85;
+        --cobalt-tint: #e6f0fa;
+        --vermilion: #d9381e;
+        --vermilion-deep: #a32410;
+        --vermilion-tint: #fceae6;
+        --lab-teal: #007a6c;
+        --lab-violet: #6a3d9a;
+        --font-display: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        --font-body: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        --font-mono: 'Chivo Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
       }
 
       * {
@@ -40,18 +43,14 @@
 
       body {
         margin: 0;
-        background: var(--bg-canvas);
+        background: var(--surface-gray);
         color: var(--ink-primary);
         font-family: var(--font-body);
         font-size: 14.5px;
-        line-height: 1.62;
+        line-height: 1.58;
         -webkit-font-smoothing: antialiased;
-      }
-
-      .page {
-        max-width: 980px;
-        margin: 0 auto;
-        padding: 24px 28px 64px;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
       }
 
       .mono {
@@ -59,250 +58,350 @@
         font-variant-numeric: tabular-nums;
       }
 
-      .top-bar {
+      .shell {
+        max-width: 1080px;
+        margin: 0 auto;
+        background: var(--optical-white);
+        border-left: 2px solid var(--sign-black);
+        border-right: 2px solid var(--sign-black);
+      }
+
+      /* Overhead Schiphol Yellow Wayfinding Bar */
+      .overhead-bar {
+        min-height: 60px;
+        background: var(--sign-yellow);
+        color: var(--sign-black);
+        border-bottom: 3px solid var(--sign-black);
+        padding: 10px 28px;
         display: flex;
         flex-wrap: wrap;
-        justify-content: space-between;
         align-items: center;
-        gap: 12px;
-        padding-bottom: 14px;
-        border-bottom: 1px solid var(--border);
+        justify-content: space-between;
+        gap: 10px 14px;
+      }
+
+      .brand-lockup {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        color: var(--sign-black);
+        font-weight: 800;
+        font-size: 17px;
+        letter-spacing: -0.02em;
+      }
+
+      .gate-mark {
+        display: inline-grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        background: var(--sign-black);
+        color: var(--sign-yellow);
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .bar-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
       }
 
       .btn {
         display: inline-flex;
         align-items: center;
-        gap: 7px;
+        gap: 6px;
         padding: 6px 12px;
-        border-radius: 2px;
-        font-size: 12.5px;
-        font-weight: 500;
+        border-radius: 0;
+        border: 1.5px solid var(--sign-black);
+        background: var(--optical-white);
+        color: var(--sign-black);
         font-family: var(--font-body);
+        font-size: 12.5px;
+        font-weight: 700;
         text-decoration: none;
-        border: 1px solid var(--border-strong);
-        background: var(--bg-surface);
-        color: var(--ink-primary);
         cursor: pointer;
+        white-space: nowrap;
       }
 
       .btn:hover {
-        background: var(--bg-subtle);
-        border-color: var(--ink-primary);
+        background: var(--surface-gray);
       }
 
       .btn-primary {
-        background: var(--ink-primary);
-        border-color: var(--ink-primary);
-        color: #f6f4ef;
+        background: var(--sign-black);
+        color: var(--sign-yellow);
       }
 
       .btn-primary:hover {
-        background: #2e2c28;
+        background: #23262b;
       }
 
+      .btn:focus-visible,
+      a:focus-visible {
+        outline: 2px solid var(--cobalt);
+        outline-offset: 2px;
+      }
+
+      /* Hero Title Block */
       .hero {
-        border-top: 3px solid var(--ink-primary);
-        padding-top: 12px;
-        padding-bottom: 24px;
-        border-bottom: 1px solid var(--border);
+        padding: 28px 32px 24px;
+        border-bottom: 2px solid var(--sign-black);
+        background: var(--optical-white);
       }
 
       .eyebrow {
         font-family: var(--font-mono);
-        font-size: 10.5px;
+        font-size: 11.5px;
         font-weight: 600;
-        letter-spacing: 0.09em;
+        letter-spacing: 0.05em;
         text-transform: uppercase;
-        color: var(--accent-open-deep);
+        color: var(--sign-yellow-ink);
       }
 
       h1 {
         font-family: var(--font-display);
-        font-size: clamp(30px, 4vw, 42px);
-        font-weight: 600;
+        font-size: clamp(28px, 3.6vw, 38px);
+        font-weight: 800;
         letter-spacing: -0.025em;
         line-height: 1.08;
-        margin: 10px 0 10px;
+        margin: 8px 0 10px;
+        text-wrap: balance;
       }
 
       h2 {
         font-family: var(--font-display);
-        font-size: 23px;
-        font-weight: 600;
-        letter-spacing: -0.015em;
-        line-height: 1.22;
-        margin: 4px 0 8px;
+        font-size: clamp(20px, 2.2vw, 24px);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.18;
+        margin: 0;
+        text-wrap: balance;
+      }
+
+      p,
+      li {
+        text-wrap: pretty;
       }
 
       h3 {
         font-family: var(--font-display);
-        font-size: 16px;
-        font-weight: 600;
-        margin: 0 0 6px;
+        font-size: 15.5px;
+        font-weight: 700;
+        margin: 18px 0 8px;
+      }
+
+      .lead {
+        margin: 0;
+        color: var(--ink-secondary);
+        max-width: 68ch;
+        font-size: 15px;
       }
 
       .meta-ledger {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
         margin-top: 22px;
-        border-top: 2px solid var(--ink-primary);
-        border-bottom: 1px solid var(--border);
+        border: 2px solid var(--sign-black);
+        background: var(--surface-gray);
       }
 
       .meta-item {
-        padding: 12px 16px 12px 0;
+        padding: 12px 16px;
       }
 
       .meta-item + .meta-item {
-        border-left: 1px solid var(--border);
-        padding-left: 16px;
+        border-left: 2px solid var(--sign-black);
+      }
+
+      .meta-item.highlight {
+        background: var(--sign-yellow);
       }
 
       .meta-label {
         font-family: var(--font-mono);
-        font-size: 10px;
+        font-size: 11.5px;
+        font-weight: 600;
         text-transform: uppercase;
-        letter-spacing: 0.07em;
-        color: var(--ink-muted);
+        letter-spacing: 0.05em;
+        color: var(--ink-secondary);
+      }
+
+      .meta-item.highlight .meta-label {
+        color: var(--sign-black);
       }
 
       .meta-val {
-        font-weight: 600;
-        font-size: 13.5px;
-        margin-top: 2px;
+        font-weight: 800;
+        font-size: 15px;
+        margin-top: 3px;
+        color: var(--sign-black);
       }
 
+      /* Alternating Sections */
       .section {
-        padding: 30px 0;
-        border-bottom: 1px solid var(--border);
+        padding: 28px 32px;
+        border-bottom: 2px solid var(--sign-black);
+        background: var(--optical-white);
+      }
+
+      .section.tinted {
+        background: var(--surface-gray);
+      }
+
+      .section-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 10px;
+      }
+
+      .gate-tag {
+        display: inline-block;
+        padding: 3px 8px;
+        background: var(--sign-black);
+        color: var(--sign-yellow);
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        flex-shrink: 0;
       }
 
       .section-lead {
-        color: var(--ink-secondary);
         margin: 0 0 18px;
-        max-width: 74ch;
+        color: var(--ink-secondary);
+        max-width: 62ch;
       }
 
-      /* Swatches — crisp broadsheet specimen grid */
+      /* Swatches */
       .swatch-grid {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 10px;
-        margin-top: 10px;
       }
 
       .swatch-card {
-        border: 1px solid var(--border);
-        border-radius: 2px;
-        overflow: hidden;
-        background: var(--bg-surface);
+        border: 2px solid var(--sign-black);
+        background: var(--optical-white);
       }
 
       .swatch-color {
         height: 54px;
         display: flex;
         align-items: flex-end;
-        padding: 7px 9px;
+        padding: 6px 9px;
         font-family: var(--font-mono);
-        font-size: 10.5px;
+        font-size: 11.5px;
         font-weight: 600;
+        border-bottom: 2px solid var(--sign-black);
+      }
+
+      .swatch-color.split {
+        padding: 0;
+        align-items: stretch;
+      }
+
+      .swatch-color.split span {
+        flex: 1;
+        display: flex;
+        align-items: flex-end;
+        padding: 6px 7px;
       }
 
       .swatch-info {
-        padding: 9px 10px;
+        padding: 8px 10px;
         font-size: 12px;
       }
 
       .swatch-name {
-        font-weight: 600;
-        color: var(--ink-primary);
+        font-weight: 800;
+        color: var(--sign-black);
       }
 
       .swatch-role {
         color: var(--ink-secondary);
-        font-size: 11px;
+        font-size: 12px;
         margin-top: 2px;
         line-height: 1.38;
       }
 
-      /* Typography Specimens */
+      /* Typography specimens */
       .type-list {
-        margin-top: 10px;
-        border-top: 1.5px solid var(--ink-primary);
-        border-bottom: 1px solid var(--border);
-        background: var(--bg-surface);
+        border: 2px solid var(--sign-black);
+        background: var(--optical-white);
       }
 
       .type-row {
         display: grid;
-        grid-template-columns: 190px minmax(0, 1fr);
+        grid-template-columns: 205px minmax(0, 1fr);
         gap: 18px;
         align-items: center;
         padding: 14px 16px;
-        border-bottom: 1px solid var(--border);
+        border-bottom: 1.5px solid var(--divider-gray);
       }
 
       .type-row:last-child {
         border-bottom: none;
       }
 
-      .type-meta {
-        font-size: 11.5px;
-        color: var(--ink-secondary);
-      }
-
       .type-role {
         font-family: var(--font-mono);
-        font-size: 10px;
-        font-weight: 700;
-        color: var(--accent-closed);
+        font-size: 11.5px;
+        font-weight: 600;
         text-transform: uppercase;
-        letter-spacing: 0.06em;
+        color: var(--cobalt-deep);
+        letter-spacing: 0.04em;
       }
 
-      /* Icons grid */
+      .type-meta {
+        font-size: 12px;
+        color: var(--ink-secondary);
+        margin-top: 2px;
+      }
+
+      /* Icons */
       .icon-grid {
         display: grid;
         grid-template-columns: repeat(6, minmax(0, 1fr));
         gap: 8px;
-        margin-top: 10px;
       }
 
       .icon-tile {
-        border: 1px solid var(--border);
-        border-radius: 2px;
+        border: 1.5px solid var(--sign-black);
+        background: var(--optical-white);
         padding: 12px 6px;
         text-align: center;
-        background: var(--bg-surface);
       }
 
       .icon-tile span {
         display: block;
         margin-top: 5px;
-        font-size: 11px;
+        font-size: 12px;
+        font-weight: 600;
         color: var(--ink-secondary);
       }
 
-      /* Encoding legend */
+      /* Encodings */
       .encoding-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px;
-        margin-top: 10px;
       }
 
       .encoding-box {
-        border: 1px solid var(--border);
-        border-radius: 2px;
+        border: 2px solid var(--sign-black);
         padding: 14px 16px;
-        background: var(--bg-surface);
+        background: var(--optical-white);
       }
 
       .ramp-row {
         display: flex;
         margin-top: 10px;
-        overflow: hidden;
-        border: 1px solid var(--border-strong);
+        border: 1.5px solid var(--sign-black);
       }
 
       .ramp-cell {
@@ -312,7 +411,7 @@
         align-items: center;
         justify-content: center;
         font-family: var(--font-mono);
-        font-size: 10px;
+        font-size: 11.5px;
         font-weight: 600;
       }
 
@@ -322,96 +421,154 @@
         justify-content: center;
         width: 54px;
         height: 24px;
-        border: 1px solid var(--border-strong);
+        border: 1.5px solid var(--sign-black);
         background: repeating-linear-gradient(
           -45deg,
-          #f1ede5,
-          #f1ede5 4px,
-          #ded7ca 4px,
-          #ded7ca 5.5px
+          #f2f3f5,
+          #f2f3f5 4px,
+          #d5d9de 4px,
+          #d5d9de 5.5px
         );
         font-family: var(--font-mono);
-        font-size: 11.5px;
-        color: #7c7569;
+        font-size: 12px;
+        font-weight: 600;
+        color: #3d4248;
         vertical-align: middle;
         margin-right: 8px;
       }
 
-      /* Justification grid (hairline divided, no rounded card boxes) */
+      /* Decision Grid */
       .decision-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        border-top: 1.5px solid var(--ink-primary);
-        border-bottom: 1px solid var(--border);
+        border: 2px solid var(--sign-black);
+        background: var(--optical-white);
       }
 
       .decision-card {
-        padding: 16px 20px 16px 0;
-        border-bottom: 1px solid var(--border);
+        padding: 16px 18px;
+        border-bottom: 1.5px solid var(--sign-black);
       }
 
       .decision-card:nth-child(even) {
-        border-left: 1px solid var(--border);
-        padding-left: 20px;
-        padding-right: 0;
+        border-left: 2px solid var(--sign-black);
       }
 
       .decision-card:nth-last-child(-n + 2) {
         border-bottom: none;
       }
 
+      .decision-card h3 {
+        margin: 0 0 6px;
+        font-size: 15px;
+        font-weight: 800;
+      }
+
       .decision-card p {
-        margin: 6px 0 0;
+        margin: 0;
         font-size: 13.5px;
         color: var(--ink-secondary);
       }
 
-      /* Alternatives Table */
-      .alt-table {
+      /* Tables */
+      .data-table-wrap {
+        overflow-x: auto;
+        border: 2px solid var(--sign-black);
+        background: var(--optical-white);
+      }
+
+      table.doc-table {
         width: 100%;
         border-collapse: collapse;
         font-size: 13px;
-        margin-top: 10px;
-        background: var(--bg-surface);
-        border: 1px solid var(--border);
       }
 
-      .alt-table th {
+      .doc-table th {
         text-align: left;
-        background: var(--bg-subtle);
+        background: var(--sign-black);
+        color: var(--optical-white);
+        border-bottom: 2px solid var(--sign-yellow);
         padding: 10px 12px;
-        border-bottom: 1.5px solid var(--ink-primary);
         font-family: var(--font-mono);
-        font-size: 10.5px;
+        font-size: 11.5px;
+        font-weight: 600;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: var(--ink-primary);
+        letter-spacing: 0.04em;
       }
 
-      .alt-table td {
-        padding: 11px 12px;
-        border-bottom: 1px solid var(--border);
+      .doc-table td {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--divider-gray);
         vertical-align: top;
         color: var(--ink-secondary);
       }
 
-      .alt-table td:first-child {
+      .doc-table tr:last-child td {
+        border-bottom: none;
+      }
+
+      .doc-table tr.final-row td {
+        background: var(--sign-yellow-tint);
+        color: var(--sign-black);
+        font-weight: 700;
+        border-top: 2px solid var(--sign-black);
+      }
+
+      .doc-table td.strong {
+        font-weight: 700;
+        color: var(--sign-black);
+      }
+
+      .doc-table th.num,
+      .doc-table td.num {
+        text-align: right;
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .pill {
+        display: inline-block;
+        padding: 2px 6px;
+        font-family: var(--font-mono);
+        font-size: 11.5px;
         font-weight: 600;
-        color: var(--ink-primary);
-        width: 25%;
+        text-transform: uppercase;
       }
 
       .pill-reject {
-        display: inline-block;
-        padding: 1px 6px;
-        border-radius: 2px;
+        background: var(--vermilion-tint);
+        color: var(--vermilion-deep);
+      }
+
+      .pill-pass {
+        background: var(--cobalt-tint);
+        color: var(--cobalt-deep);
+      }
+
+      .pill-excellent {
+        background: var(--sign-yellow);
+        color: var(--sign-black);
+        border: 1px solid var(--sign-black);
+      }
+
+      .score-trend {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 12px 0 16px;
+        padding: 12px 16px;
+        background: var(--sign-black);
+        color: var(--optical-white);
         font-family: var(--font-mono);
-        font-size: 9.5px;
-        font-weight: 700;
-        text-transform: uppercase;
-        background: var(--accent-open-tint);
-        color: var(--accent-open-deep);
-        margin-right: 4px;
+        font-size: 13.5px;
+        font-weight: 600;
+      }
+
+      .score-trend .final {
+        background: var(--sign-yellow);
+        color: var(--sign-black);
+        padding: 2px 8px;
       }
 
       .source-list {
@@ -419,49 +576,71 @@
         padding-left: 18px;
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 9px;
+        max-width: 62ch;
       }
 
       .source-list a {
-        color: var(--accent-closed);
-        font-weight: 500;
+        color: var(--cobalt-deep);
+        font-weight: 600;
       }
 
       .note-box {
-        margin-top: 18px;
+        margin-top: 16px;
         padding: 14px 18px;
-        border-left: 3px solid var(--accent-closed);
-        background: var(--bg-surface);
-        border-top: 1px solid var(--border);
-        border-right: 1px solid var(--border);
-        border-bottom: 1px solid var(--border);
+        border: 2px solid var(--sign-black);
+        border-left: 6px solid var(--cobalt);
+        background: var(--optical-white);
         font-size: 13.5px;
         color: var(--ink-secondary);
+        max-width: 74ch;
       }
 
+      .note-box.yellow {
+        border-left-color: var(--sign-yellow);
+        background: var(--sign-yellow-tint);
+      }
+
+      /* Footer */
       footer {
-        margin-top: 24px;
-        padding-top: 16px;
-        border-top: 2px solid var(--ink-primary);
+        background: var(--sign-black);
+        color: #e4e7eb;
+        padding: 18px 32px;
         display: flex;
-        justify-content: space-between;
         flex-wrap: wrap;
-        gap: 10px;
-        font-size: 12px;
-        color: var(--ink-muted);
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px 20px;
+        font-size: 12.5px;
+      }
+
+      footer a {
+        color: var(--sign-yellow);
+        font-weight: 700;
+        text-decoration: none;
+      }
+
+      footer a:hover {
+        text-decoration: underline;
       }
 
       @media (max-width: 780px) {
+        .overhead-bar,
+        .hero,
+        .section,
+        footer {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
         .meta-ledger,
         .swatch-grid {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
         .meta-item:nth-child(3) {
           border-left: none;
-          padding-left: 0;
         }
         .meta-item:nth-child(n + 3) {
-          border-top: 1px solid var(--border);
+          border-top: 2px solid var(--sign-black);
         }
         .icon-grid {
           grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -473,10 +652,9 @@
         }
         .decision-card:nth-child(even) {
           border-left: none;
-          padding-left: 0;
         }
         .decision-card:nth-last-child(-n + 2) {
-          border-bottom: 1px solid var(--border);
+          border-bottom: 1.5px solid var(--sign-black);
         }
         .decision-card:last-child {
           border-bottom: none;
@@ -487,36 +665,47 @@
         body {
           background: #ffffff;
         }
-        .top-bar {
-          display: none;
-        }
-        .page {
+        .shell {
           max-width: 100%;
-          padding: 0;
+          border: none;
+        }
+        .bar-actions {
+          display: none;
         }
         .section {
           break-inside: avoid;
+        }
+        @page {
+          margin: 12mm;
         }
       }
     </style>
   </head>
   <body>
-    <div class="page">
-      <header class="hero">
-        <div class="top-bar">
-          <a href="./index.html" class="btn">← Tagasi dashboard&apos;i juurde</a>
+    <div class="shell">
+      <div class="overhead-bar">
+        <a href="./index.html" class="brand-lockup">
+          <span class="gate-mark" aria-hidden="true">FL</span>
+          <span>FrontierLens — Seletuskiri &amp; CVI</span>
+        </a>
+        <div class="bar-actions">
+          <a href="./index.html" class="btn">← Tagasi FrontierLens vaatesse</a>
+          <a href="./seletuskiri-advisor.html" class="btn">Paketijuhendi seletuskiri →</a>
           <button type="button" class="btn btn-primary" onclick="window.print()">
             Prindi / Salvesta PDF-ina
           </button>
         </div>
+      </div>
 
-        <div class="eyebrow" style="margin-top: 18px;">
-          Tartu Ülikool · LTAT.02.008 Andmete visualiseerimine · Seletuskiri ja CVI
+      <header class="hero">
+        <div class="eyebrow">
+          TÜ · LTAT.02.008 · Seletuskiri ja CVI stiilileht
         </div>
         <h1>FrontierLens — LLM võimekuse ja hinna monitor</h1>
-        <p style="margin: 0; color: var(--ink-secondary); max-width: 72ch;">
-          Visuaalne identiteet (CVI stiilileht), disaini- ja visualiseerimisvalikute põhjendused,
-          kaalutud alternatiivid ning andmeallikate ja automatiseeritud andmetoru kirjeldus.
+        <p class="lead">
+          Visuaalne identiteet (<em>Terminal Signage</em> CVI), disaini- ja visualiseerimisvalikute
+          põhjendused, kõrvale jäetud alternatiivid, 7 ankurdamata parandusringi kokkuvõte ning
+          automatiseeritud andmetoru ja piirangute dokumentatsioon.
         </p>
 
         <div class="meta-ledger">
@@ -529,388 +718,506 @@
             <div class="meta-val mono">961250</div>
           </div>
           <div class="meta-item">
-            <div class="meta-label">Formaat</div>
-            <div class="meta-val">Interaktiivne dashboard</div>
+            <div class="meta-label">Aine ja aasta</div>
+            <div class="meta-val">LTAT.02.008 (2026)</div>
           </div>
-          <div class="meta-item">
-            <div class="meta-label">Sihtrühm</div>
-            <div class="meta-val">LTAT.02.008 kursusekaaslased</div>
+          <div class="meta-item highlight">
+            <div class="meta-label">Auditi skoor (7. ring)</div>
+            <div class="meta-val mono">36 / 40 · EXCELLENT</div>
           </div>
         </div>
       </header>
 
-      <!-- 1. VISUAALNE STIILILEHT (CVI) -->
-      <section class="section">
-        <div class="eyebrow">01 / Visuaalne stiilileht (CVI)</div>
-        <h2>Värvipalett, tüpograafia, ikoonid ja kodeerimisreeglid</h2>
+      <!-- 01 VISUAALNE STIILILEHT (CVI) -->
+      <section class="section tinted">
+        <div class="section-head">
+          <span class="gate-tag">01</span>
+          <h2>Visuaalne stiilileht (CVI — Terminal Signage)</h2>
+        </div>
         <p class="section-lead">
-          Teadlik <em>anti-slop</em> toimetuslik kujundus lähtub kvaliteetse andmeajakirjanduse
-          (<em>The Economist</em>, <em>Our World in Data</em>) keelest: arhiivipaberi taust,
-          teravad jooned ilma üleliigsete kastide ja varjudeta ning kolm eristuvat,
-          värvipimedussõbralikku tähendusvärvi.
+          Visuaalne keel lähtub rahvusvaheliste lennujaamade (Schiphol) suunaviitade süsteemist
+          (<code>wayfinding-cartography-signage-terminal-yellow-wayfinding</code>): kõrge
+          päevavalguskontrast, teravad <code>0px</code> nurgad, <code>2px–3px</code> struktuursed
+          raamjooned ilma üleliigsete varjudeta ning range värvidistsipliin. Kollane
+          (<code>#f5c400</code>) teenib ainult navigeerimist, aktiivseid filtreid ja ühte
+          juhtnäitajat.
         </p>
 
-        <h3>1.1 Värvipalett (arhiivipaber + kolm semantilist aktsenti)</h3>
+        <h3>1.1 Värvipalett (DESIGN.md tokenid)</h3>
         <div class="swatch-grid">
           <div class="swatch-card">
-            <div class="swatch-color" style="background: #f6f4ef; color: #161616; border-bottom: 1px solid #dcd6ca;">
-              #F6F4EF
-            </div>
+            <div class="swatch-color" style="background: #f5c400; color: #111214;">#F5C400</div>
             <div class="swatch-info">
-              <div class="swatch-name">Archival Paper</div>
-              <div class="swatch-role">Lehe põhitaust; rahulik ja projektoril hästi loetav.</div>
+              <div class="swatch-name">Schiphol Yellow</div>
+              <div class="swatch-role">60px ülariba, aktiivne filter ja Peak ECI juhtplokk.</div>
             </div>
           </div>
           <div class="swatch-card">
-            <div class="swatch-color" style="background: #ffffff; color: #161616; border-bottom: 1px solid #dcd6ca;">
-              #FFFFFF
-            </div>
+            <div class="swatch-color" style="background: #111214; color: #f5c400;">#111214</div>
             <div class="swatch-info">
-              <div class="swatch-name">Figure Plate</div>
-              <div class="swatch-role">Ainult graafikute ja tabelite pind eristumiseks paberist.</div>
+              <div class="swatch-name">Sign Black</div>
+              <div class="swatch-role">Filtririba, väravakoodid, pealkirjad ja Pareto piirjoon.</div>
             </div>
           </div>
           <div class="swatch-card">
-            <div class="swatch-color" style="background: #161616; color: #f6f4ef;">
-              #161616
-            </div>
+            <div class="swatch-color" style="background: #ffffff; color: #111214;">#FFFFFF</div>
             <div class="swatch-info">
-              <div class="swatch-name">Carbon Ink</div>
-              <div class="swatch-role">Pealkirjad, Pareto piirjoon ja põhijooned (kontrast &gt; 16:1).</div>
+              <div class="swatch-name">Optical White</div>
+              <div class="swatch-role">Puhas graafikupind ja vahelduvad sektsioonid.</div>
             </div>
           </div>
           <div class="swatch-card">
-            <div class="swatch-color" style="background: #c9c3b8; color: #161616;">
-              #C9C3B8
-            </div>
+            <div class="swatch-color" style="background: #f2f3f5; color: #111214;">#F2F3F5</div>
             <div class="swatch-info">
-              <div class="swatch-name">Warm Stone</div>
-              <div class="swatch-role">Domineeritud mudelid Pareto graafikus (taustakontekst).</div>
+              <div class="swatch-name">Surface Gray</div>
+              <div class="swatch-role">Telemeetriapaneel, vahelduvad sektsioonid ja viirutuspõhi.</div>
             </div>
           </div>
           <div class="swatch-card">
-            <div class="swatch-color" style="background: #1d4e89; color: #ffffff;">
-              #1D4E89
-            </div>
+            <div class="swatch-color" style="background: #0057b8; color: #ffffff;">#0057B8</div>
             <div class="swatch-info">
-              <div class="swatch-name">Prussian Navy</div>
-              <div class="swatch-role">USA / suletud kaaludega mudelid ja maatriksi skaala alus.</div>
+              <div class="swatch-name">Cobalt</div>
+              <div class="swatch-role">Suletud kaalud (ring), USA ja maatriksi värviskaala alus.</div>
             </div>
           </div>
           <div class="swatch-card">
-            <div class="swatch-color" style="background: #c84b31; color: #ffffff;">
-              #C84B31
-            </div>
+            <div class="swatch-color" style="background: #d9381e; color: #ffffff;">#D9381E</div>
             <div class="swatch-info">
-              <div class="swatch-name">Editorial Vermilion</div>
-              <div class="swatch-role">Hiina / avatud kaaludega mudelid ja aktiivsed viited.</div>
+              <div class="swatch-name">Signal Vermilion</div>
+              <div class="swatch-role">Avatud kaalud (romb) ja Hiina mudelid (tekst <code>#a32410</code>).</div>
             </div>
           </div>
           <div class="swatch-card">
-            <div class="swatch-color" style="background: #b57c14; color: #ffffff;">
-              #B57C14
-            </div>
+            <div class="swatch-color" style="background: #b88a00; color: #111214;">#B88A00 / #6E5200</div>
             <div class="swatch-info">
-              <div class="swatch-name">Ochre Brass</div>
-              <div class="swatch-role">EL / Euroopa, valitud ristviide ja uued API-mudelid.</div>
+              <div class="swatch-name">Yellow Deep / Ink</div>
+              <div class="swatch-role">EL / Euroopa joon ja tekstikontrast (<code>7.3:1</code> valgel).</div>
             </div>
           </div>
           <div class="swatch-card">
-            <div class="swatch-color" style="background: #4a463f; color: #ffffff;">
-              #4A463F
+            <div class="swatch-color split">
+              <span style="background: #007a6c; color: #ffffff;">#007A6C</span>
+              <span style="background: #6a3d9a; color: #ffffff;">#6A3D9A</span>
             </div>
             <div class="swatch-info">
-              <div class="swatch-name">Warm Charcoal</div>
-              <div class="swatch-role">Sisutekst, alapealkirjad ja selgitavad märkused (kontrast &gt; 8:1).</div>
+              <div class="swatch-name">Lab Teal &amp; Violet</div>
+              <div class="swatch-role">Kategoorilised laborivärvid (DeepMind, Tencent) <em>By Lab</em> vaates.</div>
             </div>
           </div>
         </div>
 
-        <h3 style="margin-top: 24px;">1.2 Tüpograafia (H1, H2, sisu, esiletõst)</h3>
+        <h3>1.2 Tüpograafia (Archivo + Chivo Mono)</h3>
         <div class="type-list">
           <div class="type-row">
-            <div class="type-meta">
-              <div class="type-role">H1 — Päise pealkiri</div>
-              Newsreader • SemiBold 600<br />32–48px • tracking -0.025em
+            <div>
+              <div class="type-role">Display / H1</div>
+              <div class="type-meta">Archivo 800 · 24–30px<br />tracking -0.025em</div>
             </div>
-            <div style="font-family: var(--font-display); font-size: 32px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.08;">
-              FrontierLens
-            </div>
-          </div>
-          <div class="type-row">
-            <div class="type-meta">
-              <div class="type-role">H2 — STWD Sõnum</div>
-              Newsreader • SemiBold 600<br />22–27px • tracking -0.018em
-            </div>
-            <div style="font-family: var(--font-display); font-size: 21px; font-weight: 600; letter-spacing: -0.018em; line-height: 1.22;">
-              Open-weight models deliver 92% of frontier intelligence at 130× lower cost
+            <div style="font-size: 26px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.1;">
+              92% tippvõimekusest 26× odavamalt
             </div>
           </div>
           <div class="type-row">
-            <div class="type-meta">
-              <div class="type-role">Sisu — Kehatekst</div>
-              IBM Plex Sans • 400 / 500<br />14–15px • line-height 1.62
+            <div>
+              <div class="type-role">Section / H2 + Gate Tag</div>
+              <div class="type-meta">Archivo 800 · 21–26px<br />kõrvuti [02]–[05] koodiga</div>
             </div>
-            <div style="font-family: var(--font-body); font-size: 14.5px; color: var(--ink-secondary); line-height: 1.62;">
-              ECI kalibreerib erineva raskusastmega testid ühele võrreldavale skaalale Item Response
-              Theory abil ning segahind ühendab sisend- ja väljundtokenid suhtega 3:1.
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span class="gate-tag">02</span>
+              <span style="font-size: 20px; font-weight: 800; letter-spacing: -0.02em;">
+                USA ja Hiina toodavad 94% auditeeritud tipp-LLM-idest
+              </span>
             </div>
           </div>
           <div class="type-row">
-            <div class="type-meta">
-              <div class="type-role">Esiletõst — Arvnäitajad</div>
-              IBM Plex Mono • 600 / 700<br />tabular-nums joondus
+            <div>
+              <div class="type-role">Sisu / Body</div>
+              <div class="type-meta">Archivo 400 / 500 · 14–14.5px<br />line-height 1.5–1.65</div>
             </div>
-            <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 22px; font-family: var(--font-mono); font-variant-numeric: tabular-nums;">
-              <span style="font-size: 26px; font-weight: 600; color: var(--accent-closed);">174.7</span>
-              <span style="font-size: 26px; font-weight: 600; color: var(--accent-open);">91.8%</span>
-              <span style="font-size: 18px; font-weight: 600; color: var(--ink-primary);">$0.12 / 1M</span>
-              <span style="font-size: 18px; font-weight: 600; color: var(--accent-signal);">+19 new</span>
+            <div style="color: var(--ink-secondary); font-size: 14px;">
+              ECI kalibreerib erineva raskusastmega testid ühele skaalale Item Response Theory abil;
+              segahind ühendab sisend- ja väljundtokenid suhtega 3:1.
+            </div>
+          </div>
+          <div class="type-row">
+            <div>
+              <div class="type-role">Andmed / Tabular Mono</div>
+              <div class="type-meta">Chivo Mono 500 / 600<br />font-variant-numeric: tabular-nums</div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 20px; font-family: var(--font-mono);">
+              <span style="font-size: 28px; font-weight: 600; color: var(--sign-black);">174.7</span>
+              <span style="font-size: 28px; font-weight: 600; color: var(--vermilion-deep);">92.0%</span>
+              <span style="font-size: 18px; font-weight: 600; color: var(--cobalt);">$0.63 / 1M</span>
+              <span style="font-size: 18px; font-weight: 600; color: var(--sign-black);">36 / 40</span>
             </div>
           </div>
         </div>
 
-        <h3 style="margin-top: 24px;">1.3 Funktsionaalne ikoonistik (1.75px joon, ainult tööriistade juures)</h3>
+        <h3>1.3 Ikoonistik (funktsionaalne 1.75px joon)</h3>
         <div class="icon-grid">
           <div class="icon-tile">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1d4e89" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-8"/><path d="M15 7h5v5"/></svg>
-            <span>Frontier tipp</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0057b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-8"/><path d="M15 7h5v5"/></svg>
+            <span>Pareto piir</span>
           </div>
           <div class="icon-tile">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c84b31" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.2-2.4"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d9381e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10"/><path d="M8 11V7a4 4 0 0 1 7.2-2.4"/></svg>
             <span>Avatud kaalud</span>
           </div>
           <div class="icon-tile">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1d4e89" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0057b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
             <span>Suletud kaalud</span>
           </div>
           <div class="icon-tile">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#161616" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.4 6.4L3 16"/><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/></svg>
-            <span>API sünk</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111214" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.4 6.4L3 16"/><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/></svg>
+            <span>Live API sünk</span>
           </div>
           <div class="icon-tile">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#161616" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-            <span>Otsing</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111214" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+            <span>Otsing (/)</span>
           </div>
           <div class="icon-tile">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#161616" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111214" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
             <span>CSV eksport</span>
           </div>
         </div>
 
-        <h3 style="margin-top: 24px;">1.4 Visuaalse kodeerimise reeglid</h3>
+        <h3>1.4 Andmekodeerimise reeglid</h3>
         <div class="encoding-grid">
           <div class="encoding-box">
-            <strong>Kuju + värv (topeltkodeering Pareto graafikus)</strong>
-            <div style="display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: 13px; color: var(--ink-secondary);">
+            <strong>Kuju + värv (värvipimeduse-kindel topeltkodeering)</strong>
+            <div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 13px; color: var(--ink-secondary);">
               <span style="display: inline-flex; align-items: center; gap: 6px;">
-                <svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5" fill="#1d4e89" stroke="#161616" stroke-width="1.2"/></svg>
+                <svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5" fill="#0057b8" stroke="#111214" stroke-width="1.3"/></svg>
                 Ring = suletud / USA
               </span>
               <span style="display: inline-flex; align-items: center; gap: 6px;">
-                <svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 1.2 L12.8 7 L7 12.8 L1.2 7 Z" fill="#c84b31" stroke="#161616" stroke-width="1.2"/></svg>
+                <svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 1.2 L12.8 7 L7 12.8 L1.2 7 Z" fill="#d9381e" stroke="#111214" stroke-width="1.3"/></svg>
                 Romb = avatud / Hiina
               </span>
               <span style="display: inline-flex; align-items: center; gap: 6px;">
-                <span style="display: inline-block; width: 18px; height: 2px; background: #161616;"></span>
+                <span style="display: inline-block; width: 18px; height: 2.5px; background: #111214;"></span>
                 Pareto piir
               </span>
             </div>
           </div>
-
           <div class="encoding-box">
-            <strong>Maatriksi järjestusskaala (Preisi sinine) ja puuduvad andmed</strong>
+            <strong>Maatriksi koobalt-skaala ja viirutatud lüngad</strong>
             <div class="ramp-row">
-              <div class="ramp-cell" style="background: #f3f1ec; color: #4a463f;">0–25%</div>
-              <div class="ramp-cell" style="background: #d5e4eb; color: #161616;">25–48%</div>
-              <div class="ramp-cell" style="background: #7baac2; color: #161616;">48–68%</div>
-              <div class="ramp-cell" style="background: #2e6b8a; color: #ffffff;">68–85%</div>
-              <div class="ramp-cell" style="background: #143a52; color: #ffffff;">85–100%</div>
+              <div class="ramp-cell" style="background: #f2f4f7; color: #3d4248;">0–25%</div>
+              <div class="ramp-cell" style="background: #d4e4f7; color: #111214;">25–48%</div>
+              <div class="ramp-cell" style="background: #7aaee8; color: #111214;">48–68%</div>
+              <div class="ramp-cell" style="background: #1a63b8; color: #ffffff;">68–85%</div>
+              <div class="ramp-cell" style="background: #0b356b; color: #ffffff;">85–100%</div>
             </div>
             <div style="margin-top: 10px; font-size: 12.5px; color: var(--ink-secondary);">
-              <span class="hatch-sample">—</span> Hindamata test (kunagi ei näidata 0%-na).
+              <span class="hatch-sample">—</span> Hindamata test / <code>0 ECI</code> blokk (<code>missing ≠ 0%</code>).
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 2. VALIKUTE PÕHJENDUSED -->
+      <!-- 02 VALIKUTE PÕHJENDUSED -->
       <section class="section">
-        <div class="eyebrow">02 / Valikute põhjendused</div>
-        <h2>Miks just selline paigutus, graafikud ja värvikasutus?</h2>
+        <div class="section-head">
+          <span class="gate-tag">02</span>
+          <h2>Disaini- ja visualiseerimisvalikute põhjendused</h2>
+        </div>
         <div class="decision-grid">
           <div class="decision-card">
-            <h3>1. Anti-slop toimetuslik stiil</h3>
+            <h3>1. Graafik-ees 16:9 projektorivaade (1280×720)</h3>
             <p>
-              Tavalised AI-dashboard&apos;id kasutavad ühesuguseid ümardatud valgeid kaste,
-              lillakaid gradiente ja <em>Inter</em> fonti. Siinne lahendus eraldab sisu õhukeste
-              joonte ja asümmeetrilise veeru-hierarhiaga arhiivipaberil (<code>#F6F4EF</code>) ning
-              raamib puhtasse valgesse plaati ainult andmegraafikud.
+              <code>1fr 300px</code> töölaud toob kohe avavaatesse nii elava Pareto graafiku,
+              metoodilised jalused kui ka parempoolse telemeetriapaneeli koos
+              <code>OPEN MATRIX &amp; BENCHMARKS →</code> nupuga — nii eesti kui inglise keeles
+              mahub kogu lugu tõelisele 16:9 klassiruumi projektorile ilma kerimata.
             </p>
           </div>
           <div class="decision-card">
-            <h3>2. Log-skaalaga Pareto hajuvusgraafik (Joonis 1)</h3>
+            <h3>2. Log-skaalaga Pareto hajuvusgraafik (01 Pareto)</h3>
             <p>
-              API hinnad ulatuvad ligi kolme suurusjärgu ulatuses (~$0.03 kuni &gt;$20 / 1M tokenit).
-              Logaritmiline X-telg hajutab odavate mudelite klastri loetavaks. Vaikimisi
-              <em>Pareto Story</em> režiim taandab domineeritud mudelid sooja halli tooni
-              (<code>#C9C3B8</code>) ning tõstab esile ainult tõhusa esirinde.
+              API hinnad ulatuvad ligi kolme suurusjärgu ulatuses. Pareto piir arvutatakse alati
+              <strong>enne</strong> <code>Top 60</code> tihendusfiltrit kõigil <code>192</code>
+              hinnastatud mudelil (<code>Pareto (11)</code>). Valitud mudel jääb graafikule nähtavaks
+              ka siis, kui see jääb Top 60-st välja, ning Y-telge saab lülitada
+              <strong>Üldine ECI ↔ EKI eesti keel</strong>.
             </p>
           </div>
           <div class="decision-card">
-            <h3>3. Suurriikide jõuvahekord: ajajoon + asümmeetriline riba (Joonis 2)</h3>
+            <h3>3. Suurriikide jõuvahekord (02 Suurriigid)</h3>
             <p>
-              <strong>USA</strong> (<code>#1D4E89</code>, 66% mudelitest, 72% suletud),
-              <strong>Hiina</strong> (<code>#C84B31</code>, 28%, 81% avatud) ja
-              <strong>EL/Euroopa</strong> (<code>#B57C14</code>, 5%, Mistral AI) paiknevad kolme
-              aktiivse veeruna. <strong>India, Venemaa ja AÜE</strong> on nende all eraldi viirutatud
-              ribana — paigutuse asümmeetria ise väljendab jõuvahekorda.
+              USA (<code>66%</code>), Hiina (<code>28%</code>) ja EL (<code>5%</code>) paiknevad
+              kolme aktiivse veeruna; Venemaa ja India (<code>0 ECI</code>) eraldi viirutatud
+              ribal. <code>2023–2026</code> ajajoon lubab perioode esitluse ajal kinnitada
+              (<code>Pinned ×</code>) ning muutub mobiilis kompaktseks <code>360×256</code> SVG-ks.
             </p>
           </div>
           <div class="decision-card">
-            <h3>4. Testide maatriks + suhteline normaliseerimine (Joonis 3)</h3>
+            <h3>4. 9-testi maatriks, Radar ja Andmetoru (03–05)</h3>
             <p>
-              Üks koondindeks (ECI) peidab erinevusi valdkondade vahel. Maatriks võrdleb korraga
-              20+ mudelit ja 8 sõltumatut testi. Lüliti <strong>„% of Column Best“</strong>
-              korrigeerib testide raskusastmete erinevust, et rasked testid ei tunduks visuaalselt
-              „tühjadena“.
+              <code>03 Maatriks</code> võrdleb 9 testi (sh <strong>EKI Mõõdupuu</strong>)
+              suhtelisel ja toorskaalal, kleepuvate päistega, sõnastikuga ja toorskooride ribaga
+              ilma hoverita. <code>04 Radar</code> kuvab <code>273</code> mudeli kataloogi + live
+              OpenRouter voo ja CSV ekspordi. <code>05 Andmetoru</code> selgitab 4-astmelist ETL-i.
             </p>
           </div>
         </div>
       </section>
 
-      <!-- 3. KAALUTUD ALTERNATIIVID -->
-      <section class="section">
-        <div class="eyebrow">03 / Alternatiivid, mida kaaluti</div>
-        <h2>Kõrvale jäetud visualiseeringud ja stiilivalikud</h2>
-        <table class="alt-table">
-          <thead>
-            <tr>
-              <th>Alternatiiv</th>
-              <th>Eelis</th>
-              <th>Miks jäi kõrvale?</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Järjestatud tulpdiagramm (Leaderboard)</td>
-              <td>Lihtne lugeda ühe tunnuse paremusjärjestust.</td>
-              <td>
-                <span class="pill-reject">Kõrvaldatud</span> Ei näita mitme tunnuse seost (hind vs
-                võimekus) ega täida juhendi nõuet.
-              </td>
-            </tr>
-            <tr>
-              <td>Radar- / ämblikuvõrgu graafik</td>
-              <td>Populaarne AI mudelite profiilide võrdlemiseks.</td>
-              <td>
-                <span class="pill-reject">Kõrvaldatud</span> Üle 4 mudeli kattub loetamatult ning
-                pindala moonutab taju sõltuvalt telgede järjestusest; maatriks on objektiivsem.
-              </td>
-            </tr>
-            <tr>
-              <td>Maailmakaart</td>
-              <td>Näitab geograafilist koondumist.</td>
-              <td>
-                <span class="pill-reject">Kõrvaldatud</span> 94% mudelitest koondub vaid kahte
-                riiki (USA ja Hiina), jättes suurema osa kaardist tühjaks. Ajajoon + asümmeetriline
-                6-bloki vaade annab selgema pildi.
-              </td>
-            </tr>
-            <tr>
-              <td>Võrgustikgraaf</td>
-              <td>Visualiseerib mudeliperekondade seoseid.</td>
-              <td>
-                <span class="pill-reject">Kõrvaldatud</span> Sarnasusservad oleksid subjektiivsed
-                ning annaksid vähem konkreetset otsustusinfot kui täpsete skooridega maatriks.
-              </td>
-            </tr>
-            <tr>
-              <td>Lineaarne hinnatelg</td>
-              <td>Tuttav algtaseme lugejale.</td>
-              <td>
-                <span class="pill-reject">Kõrvaldatud</span> Surub kõik alla $2/1M mudelid
-                vasakpoolsesse 10% ribasse, muutes avatud mudelite eristamise võimatuks.
-              </td>
-            </tr>
-            <tr>
-              <td>Tüüpiline SaaS „card soup“ &amp; tume neoon UI</td>
-              <td>Kiire ja levinud mallikujundus.</td>
-              <td>
-                <span class="pill-reject">Kõrvaldatud</span> Näeb välja šabloonne, halvendab
-                loetavust projektoril ja trükituna ning hajutab tähelepanu andmetelt.
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <!-- 03 ALTERNATIIVID -->
+      <section class="section tinted">
+        <div class="section-head">
+          <span class="gate-tag">03</span>
+          <h2>Kõrvale jäetud alternatiivid</h2>
+        </div>
+        <div class="data-table-wrap">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th style="width: 26%;">Alternatiiv</th>
+                <th style="width: 28%;">Eelis</th>
+                <th>Miks jäi kõrvale?</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="strong">Algne <em>Broadsheet</em> (#F6F4EF kreem + Newsreader)</td>
+                <td>Rahuliku arhiivipaberi ilme pikkade tekstide lugemiseks.</td>
+                <td>
+                  <span class="pill pill-reject">Vahetatud</span> 1. ringi auditis sai see vaid
+                  <code>19/40</code>: nägi välja nagu geneeriline AI-mall ja lükkas esimese graafiku
+                  avavaatest välja.
+                </td>
+              </tr>
+              <tr>
+                <td class="strong">Järjestatud tulpdiagramm (Leaderboard)</td>
+                <td>Lihtne lugeda ühe tunnuse paremusjärjestust.</td>
+                <td>
+                  <span class="pill pill-reject">Kõrvaldatud</span> Ei näita hinna ja võimekuse
+                  vahelist Pareto seost ega kata mitmemõõtmelist võrdlust.
+                </td>
+              </tr>
+              <tr>
+                <td class="strong">Radar- / ämblikuvõrgu graafik</td>
+                <td>Populaarne mudeliprofiilide esitamiseks.</td>
+                <td>
+                  <span class="pill pill-reject">Kõrvaldatud</span> Üle 4 mudeli kattub
+                  loetamatult ja pindala moonutab taju telgede järjestuse järgi.
+                </td>
+              </tr>
+              <tr>
+                <td class="strong">Maailmakaart</td>
+                <td>Näitab geograafilist koondumist.</td>
+                <td>
+                  <span class="pill pill-reject">Kõrvaldatud</span> 94% mudelitest koondub USA-sse
+                  ja Hiinasse — enamik kaardist jääks tühjaks.
+                </td>
+              </tr>
+              <tr>
+                <td class="strong">Lineaarne hinnatelg</td>
+                <td>Tuttav algtaseme lugejale.</td>
+                <td>
+                  <span class="pill pill-reject">Kõrvaldatud</span> Surub kõik alla
+                  <code>$2/1M</code> mudelid vasakusse 10% ribasse, peites avatud mudelite vahed.
+                </td>
+              </tr>
+              <tr>
+                <td class="strong">Tüüpiline SaaS „card soup“ &amp; tume neoon UI</td>
+                <td>Levinud veebirakenduste mall.</td>
+                <td>
+                  <span class="pill pill-reject">Kõrvaldatud</span> Halvendab loetavust
+                  klassiruumi projektoril ja trükis ning hajutab tähelepanu andmetelt.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
-      <!-- 4. ANDMEALLIKAD JA METOODIKA -->
-      <section class="section" style="border-bottom: none;">
-        <div class="eyebrow">04 / Andmeallikad, automatiseerimine ja piirangud</div>
-        <h2>Viited allikatele ja andmete usaldusväärsus</h2>
+      <!-- 04 7 PARANDUSRINGI -->
+      <section class="section">
+        <div class="section-head">
+          <span class="gate-tag">04</span>
+          <h2>Iteratiivne kvaliteedihindamine: 7 ankurdamata parandusringi</h2>
+        </div>
+        <p class="section-lead">
+          Rakendust hinnati seitsmes järjestikuses, teineteisest isoleeritud parandusringis kahe
+          sõltumatu agendiga: <strong>Agent A</strong> (Nielseni 10 heuristikut, 8 kognitiivse
+          koormuse reeglit, 6 persoonat — sh TÜ õppejõud 16:9 projektoril) ja
+          <strong>Agent B</strong> (deterministlik Chromiumi DOM/CSS detektor staatilisel koodil
+          ning EN/ET töölaua- ja mobiilivaadetel). Ükski hindaja ei näinud eelmiste ringide skoore.
+        </p>
+
+        <div class="score-trend" aria-label="Skooride areng läbi 7 ringi">
+          <span>19</span><span>→</span><span>25</span><span>→</span><span>27</span><span>→</span>
+          <span>30</span><span>→</span><span>32</span><span>→</span><span>34</span><span>→</span>
+          <span class="final">36 / 40 · EXCELLENT (90%)</span>
+          <span style="margin-left: auto; font-size: 12px; color: #c8cdd4;">
+            Kogn. koormus: 6/8 → 0/8
+          </span>
+        </div>
+
+        <div class="data-table-wrap">
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th>Ring</th>
+                <th>Põhiline muudatus</th>
+                <th class="num">Skoor</th>
+                <th>Tase</th>
+                <th class="num">P0 / P1 / P2 / P3</th>
+                <th class="num">Kogn. koormus</th>
+                <th class="num">Detektor (T / M)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="strong">1</td>
+                <td>Algne <em>Broadsheet</em> (#F6F4EF) diagnoos</td>
+                <td class="num">19 / 40</td>
+                <td>Poor</td>
+                <td class="num">6 / 10 / 13 / 8</td>
+                <td class="num">6 / 8</td>
+                <td class="num">38 / 46</td>
+              </tr>
+              <tr>
+                <td class="strong">2</td>
+                <td>Üleminek <em>Terminal Signage</em> disainile</td>
+                <td class="num">25 / 40</td>
+                <td>Acceptable</td>
+                <td class="num">0 / 6 / 8 / 1</td>
+                <td class="num">3 / 8</td>
+                <td class="num">0 / 11</td>
+              </tr>
+              <tr>
+                <td class="strong">3</td>
+                <td>Pareto enne <code>Top 60</code> lõiget, ARIA, mobiilne Pipeline</td>
+                <td class="num">27 / 40</td>
+                <td>Acceptable</td>
+                <td class="num">2 / 6 / 6 / 3</td>
+                <td class="num">3 / 8</td>
+                <td class="num">0 / 0</td>
+              </tr>
+              <tr>
+                <td class="strong">4</td>
+                <td>Üks tõeallikas (<code>App.tsx</code> + URL-sünk), <code>360×290</code> Pareto</td>
+                <td class="num">30 / 40</td>
+                <td><span class="pill pill-pass">Good</span></td>
+                <td class="num">0 / 5 / 6 / 2</td>
+                <td class="num">1 / 8</td>
+                <td class="num">0 / 0</td>
+              </tr>
+              <tr>
+                <td class="strong">5</td>
+                <td><code>r=16</code> puuteringid, 2-realine mobiilipäis, fookuskaitse</td>
+                <td class="num">32 / 40</td>
+                <td><span class="pill pill-pass">Good</span></td>
+                <td class="num">0 / 3 / 9 / 3</td>
+                <td class="num">1 / 8</td>
+                <td class="num">0 / 0</td>
+              </tr>
+              <tr>
+                <td class="strong">6</td>
+                <td>Tühioleku Stat 3, <code>360×256</code> ajajoon, kleepuv Radari esiveerg</td>
+                <td class="num">34 / 40</td>
+                <td><span class="pill pill-pass">Good</span></td>
+                <td class="num">0 / 1 / 7 / 3</td>
+                <td class="num">2 / 8</td>
+                <td class="num">0 / 0</td>
+              </tr>
+              <tr class="final-row">
+                <td>7</td>
+                <td>16:9 <code>1280×720</code> fit, sticky päis, popoveri fookus, <code>pinnedIdx</code></td>
+                <td class="num">36 / 40</td>
+                <td><span class="pill pill-excellent">Excellent</span></td>
+                <td class="num">0 / 2 / 4 / 4</td>
+                <td class="num">0 / 8</td>
+                <td class="num">0 / 0 · []</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note-box yellow">
+          <strong>6 / 10 heuristikut saavutasid maksimumi (<code>4 / 4</code>):</strong>
+          <em>H2</em> (reaalmaailma vastavus), <em>H5</em> (vigade ennetus), <em>H6</em>
+          (äratundmine vs meenutamine), <em>H7</em> (paindlikkus ja tõhusus), <em>H8</em>
+          (esteetika ja minimalism) ja <em>H9</em> (vigade diagnoos ja taastamine). Ülejäänud 4
+          (<em>H1, H3, H4, H10</em>) on kõik <code>3 / 4</code>. Live-detektoril alles jäänud 5
+          soovitust (<code>4× numbered-section-labels</code> väravakoodidele <code>02–05</code> ja
+          <code>1× repeating-stripes-gradient</code> <code>-45deg</code> viirutusele) on teadlikud,
+          <code>DESIGN.md</code>-s kinnitatud valepositiivid.
+        </div>
+      </section>
+
+      <!-- 05 ANDMEALLIKAD JA PIIRANGUD -->
+      <section class="section tinted" style="border-bottom: none;">
+        <div class="section-head">
+          <span class="gate-tag">05</span>
+          <h2>Andmeallikad, automatiseerimine ja ausad piirangud</h2>
+        </div>
         <ul class="source-list">
           <li>
             <strong>Epoch AI Capabilities &amp; Benchmarking Hub (CC-BY-4.0)</strong> —
             <a href="https://epoch.ai/benchmarks" target="_blank" rel="noopener noreferrer">https://epoch.ai/benchmarks</a>
-            (otseallikas: <span class="mono">https://epoch.ai/data/benchmark_data.zip</span>).
-            Annab IRT-kalibreeritud ECI koondindeksi koos 95% usaldusvahemikega ning 8 üksiktesti
-            tulemused.
+            (otsevoog: <span class="mono">benchmark_data.zip</span>). Annab IRT-kalibreeritud ECI
+            koondindeksi koos 95% usaldusvahemikega ja 8 üksiktesti tulemused.
           </li>
           <li>
             <strong>OpenRouter Public Models API</strong> —
             <a href="https://openrouter.ai/api/v1/models" target="_blank" rel="noopener noreferrer">https://openrouter.ai/api/v1/models</a>.
-            Reaalajas CORS-toega avalik API (ilma API võtmeta), mis toob live-hinnad,
-            kontekstiaknad ja äsja ilmunud mudelid.
+            Võtmevaba CORS-toega avalik API live-hindade, kontekstiakende ja uute mudelite jaoks.
           </li>
           <li>
             <strong>Models.dev Catalog API</strong> —
             <a href="https://models.dev/api.json" target="_blank" rel="noopener noreferrer">https://models.dev/api.json</a>.
-            Varuallikas API hindade ja metaandmete jaoks mudelitele, mida OpenRouter ei vahenda.
+            Varuallikas API hindadele ja metaandmetele.
           </li>
           <li>
             <strong>Eesti Keele Instituudi Keelemudelite mõõdupuu</strong> —
             <a href="https://xn--mdupuu-pxaa.eki.ee/" target="_blank" rel="noopener noreferrer">https://mõõdupuu.eki.ee/</a>
-            (masinloetav andmehoidla: <a href="https://github.com/keeleinstituut/leaderboard-data-ui" target="_blank" rel="noopener noreferrer">GitHub – keeleinstituut/leaderboard-data-ui</a>).
-            Sõltumatu eesti keele ja kohaliku kultuurikonteksti hindamisraamistik 7 testiga:
-            <em>Keelenõu</em>, <em>Oskussõnavara</em>, <em>Kujundlikud väljendid</em>,
-            <em>Eesti mäng</em>, <em>Mälumäng</em>, <em>Raamatusoovitused</em> ja
-            <em>Propagandakindlus</em>.
+            (andmehoidla: <a href="https://github.com/keeleinstituut/leaderboard-data-ui" target="_blank" rel="noopener noreferrer">keeleinstituut/leaderboard-data-ui</a>).
+            7 eestikeelset testi: <em>Keelenõu, Oskussõnavara, Kujundlikud väljendid, Eesti mäng,
+            Mälumäng, Raamatusoovitused, Propagandakindlus</em>.
           </li>
         </ul>
 
         <div class="note-box">
-          <strong>Andmete piirangud ja kuidas väldime valesti tõlgendamist:</strong>
+          <strong>Automaatne uuendus &amp; ausad piirangud:</strong>
           <ul style="margin: 6px 0 0; padding-left: 18px;">
             <li>
-              <strong>Hindamata testid ≠ 0%:</strong> puuduvad väärtused on maatriksis tähistatud
-              viirutuse ja kriipsuga (—).
+              <strong>Hoolduspiir:</strong> GitHub Actions ehitab andmetabeli uuesti iga päev kell
+              <code>06:00 UTC</code> ning brauser sünkroniseerib OpenRouteri live-hindu laadimisel
+              (offline JSON varukoopiaga). Toimetuslikud kokkuvõtted ja paketihinnakirjad on
+              käsitsi kontrollitud ja kuupäevastatud.
             </li>
             <li>
-              <strong>Mitte-null Y-telg Pareto graafikus:</strong> ECI telg on lõigatud aktiivsesse
-              vahemikku loetavuse huvides; märkus on graafiku jaluses selgelt välja toodud.
+              <strong>Hindamata testid ≠ 0%:</strong> puuduvad skoorid on rangelt <code>null</code>,
+              tähistatud <code>-45deg</code> viirutuse ja kriipsuga (<code>—</code>) ning lükatakse
+              sortimisel alati lõppu.
             </li>
             <li>
-              <strong>3:1 segahinna eeldus:</strong> pikkade väljunditega arutlusmudelid on
-              tegelikkuses suhteliselt kallimad; X-telge saab lülitada ka sisend- või väljundhinnale.
+              <strong>Mitte-null Y-telg ja 3:1 segahind:</strong> ECI telg on lõigatud aktiivsesse
+              vahemikku (märgitud jaluses). X-telje saab lülitada 3:1 segahinnalt sisend- või
+              väljundhinnale.
             </li>
             <li>
-              <strong>Ühisarendused ja 0-esindatus:</strong> <em>Mistral 5 Flash Preview</em> on
-              Prantsusmaa/USA ühisarendus (märge <em>joint</em>). <em>0 ECI mudelit</em> (India,
-              Venemaa) tähendab puudumist globaalsetes auditeeritud testides, mitte kohaliku AI
-              puudumist.
-            </li>
-            <li>
-              <strong>Viivitus testimisel:</strong> uued API-mudelid kuvatakse kohe radar-vaates
-              sildiga <em>Awaiting ECI</em>, kuni Epoch AI avaldab sõltumatud testid.
+              <strong>Ühisarendused ja 0-esindatus:</strong> <em>Mistral AI + Nvidia</em> ühismudel
+              kannab märget <em>joint</em>. <code>0 ECI</code> (India, Venemaa) tähistab puudumist
+              globaalsetes auditeeritud testides, mitte kohaliku AI puudumist.
             </li>
           </ul>
         </div>
       </section>
 
       <footer>
-        <span>FrontierLens · Tartu Ülikool, LTAT.02.008 Andmete visualiseerimine</span>
-        <span class="mono">2026</span>
+        <span>
+          <strong>FrontierLens</strong> · Tartu Ülikool, LTAT.02.008 (2026) · Viljar Puusepp
+          (<span class="mono">961250</span>)
+        </span>
+        <span style="display: inline-flex; gap: 16px;">
+          <a href="https://viljarpuusepp.github.io/LLM-Monitor/" target="_blank" rel="noopener noreferrer">Live vaade ↗</a>
+          <a href="https://github.com/viljarpuusepp/LLM-Monitor" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        </span>
       </footer>
     </div>
   </body>
