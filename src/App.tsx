@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import rawSnapshot from './data/models.json';
 import type {
   EraFilter,
+  HighlightMode,
   LiveSyncState,
   ModelRecord,
   MonitorDataset,
@@ -14,6 +15,7 @@ import { pick, useLanguage } from './i18n/lang';
 import {
   computeStoryMetrics,
   computeSuperpowerSummaries,
+  countUnbenchmarkedRecent,
   getModelPrice,
   getRegionBloc,
   mergeLiveOpenRouter,
@@ -54,6 +56,9 @@ function readInitialUrlState(): {
   lab: string;
   density: 'all' | 'top60' | 'pareto';
   model: string | null;
+  color: HighlightMode;
+  labels: boolean;
+  ctx: boolean;
 } {
   try {
     const params = new URLSearchParams(window.location.search);
@@ -65,6 +70,11 @@ function readInitialUrlState(): {
     const lParam = params.get('lab');
     const dParam = params.get('density');
     const mParam = params.get('model');
+    const cParam = params.get('color');
+    const lblParam = params.get('labels');
+    const ctxParam = params.get('ctx');
+    const validModel =
+      mParam && bundledDataset.models.some((m) => m.id === mParam) ? mParam : null;
     return {
       y: yParam === 'eki' ? 'eki' : 'eci',
       weights: wParam === 'open' || wParam === 'closed' ? wParam : 'all',
@@ -76,7 +86,10 @@ function readInitialUrlState(): {
       price: pParam === 'input' || pParam === 'output' ? pParam : 'blended',
       lab: lParam ? lParam : 'all',
       density: dParam === 'all' || dParam === 'pareto' ? dParam : 'top60',
-      model: mParam ? mParam : null,
+      model: validModel,
+      color: cParam === 'bloc' || cParam === 'weight' || cParam === 'lab' ? cParam : 'pareto',
+      labels: lblParam !== '0',
+      ctx: ctxParam === '1',
     };
   } catch {
     return {
@@ -88,6 +101,9 @@ function readInitialUrlState(): {
       lab: 'all',
       density: 'top60',
       model: null,
+      color: 'pareto',
+      labels: true,
+      ctx: false,
     };
   }
 }
@@ -136,10 +152,11 @@ function blocTagLabel(bloc: Exclude<RegionBloc, 'Unattributed'>, lang: 'en' | 'e
 
 export const App: React.FC = () => {
   const [lang, setLang] = useLanguage('en', PAGE_TITLES);
+  const baseSnapshotRef = useRef<MonitorDataset>(bundledDataset);
   const [dataset, setDataset] = useState<MonitorDataset>(bundledDataset);
   const initialUrl = useMemo(() => readInitialUrlState(), []);
 
-  // Single-source-of-truth filter state shared by headline, Pareto chart, and telemetry rail (F1, F4, F16)
+  // Single-source-of-truth filter & display state shared by headline, Pareto chart, and telemetry rail
   const [yAxisMetric, setYAxisMetric] = useState<'eci' | 'eki'>(initialUrl.y);
   const [weightFilter, setWeightFilter] = useState<'all' | WeightType>(initialUrl.weights);
   const [blocFilter, setBlocFilter] = useState<'all' | Exclude<RegionBloc, 'Unattributed'>>(
@@ -149,6 +166,9 @@ export const App: React.FC = () => {
   const [priceMetric, setPriceMetric] = useState<PriceMetric>(initialUrl.price);
   const [labFilter, setLabFilter] = useState<string>(initialUrl.lab);
   const [density, setDensity] = useState<'all' | 'top60' | 'pareto'>(initialUrl.density);
+  const [highlightMode, setHighlightMode] = useState<HighlightMode>(initialUrl.color);
+  const [showLabels, setShowLabels] = useState<boolean>(initialUrl.labels);
+  const [scaleByContext, setScaleByContext] = useState<boolean>(initialUrl.ctx);
   const [resetNonce, setResetNonce] = useState(0);
   const [selectedModelId, setSelectedModelId] = useState<string | null>(initialUrl.model);
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -178,13 +198,28 @@ export const App: React.FC = () => {
       setOrDelete('lab', labFilter, 'all');
       setOrDelete('density', density, 'top60');
       setOrDelete('model', selectedModelId, null);
+      setOrDelete('color', highlightMode, 'pareto');
+      setOrDelete('labels', showLabels ? '1' : '0', '1');
+      setOrDelete('ctx', scaleByContext ? '1' : '0', '0');
       window.history.replaceState(null, '', url.toString());
     } catch {
       // Ignore history errors in restricted contexts
     }
-  }, [yAxisMetric, weightFilter, blocFilter, eraFilter, priceMetric, labFilter, density, selectedModelId]);
+  }, [
+    yAxisMetric,
+    weightFilter,
+    blocFilter,
+    eraFilter,
+    priceMetric,
+    labFilter,
+    density,
+    selectedModelId,
+    highlightMode,
+    showLabels,
+    scaleByContext,
+  ]);
 
-  // Global keyboard shortcuts (F15): '/' focuses Radar search, 'Escape' clears selected model
+  // Global keyboard shortcuts (F8): '/' focuses Radar search, 'Escape' clears selected model only outside inputs
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -195,7 +230,7 @@ export const App: React.FC = () => {
         tag === 'SELECT' ||
         Boolean(target?.isContentEditable);
 
-      if (e.key === 'Escape' && tag !== 'SELECT') {
+      if (e.key === 'Escape' && !isEditable) {
         // Don't clear selection if sync dialog popover handles Escape first
         if (e.defaultPrevented) return;
         setSelectedModelId(null);
@@ -224,18 +259,19 @@ export const App: React.FC = () => {
   const runLiveSync = useCallback(async () => {
     setSyncState((prev) => ({ ...prev, status: 'syncing' }));
 
-    let base = dataset;
+    let base = baseSnapshotRef.current;
     if (window.location.protocol.startsWith('http')) {
       try {
         const snapResp = await fetch('./data/models.json', { cache: 'no-store' });
         if (snapResp.ok) {
           const freshSnap = (await snapResp.json()) as MonitorDataset;
           if (Array.isArray(freshSnap.models) && freshSnap.models.length > 0) {
+            baseSnapshotRef.current = freshSnap;
             base = freshSnap;
           }
         }
       } catch {
-        // Fallback silently to bundled snapshot
+        // Fallback silently to immutable bundled snapshot
       }
     }
 
@@ -269,7 +305,7 @@ export const App: React.FC = () => {
         message: '',
       });
     }
-  }, [dataset]);
+  }, []);
 
   useEffect(() => {
     void runLiveSync();
@@ -321,7 +357,12 @@ export const App: React.FC = () => {
   const chinaSharePct = superpowerSummary.blocs.find((b) => b.bloc === 'China')?.sharePct ?? 0;
   const euSharePct = superpowerSummary.blocs.find((b) => b.bloc === 'EU / Europe')?.sharePct ?? 0;
 
-  // Unified reactive telemetry across ALL analytical filters (F4, F5)
+  const pendingCount = useMemo(
+    () => countUnbenchmarkedRecent(dataset.recentOpenRouterModels, dataset.models),
+    [dataset.recentOpenRouterModels, dataset.models]
+  );
+
+  // Active filtered superpower shares for right-rail Stat 3 (F2: never fall back to global shares on empty views!)
   const reactiveTelemetry = useMemo(() => {
     const getY = (m: ModelRecord): number | null => {
       if (yAxisMetric === 'eki') {
@@ -336,12 +377,10 @@ export const App: React.FC = () => {
       : Date.now();
     const sixMonthsMs = refMs - 183 * 24 * 60 * 60 * 1000;
 
-    // Pool matching ALL filters except weightFilter (so Weights: Open compares vs. overall/closed peak, F5)
-    const weightUnfilteredPool = dataset.models.filter((m) => {
+    const matchesNonWeightNonBloc = (m: ModelRecord): boolean => {
       const p = getModelPrice(m, priceMetric);
       if (p === null || p <= 0.005) return false;
       if (getY(m) === null) return false;
-      if (blocFilter !== 'all' && getRegionBloc(m) !== blocFilter) return false;
       if (labFilter !== 'all' && m.organization !== labFilter) return false;
       if (eraFilter === '2026') {
         if (!m.releaseDate || !m.releaseDate.startsWith('2026')) return false;
@@ -351,7 +390,21 @@ export const App: React.FC = () => {
         if (t < sixMonthsMs) return false;
       }
       return true;
-    });
+    };
+
+    // Pool matching ALL filters except weightFilter (so Weights: Open compares vs. overall/closed peak)
+    const weightUnfilteredPool = dataset.models.filter(
+      (m) =>
+        matchesNonWeightNonBloc(m) &&
+        (blocFilter === 'all' || getRegionBloc(m) === blocFilter)
+    );
+
+    // Pool matching ALL filters except blocFilter (for honest Region share denominator)
+    const blocUnfilteredPool = dataset.models.filter(
+      (m) =>
+        matchesNonWeightNonBloc(m) &&
+        (weightFilter === 'all' || m.weightType === weightFilter)
+    );
 
     const activePriced =
       weightFilter === 'all'
@@ -381,7 +434,7 @@ export const App: React.FC = () => {
     );
     const closedOverall = overallSorted.find((m) => m.weightType === 'closed') ?? overallSorted[0] ?? null;
 
-    // Reference leader for Open-Weight Efficiency avoids 100.0% self-division in Weights: Open (F5)
+    // Reference leader for Open-Weight Efficiency avoids 100.0% self-division in Weights: Open
     const efficiencyLeader = weightFilter === 'open' ? closedOverall : activeLeader;
     const efficiencyCompareNote =
       weightFilter === 'open' && closedOverall && activeLeader && closedOverall.id !== activeLeader.id
@@ -406,26 +459,28 @@ export const App: React.FC = () => {
         ? refPrice / openPrice
         : 0;
 
-    const activeBlocEntry =
-      blocFilter !== 'all'
-        ? superpowerSummary.blocs.find((b) => b.bloc === blocFilter) ?? null
-        : null;
-
-    // Active filtered superpower shares for right-rail Stat 3 (F6)
     const attributedActive = activePriced.filter((m) => getRegionBloc(m) !== 'Unattributed');
     const attTotal = attributedActive.length;
     const activeUsaSharePct =
       attTotal > 0
         ? (attributedActive.filter((m) => getRegionBloc(m) === 'USA').length / attTotal) * 100
-        : usaSharePct;
+        : null;
     const activeChinaSharePct =
       attTotal > 0
         ? (attributedActive.filter((m) => getRegionBloc(m) === 'China').length / attTotal) * 100
-        : chinaSharePct;
+        : null;
     const activeEuSharePct =
       attTotal > 0
         ? (attributedActive.filter((m) => getRegionBloc(m) === 'EU / Europe').length / attTotal) * 100
-        : euSharePct;
+        : null;
+
+    const blocPoolAtt = blocUnfilteredPool.filter((m) => getRegionBloc(m) !== 'Unattributed');
+    const activeBlocTotalInView = blocPoolAtt.length;
+    const activeBlocCount = blocFilter !== 'all' ? attTotal : null;
+    const activeBlocSharePct =
+      blocFilter !== 'all' && activeBlocTotalInView > 0
+        ? (attTotal / activeBlocTotalInView) * 100
+        : null;
 
     return {
       activeLeader,
@@ -435,11 +490,13 @@ export const App: React.FC = () => {
       efficiencyCompareNote,
       paretoBoardModels,
       activeParetoCount: activeFrontier.length,
+      activeAttributedCount: attTotal,
       activeUsaSharePct,
       activeChinaSharePct,
       activeEuSharePct,
-      activeBlocCount: activeBlocEntry?.count ?? null,
-      activeBlocSharePct: activeBlocEntry?.sharePct ?? null,
+      activeBlocCount,
+      activeBlocTotalInView,
+      activeBlocSharePct,
     };
   }, [
     dataset.models,
@@ -450,7 +507,6 @@ export const App: React.FC = () => {
     eraFilter,
     priceMetric,
     labFilter,
-    superpowerSummary.blocs,
     lang,
   ]);
 
@@ -479,6 +535,9 @@ export const App: React.FC = () => {
     setPriceMetric('blended');
     setLabFilter('all');
     setDensity('top60');
+    setHighlightMode('pareto');
+    setShowLabels(true);
+    setScaleByContext(false);
     setResetNonce((n) => n + 1);
   }, []);
 
@@ -508,7 +567,6 @@ export const App: React.FC = () => {
     <KpiStrip
       lang={lang}
       metrics={storyMetrics}
-      counts={dataset.counts}
       latestReleaseDate={dataset.latestReleaseDate}
       usaSharePct={usaSharePct}
       chinaSharePct={chinaSharePct}
@@ -527,11 +585,14 @@ export const App: React.FC = () => {
       activeOpenSharePct={reactiveTelemetry.activeOpenSharePct}
       activeCostMultiple={reactiveTelemetry.activeCostMultiple}
       activeBlocCount={reactiveTelemetry.activeBlocCount}
+      activeBlocTotalInView={reactiveTelemetry.activeBlocTotalInView}
       activeBlocSharePct={reactiveTelemetry.activeBlocSharePct}
       activeParetoCount={reactiveTelemetry.activeParetoCount}
+      activeAttributedCount={reactiveTelemetry.activeAttributedCount}
       activeUsaSharePct={reactiveTelemetry.activeUsaSharePct}
       activeChinaSharePct={reactiveTelemetry.activeChinaSharePct}
       activeEuSharePct={reactiveTelemetry.activeEuSharePct}
+      pendingCount={pendingCount}
       paretoTop={reactiveTelemetry.paretoBoardModels}
       selectedModelId={selectedModelId}
       onSelectModel={(id) => setSelectedModelId((prev) => (prev === id ? null : id))}
@@ -571,6 +632,12 @@ export const App: React.FC = () => {
           onLabFilterChange={setLabFilter}
           density={density}
           onDensityChange={setDensity}
+          highlightMode={highlightMode}
+          onHighlightModeChange={setHighlightMode}
+          showLabels={showLabels}
+          onShowLabelsChange={setShowLabels}
+          scaleByContext={scaleByContext}
+          onScaleByContextChange={setScaleByContext}
           resetNonce={resetNonce}
           onResetAllFilters={resetAllFilters}
           storyHeadline={localizedHeadline}

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   BenchmarkDef,
   MatrixCohort,
@@ -72,6 +72,7 @@ function localizeDomain(domain: string, lang: Lang): string {
   if (d.includes('agent')) return 'Agendid';
   if (d.includes('reason')) return 'Arutlus';
   if (d.includes('estonian') || d.includes('eki')) return 'Eesti keel';
+  if (d.includes('fact')) return 'Faktitäpsus';
   if (d.includes('logic')) return 'Loogika';
   if (d.includes('general') || d.includes('know')) return 'Üldteadm.';
   if (d.includes('spatial') || d.includes('common')) return 'Loogika';
@@ -107,7 +108,9 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
     try {
       const raw = window.sessionStorage.getItem(MATRIX_STORAGE_KEY);
       if (!raw) return 'eci';
-      return (JSON.parse(raw) as Record<string, string>).sortKey || 'eci';
+      const candidate = (JSON.parse(raw) as Record<string, string>).sortKey;
+      const allowed = ['eci', 'price', 'name', ...benchmarks.map((b) => b.id)];
+      return candidate && allowed.includes(candidate) ? candidate : 'eci';
     } catch {
       return 'eci';
     }
@@ -116,6 +119,8 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
     readMatrixPref('sortDir', ['asc', 'desc'] as const, 'desc')
   );
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const selectedRowRef = useRef<HTMLTableRowElement | null>(null);
 
   useEffect(() => {
     try {
@@ -209,6 +214,22 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
 
   const ariaSortFor = (key: SortKey): 'ascending' | 'descending' | 'none' =>
     sortKey === key ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none';
+
+  // F7: Scroll ONLY the internal .matrix-scroll container to keep highlighted row visible
+  useEffect(() => {
+    if (!selectedModelId) return;
+    const container = scrollContainerRef.current;
+    const row = selectedRowRef.current;
+    if (!container || !row) return;
+    const stickyHeaderHeight = container.querySelector('thead')?.getBoundingClientRect().height ?? 56;
+    const cRect = container.getBoundingClientRect();
+    const rRect = row.getBoundingClientRect();
+    if (rRect.top < cRect.top + stickyHeaderHeight) {
+      container.scrollTop -= cRect.top + stickyHeaderHeight - rRect.top + 8;
+    } else if (rRect.bottom > cRect.bottom) {
+      container.scrollTop += rRect.bottom - cRect.bottom + 8;
+    }
+  }, [selectedModelId, sortedModels]);
 
   const selectedModel = selectedModelId
     ? models.find((m) => m.id === selectedModelId) ?? null
@@ -379,7 +400,7 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
       </div>
 
       <div className="figure-plate-flush">
-        <div className="matrix-scroll">
+        <div className="matrix-scroll" ref={scrollContainerRef}>
           <table className="matrix-table">
             <thead>
               <tr>
@@ -469,6 +490,7 @@ export const BenchmarkMatrix: React.FC<BenchmarkMatrixProps> = ({
                 return (
                   <tr
                     key={m.id}
+                    ref={isSelected ? selectedRowRef : undefined}
                     className={isSelected ? 'selected-row' : undefined}
                     onClick={() => onSelectModel(isSelected ? null : m.id)}
                   >

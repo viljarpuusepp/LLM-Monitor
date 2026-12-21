@@ -112,6 +112,7 @@ export interface OpenRouterRecentModel {
   contextLength: number | null;
   hasFreeTier: boolean;
   matchedEciModel: boolean;
+  matchedModelId?: string | null;
   discoveredLive?: boolean;
 }
 

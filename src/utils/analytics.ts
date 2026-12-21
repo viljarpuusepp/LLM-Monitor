@@ -320,12 +320,19 @@ export function mergeLiveOpenRouter(
   }
 
   let pricesUpdated = 0;
-  const matchedIds = new Set<string>();
-  const matchedNorms = new Set<string>();
+  const matchedModelByOrId = new Map<string, string>();
+  const matchedModelByKey = new Map<string, string | null>();
+  const registerUniqueKey = (k: string, modelId: string) => {
+    if (!matchedModelByKey.has(k)) {
+      matchedModelByKey.set(k, modelId);
+    } else if (matchedModelByKey.get(k) !== modelId) {
+      matchedModelByKey.set(k, null); // ambiguous key shared by multiple models
+    }
+  };
 
   const updatedModels: ModelRecord[] = base.models.map((model) => {
     for (const k of [...candidateKeys(model.name), ...candidateKeys(model.epochModel)]) {
-      matchedNorms.add(k);
+      registerUniqueKey(k, model.id);
     }
     let hit = model.openRouterId ? byId.get(model.openRouterId) : undefined;
     if (!hit) {
@@ -338,7 +345,7 @@ export function mergeLiveOpenRouter(
       }
     }
     if (!hit) return model;
-    matchedIds.add(hit.id);
+    matchedModelByOrId.set(hit.id, model.id);
 
     const pInRaw = Number(hit.pricing?.prompt);
     const pOutRaw = Number(hit.pricing?.completion);
@@ -416,8 +423,23 @@ export function mergeLiveOpenRouter(
       ? new Date(m.created * 1000).toISOString().slice(0, 10)
       : null;
 
-    const isMatched =
-      matchedIds.has(m.id) || candidateKeys(display).some((k) => matchedNorms.has(k));
+    let matchedModelId: string | null = matchedModelByOrId.get(m.id) ?? null;
+    if (!matchedModelId) {
+      const exactDisplayKey = normName(display);
+      const exactHit = matchedModelByKey.get(exactDisplayKey);
+      if (exactHit) {
+        matchedModelId = exactHit;
+      } else {
+        for (const k of candidateKeys(display)) {
+          const hitId = matchedModelByKey.get(k);
+          if (hitId) {
+            matchedModelId = hitId;
+            break;
+          }
+        }
+      }
+    }
+    const isMatched = matchedModelId !== null;
     const discoveredLive = !existingRecentIds.has(m.id);
     if (discoveredLive) newModelsDiscovered += 1;
 
@@ -434,6 +456,7 @@ export function mergeLiveOpenRouter(
       contextLength: m.context_length ?? null,
       hasFreeTier: candidateKeys(display).some((k) => freeKeys.has(k)),
       matchedEciModel: isMatched,
+      matchedModelId,
       discoveredLive,
     });
     if (recent.length >= 30) break;
@@ -447,7 +470,7 @@ export function mergeLiveOpenRouter(
         pricedBenchmarked: updatedModels.filter((m) => m.blendedPricePer1M !== null).length,
         openRouterCatalogTotal: apiModels.length,
         recentOpenRouterCount: recent.length,
-        unbenchmarkedNewReleases: recent.filter((r) => !r.matchedEciModel).length,
+        unbenchmarkedNewReleases: recent.filter((r) => !r.matchedModelId).length,
       },
       models: updatedModels,
       recentOpenRouterModels: recent,
@@ -456,6 +479,43 @@ export function mergeLiveOpenRouter(
     pricesUpdated,
     newModelsDiscovered,
   };
+}
+
+// Single source of truth for matching OpenRouter recent releases to audited ECI models (F6)
+export function resolveRecentMatchedModelId(
+  r: OpenRouterRecentModel,
+  models: ModelRecord[]
+): string | null {
+  if (r.matchedModelId && models.some((m) => m.id === r.matchedModelId)) {
+    return r.matchedModelId;
+  }
+  const byOrId = models.find((m) => m.openRouterId && m.openRouterId === r.id);
+  if (byOrId) return byOrId.id;
+  const byId = models.find((m) => m.id === r.id);
+  if (byId) return byId.id;
+
+  const rNorm = normName(r.name);
+  const byExact = models.find((m) => normName(m.name) === rNorm);
+  if (byExact) return byExact.id;
+
+  const rKeys = candidateKeys(r.name);
+  if (rKeys.length === 0) return null;
+  const matches = new Set<string>();
+  for (const m of models) {
+    const mKeys = new Set([...candidateKeys(m.name), ...candidateKeys(m.epochModel)]);
+    if (rKeys.some((k) => mKeys.has(k))) {
+      matches.add(m.id);
+      if (matches.size > 1) return null;
+    }
+  }
+  return matches.size === 1 ? [...matches][0] : null;
+}
+
+export function countUnbenchmarkedRecent(
+  recent: OpenRouterRecentModel[],
+  models: ModelRecord[]
+): number {
+  return recent.filter((r) => resolveRecentMatchedModelId(r, models) === null).length;
 }
 
 // ==========================================================================

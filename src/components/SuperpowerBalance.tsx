@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ModelRecord, RegionBloc } from '../types/llm';
 import {
   BLOC_COLORS,
@@ -46,7 +46,19 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [focusedIdx, setFocusedIdx] = useState<number | null>(null);
   const [isTimelineFocusActive, setIsTimelineFocusActive] = useState(false);
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 640px)').matches)
+  );
   const periodRefs = useRef<Array<SVGRectElement | null>>([]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 640px)');
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
 
   const summary = useMemo(() => computeSuperpowerSummaries(models, lang), [models, lang]);
   const timeline = useMemo(() => computeFrontierRaceTimeline(models), [models]);
@@ -62,9 +74,11 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
   const china = summary.blocs.find((b) => b.bloc === 'China');
   const eu = summary.blocs.find((b) => b.bloc === 'EU / Europe');
 
-  const W = 980;
-  const H = 316;
-  const pad = { top: 26, right: 176, bottom: 54, left: 54 };
+  const W = isMobile ? 360 : 980;
+  const H = isMobile ? 256 : 316;
+  const pad = isMobile
+    ? { top: 18, right: 16, bottom: 38, left: 40 }
+    : { top: 26, right: 176, bottom: 54, left: 54 };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
 
@@ -237,7 +251,7 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
               )}
               {activePt.china !== null && (
                 <span style={{ color: BLOC_TEXT_COLORS.China }}>
-                  CN {activePt.china.toFixed(1)}
+                  {pick(lang, 'CN', 'Hiina')} {activePt.china.toFixed(1)}
                 </span>
               )}
               {activePt.eu !== null && (
@@ -254,13 +268,26 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
           )}
         </div>
 
-        <div className="mobile-scroll-cue" aria-hidden="true">
-          {pick(
-            lang,
-            '← Swipe chart horizontally to view full timeline →',
-            '← Keri ajajoont horisontaalselt →'
-          )}
-        </div>
+        {/* Compact inline legend for mobile 360px SVG — zero horizontal scroll (F10) */}
+        {isMobile && (
+          <div className="race-mobile-legend" aria-label={pick(lang, 'Timeline series legend', 'Ajajoone legend')}>
+            {endLabels.map((lbl) => (
+              <span key={lbl.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: lbl.textColor }}>
+                <span
+                  aria-hidden="true"
+                  style={{
+                    display: 'inline-block',
+                    width: 12,
+                    height: 3,
+                    background: seriesMeta.find((s) => s.key === lbl.key)?.color ?? lbl.textColor,
+                  }}
+                />
+                <span>{lbl.label}</span>
+                <span className="mono">{lbl.val.toFixed(1)}</span>
+              </span>
+            ))}
+          </div>
+        )}
 
         <div className="chart-wrapper" style={{ marginTop: 8 }}>
           <svg
@@ -293,11 +320,11 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
                     strokeWidth={1.2}
                   />
                   <text
-                    x={pad.left - 10}
+                    x={pad.left - (isMobile ? 6 : 10)}
                     y={py + 4}
                     textAnchor="end"
                     fontFamily="Chivo Mono, monospace"
-                    fontSize={13.5}
+                    fontSize={isMobile ? 11.5 : 13.5}
                     fontWeight={600}
                     fill="#111214"
                   >
@@ -313,6 +340,11 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
               const isFocused = isTimelineFocusActive && focusedIdx === i;
               const activeTabIdx = focusedIdx ?? timeline.length - 1;
               const colW = timeline.length > 1 ? plotW / (timeline.length - 1) : plotW;
+              // Clamp hit & focus rectangle inside plot boundaries [pad.left, W - pad.right] (F11)
+              const rectX = Math.max(pad.left, px - colW / 2);
+              const rectRight = Math.min(W - pad.right, px + colW / 2);
+              const rectW = Math.max(12, rectRight - rectX);
+              const shortPeriod = pt.period.replace(/^20/, '').replace('-', '');
               return (
                 <g key={pt.period}>
                   {(isHov || isFocused) && (
@@ -328,22 +360,23 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
                   )}
                   <text
                     x={px}
-                    y={pad.top + plotH + 22}
+                    y={pad.top + plotH + (isMobile ? 18 : 22)}
                     textAnchor="middle"
                     fontFamily="Chivo Mono, monospace"
-                    fontSize={13.5}
+                    fontSize={isMobile ? 11.5 : 13.5}
                     fontWeight={isHov || isFocused ? 700 : 600}
                     fill={isHov || isFocused ? '#111214' : '#3d4248'}
                   >
-                    {pt.period}
+                    {isMobile ? shortPeriod : pt.period}
                   </text>
                   <rect
                     ref={(el) => {
                       periodRefs.current[i] = el;
                     }}
-                    x={px - colW / 2}
+                    className="race-period-hit"
+                    x={rectX}
                     y={pad.top}
-                    width={colW}
+                    width={rectW}
                     height={plotH}
                     fill="transparent"
                     stroke={isFocused ? '#0057b8' : 'none'}
@@ -434,7 +467,7 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
               })
             )}
 
-            {endLabels.map((lbl) => (
+            {!isMobile && endLabels.map((lbl) => (
               <text
                 key={lbl.key}
                 x={W - pad.right + 12}
@@ -451,21 +484,35 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
               </text>
             ))}
 
-            <text
-              x={pad.left + 8}
-              y={H - 8}
-              fontFamily="Chivo Mono, monospace"
-              fontSize={13.5}
-              fill="#3d4248"
-            >
-              {pick(
-                lang,
-                `Audited global ECI presence — India: ${summary.indiaCount} models · Russia: ${summary.russiaCount} models`,
-                `Auditeeritud ECI esindatus — India: ${summary.indiaCount} mudelit · Venemaa: ${summary.russiaCount} mudelit`
-              )}
-            </text>
+            {!isMobile && (
+              <text
+                x={pad.left + 8}
+                y={H - 8}
+                fontFamily="Chivo Mono, monospace"
+                fontSize={13.5}
+                fill="#3d4248"
+              >
+                {pick(
+                  lang,
+                  `Audited global ECI presence — India: ${summary.indiaCount} models · Russia: ${summary.russiaCount} models`,
+                  `Auditeeritud ECI esindatus — India: ${summary.indiaCount} mudelit · Venemaa: ${summary.russiaCount} mudelit`
+                )}
+              </text>
+            )}
           </svg>
         </div>
+
+        {isMobile && (
+          <div className="chart-footnote" style={{ marginTop: 6 }}>
+            <span className="mono">
+              {pick(
+                lang,
+                `Audited global ECI — India: ${summary.indiaCount} · Russia: ${summary.russiaCount}`,
+                `Auditeeritud ECI — India: ${summary.indiaCount} · Venemaa: ${summary.russiaCount}`
+              )}
+            </span>
+          </div>
+        )}
 
         {activePt && (
           <div className="race-footnote">

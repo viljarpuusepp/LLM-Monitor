@@ -45,6 +45,12 @@ interface ParetoChartProps {
   onLabFilterChange: (lab: string) => void;
   density: 'all' | 'top60' | 'pareto';
   onDensityChange: (d: 'all' | 'top60' | 'pareto') => void;
+  highlightMode: HighlightMode;
+  onHighlightModeChange: (m: HighlightMode) => void;
+  showLabels: boolean;
+  onShowLabelsChange: (v: boolean) => void;
+  scaleByContext: boolean;
+  onScaleByContextChange: (v: boolean) => void;
   resetNonce: number;
   onResetAllFilters: () => void;
   storyHeadline: string;
@@ -52,13 +58,13 @@ interface ParetoChartProps {
   sideBoard?: React.ReactNode;
 }
 
-// Colorblind-friendly Terminal Signage lab palette capped at 5 distinct labs + Other
+// High-separation colorblind-safe Terminal Signage lab palette (includes hero open lab Tencent, F12)
 const TOP_LAB_PALETTE: Array<{ match: string; label: string; color: string }> = [
   { match: 'openai', label: 'OpenAI', color: '#0057b8' },
+  { match: 'google', label: 'Google DeepMind', color: '#007a6c' },
   { match: 'anthropic', label: 'Anthropic', color: '#b88a00' },
-  { match: 'google', label: 'Google DeepMind', color: '#1a63b8' },
   { match: 'deepseek', label: 'DeepSeek', color: '#d9381e' },
-  { match: 'mistral', label: 'Mistral AI', color: '#6e5200' },
+  { match: 'tencent', label: 'Tencent', color: '#6a3d9a' },
 ];
 
 function getBlocColor(m: ModelRecord): string {
@@ -117,15 +123,18 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
   onLabFilterChange,
   density,
   onDensityChange,
+  highlightMode,
+  onHighlightModeChange,
+  showLabels,
+  onShowLabelsChange,
+  scaleByContext,
+  onScaleByContextChange,
   resetNonce,
   onResetAllFilters,
   storyHeadline,
   storySubheadline,
   sideBoard,
 }) => {
-  const [highlightMode, setHighlightMode] = useState<HighlightMode>('pareto');
-  const [showLabels, setShowLabels] = useState<boolean>(true);
-  const [scaleByContext, setScaleByContext] = useState(false);
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [focusedPointId, setFocusedPointId] = useState<string | null>(null);
@@ -147,13 +156,8 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
     return () => mq.removeEventListener?.('change', onChange);
   }, []);
 
-  // Reset local visual display options whenever unified Reset is triggered from either bar or rail (F4)
-  useEffect(() => {
-    if (resetNonce === 0) return;
-    setHighlightMode('pareto');
-    setShowLabels(true);
-    setScaleByContext(false);
-  }, [resetNonce]);
+  // Reset local popover state is handled cleanly by parent App.tsx (F13)
+  void resetNonce;
 
   const isCoarsePointer =
     typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches);
@@ -264,21 +268,31 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
   const frontierIds = useMemo(() => new Set(frontier.map((m) => m.id)), [frontier]);
 
   const filteredModels = useMemo(() => {
-    if (density === 'pareto') return frontier;
-    if (density === 'all') return fullFilteredModels;
-    // top60 mode: top 60 by Y-score UNION all Pareto-optimal models so the frontier is never truncated
-    const top60 = [...fullFilteredModels]
-      .sort((a, b) => (getYVal(b) ?? 0) - (getYVal(a) ?? 0))
-      .slice(0, 60);
-    const seen = new Set(top60.map((m) => m.id));
-    for (const f of frontier) {
-      if (!seen.has(f.id)) {
-        top60.push(f);
-        seen.add(f.id);
+    let base: ModelRecord[];
+    if (density === 'pareto') {
+      base = [...frontier];
+    } else if (density === 'all') {
+      base = [...fullFilteredModels];
+    } else {
+      // top60 mode: top 60 by Y-score UNION all Pareto-optimal models so the frontier is never truncated
+      base = [...fullFilteredModels]
+        .sort((a, b) => (getYVal(b) ?? 0) - (getYVal(a) ?? 0))
+        .slice(0, 60);
+      const seen = new Set(base.map((m) => m.id));
+      for (const f of frontier) {
+        if (!seen.has(f.id)) {
+          base.push(f);
+          seen.add(f.id);
+        }
       }
     }
-    return top60;
-  }, [density, frontier, fullFilteredModels, yAxisMetric]);
+    // Always keep an explicitly selected model plotted whenever it matches active analytical filters (F1)
+    if (selectedModelId && !base.some((m) => m.id === selectedModelId)) {
+      const selInFull = fullFilteredModels.find((m) => m.id === selectedModelId);
+      if (selInFull) base.push(selInFull);
+    }
+    return base;
+  }, [density, frontier, fullFilteredModels, selectedModelId, yAxisMetric]);
 
   // Ordered points for roving tabindex keyboard traversal (F2)
   const orderedPoints = useMemo(() => {
@@ -602,7 +616,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
             ? `EKI ${yVal.toFixed(1)}% · ${formatPrice(getModelPrice(m, priceMetric))}`
             : `ECI ${yVal.toFixed(1)} · ${formatPrice(getModelPrice(m, priceMetric))}`,
         side,
-        color: m.weightType === 'open' ? '#d9381e' : '#0057b8',
+        color: m.weightType === 'open' ? '#a32410' : '#0057b8',
       };
     });
 
@@ -1004,7 +1018,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                       type="button"
                       className={`seg-btn ${highlightMode === val ? 'active' : ''}`}
                       aria-pressed={highlightMode === val}
-                      onClick={() => setHighlightMode(val)}
+                      onClick={() => onHighlightModeChange(val)}
                     >
                       {label}
                     </button>
@@ -1016,7 +1030,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                 <input
                   type="checkbox"
                   checked={showLabels}
-                  onChange={(e) => setShowLabels(e.target.checked)}
+                  onChange={(e) => onShowLabelsChange(e.target.checked)}
                 />
                 <span>{pick(lang, 'Labels', 'Sildid')}</span>
               </label>
@@ -1025,7 +1039,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                 <input
                   type="checkbox"
                   checked={scaleByContext}
-                  onChange={(e) => setScaleByContext(e.target.checked)}
+                  onChange={(e) => onScaleByContextChange(e.target.checked)}
                 />
                 <span>{pick(lang, 'Size by context', 'Suurus kontekstist')}</span>
               </label>
@@ -1650,6 +1664,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                     ? 'Pareto frontier only'
                     : 'all matching'}
                 ; {unpricedCountForMetric} unpriced {yAxisMetric === 'eki' ? 'EKI' : 'ECI'} omitted).{' '}
+                ECI = Epoch AI composite difficulty index (higher = stronger).{' '}
                 Pareto = highest score for its price.{' '}
                 {isCoarsePointer
                   ? 'Tap a point to inspect.'
@@ -1664,8 +1679,9 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
                   : density === 'pareto'
                     ? 'ainult Pareto piir'
                     : 'kõik sobivad'}
-                ; {unpricedCountForMetric} hinnata {yAxisMetric === 'eki' ? 'EKI' : 'ECI'} välja
-                jäetud). Pareto = oma hinna kohta parim skoor.{' '}
+                ; {unpricedCountForMetric} hinnastamata {yAxisMetric === 'eki' ? 'EKI' : 'ECI'}{' '}
+                mudelit välja jäetud). ECI = Epoch AI koondindeks (suurem = võimekam). Pareto = oma
+                hinna kohta parim skoor.{' '}
                 {isCoarsePointer
                   ? 'Puuduta punkti detailide nägemiseks.'
                   : 'Kasuta nooleklahve või klõpsa sünkroonimiseks.'}
@@ -1694,7 +1710,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
           className="floating-tooltip"
           style={{
             left: tooltipLeft,
-            top: Math.max(12, Math.min(window.innerHeight - 255, hovered.y - 16)),
+            top: Math.max(12, Math.min(window.innerHeight - 335, hovered.y - 16)),
           }}
         >
           <div className="tt-head">

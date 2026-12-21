@@ -36,45 +36,82 @@ export const Header: React.FC<HeaderProps> = ({
   const [activeSection, setActiveSection] = useState<SectionId>('pareto-section');
   const syncWrapRef = useRef<HTMLDivElement | null>(null);
   const syncTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const mobileSyncTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const focusVisibleSyncTrigger = () => {
+    if (mobileSyncTriggerRef.current && mobileSyncTriggerRef.current.offsetParent !== null) {
+      mobileSyncTriggerRef.current.focus();
+    } else {
+      syncTriggerRef.current?.focus();
+    }
+  };
 
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target?.id) {
-          setActiveSection(visible[0].target.id as SectionId);
-        }
-      },
-      { rootMargin: '-25% 0px -55% 0px', threshold: [0.05, 0.25, 0.5] }
-    );
+    const onScrollBottom = () => {
+      if (
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 48
+      ) {
+        setActiveSection('pipeline-section');
+      }
+    };
+    window.addEventListener('scroll', onScrollBottom, { passive: true });
 
-    for (const id of SECTION_IDS) {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (
+            window.innerHeight + window.scrollY >=
+            document.documentElement.scrollHeight - 48
+          ) {
+            setActiveSection('pipeline-section');
+            return;
+          }
+          const visible = entries
+            .filter((e) => e.isIntersecting)
+            .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+          if (visible[0]?.target?.id) {
+            setActiveSection(visible[0].target.id as SectionId);
+          }
+        },
+        { rootMargin: '-20% 0px -40% 0px', threshold: [0.05, 0.25, 0.5] }
+      );
+
+      for (const id of SECTION_IDS) {
+        const el = document.getElementById(id);
+        if (el) observer.observe(el);
+      }
     }
-    return () => observer.disconnect();
+    return () => {
+      window.removeEventListener('scroll', onScrollBottom);
+      observer?.disconnect();
+    };
   }, []);
 
-  // Accessible Escape & outside-click dismissal + focus restoration (F6)
+  // Accessible Escape & outside-click dismissal + focus restoration to whichever trigger is visible (F3)
   useEffect(() => {
     if (!syncOpen) return;
+    const containsTarget = (node: Node | null): boolean => {
+      if (!node) return false;
+      return Boolean(
+        syncWrapRef.current?.contains(node) || mobileSyncTriggerRef.current?.contains(node)
+      );
+    };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         setSyncOpen(false);
-        syncTriggerRef.current?.focus();
+        focusVisibleSyncTrigger();
       }
     };
     const onPointerDown = (e: MouseEvent) => {
-      if (syncWrapRef.current && !syncWrapRef.current.contains(e.target as Node)) {
+      if (!containsTarget(e.target as Node)) {
         setSyncOpen(false);
       }
     };
     const onFocusIn = (e: FocusEvent) => {
-      if (syncWrapRef.current && !syncWrapRef.current.contains(e.target as Node)) {
+      if (!containsTarget(e.target as Node)) {
         setSyncOpen(false);
       }
     };
@@ -90,7 +127,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   const closeSyncPopover = () => {
     setSyncOpen(false);
-    syncTriggerRef.current?.focus();
+    focusVisibleSyncTrigger();
   };
 
   const pillClass =
@@ -124,11 +161,16 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Compact mobile-only status & language controls on Row 1 for true 2-row mobile header (F5) */}
           <div className="mobile-row1-utils">
             <button
+              ref={mobileSyncTriggerRef}
               type="button"
               className={`${pillClass} mobile-compact-pill`}
               aria-expanded={syncOpen}
               aria-controls="sync-details-popover"
-              aria-label={pick(lang, 'API sync status and refresh menu', 'API olek ja värskendamise menüü')}
+              aria-label={pick(
+                lang,
+                `Live API status (${syncState.liveModelsSeen} models). Open sync menu`,
+                `Reaalaja API olek (${syncState.liveModelsSeen} mudelit). Ava sünk-menüü`
+              )}
               onClick={() => setSyncOpen((prev) => !prev)}
             >
               <span className="status-dot" aria-hidden="true" />
@@ -136,8 +178,10 @@ export const Header: React.FC<HeaderProps> = ({
                 {syncState.status === 'syncing'
                   ? '…'
                   : syncState.status === 'offline'
-                    ? '!'
-                    : syncState.liveModelsSeen}
+                    ? pick(lang, 'OFFLINE', 'VÕRGUTA')
+                    : syncState.status === 'live'
+                      ? pick(lang, 'LIVE', 'OTSE')
+                      : pick(lang, 'SNAP', 'SEIS')}
               </span>
             </button>
             <LanguageSwitch lang={lang} onChange={onLangChange} />
@@ -163,6 +207,7 @@ export const Header: React.FC<HeaderProps> = ({
                   href={`#${item.id}`}
                   className={`oh-nav-link ${isActive ? 'active' : ''}`}
                   aria-current={isActive ? 'location' : undefined}
+                  onClick={() => setActiveSection(item.id)}
                 >
                   {item.label}
                 </a>
@@ -242,6 +287,18 @@ export const Header: React.FC<HeaderProps> = ({
                   >
                     {pick(lang, 'Close (Esc)', 'Sulge (Esc)')}
                   </button>
+                </div>
+                <div className="mobile-popover-cvi-row">
+                  <span>{pick(lang, 'Course report:', 'Projekti aruanne:')}</span>
+                  <a
+                    href="./seletuskiri.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-sm"
+                  >
+                    <span>{pick(lang, 'CVI / Report', 'CVI / Seletuskiri')}</span>
+                    <ExternalLinkIcon size={11} />
+                  </a>
                 </div>
               </div>
             )}

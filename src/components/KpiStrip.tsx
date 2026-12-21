@@ -1,6 +1,5 @@
 import React from 'react';
 import type {
-  DatasetCounts,
   ModelRecord,
   PriceMetric,
   RegionBloc,
@@ -14,7 +13,6 @@ import { formatDateShort, formatPrice, scrollToSection } from '../utils/format';
 interface KpiStripProps {
   lang: Lang;
   metrics: StoryMetrics;
-  counts: DatasetCounts;
   latestReleaseDate: string | null;
   usaSharePct: number;
   chinaSharePct: number;
@@ -33,11 +31,14 @@ interface KpiStripProps {
   activeOpenSharePct: number;
   activeCostMultiple: number;
   activeBlocCount: number | null;
+  activeBlocTotalInView: number;
   activeBlocSharePct: number | null;
   activeParetoCount: number;
-  activeUsaSharePct: number;
-  activeChinaSharePct: number;
-  activeEuSharePct: number;
+  activeAttributedCount: number;
+  activeUsaSharePct: number | null;
+  activeChinaSharePct: number | null;
+  activeEuSharePct: number | null;
+  pendingCount: number;
   paretoTop: ModelRecord[];
   selectedModelId: string | null;
   onSelectModel: (id: string) => void;
@@ -66,7 +67,6 @@ function blocShortLabel(bloc: Exclude<RegionBloc, 'Unattributed'>, lang: Lang): 
 export const KpiStrip: React.FC<KpiStripProps> = ({
   lang,
   metrics,
-  counts,
   latestReleaseDate,
   usaSharePct,
   chinaSharePct,
@@ -85,11 +85,14 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
   activeOpenSharePct,
   activeCostMultiple,
   activeBlocCount,
+  activeBlocTotalInView,
   activeBlocSharePct,
   activeParetoCount,
+  activeAttributedCount,
   activeUsaSharePct,
   activeChinaSharePct,
   activeEuSharePct,
+  pendingCount,
   paretoTop,
   selectedModelId,
   onSelectModel,
@@ -115,10 +118,54 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
 
   const absentNote =
     indiaCount === 0 && russiaCount === 0
-      ? 'RU/IN 0'
-      : `IN ${indiaCount} · RU ${russiaCount}`;
+      ? pick(lang, 'RU/IN 0', 'Venemaa/India 0')
+      : pick(lang, `IN ${indiaCount} · RU ${russiaCount}`, `India ${indiaCount} · Venemaa ${russiaCount}`);
 
   const showOpenVsClosed = weightFilter !== 'closed' && Boolean(openVal);
+
+  const stat3Value = (() => {
+    if (blocFilter !== 'all') {
+      return activeBlocTotalInView > 0 && activeBlocSharePct !== null
+        ? `${activeBlocSharePct.toFixed(0)}%`
+        : '—';
+    }
+    if (isFiltered) {
+      return activeAttributedCount > 0 &&
+        activeUsaSharePct !== null &&
+        activeChinaSharePct !== null
+        ? `${(activeUsaSharePct + activeChinaSharePct).toFixed(0)}%`
+        : '—';
+    }
+    return `${(usaSharePct + chinaSharePct).toFixed(0)}%`;
+  })();
+
+  const stat3Caption = (() => {
+    if (blocFilter !== 'all') {
+      if (activeBlocTotalInView === 0) {
+        return pick(lang, '0 attributed models in view', 'Vaates 0 riigiga mudelit');
+      }
+      return pick(
+        lang,
+        `${activeBlocCount ?? 0} of ${activeBlocTotalInView} in view · Global USA ${usaSharePct.toFixed(0)}% · China ${chinaSharePct.toFixed(0)}%`,
+        `${activeBlocCount ?? 0} / ${activeBlocTotalInView} vaates · Kokku USA ${usaSharePct.toFixed(0)}% · Hiina ${chinaSharePct.toFixed(0)}%`
+      );
+    }
+    if (isFiltered) {
+      if (activeAttributedCount === 0 || activeUsaSharePct === null || activeChinaSharePct === null) {
+        return pick(lang, '0 attributed models in view', 'Vaates 0 riigiga mudelit');
+      }
+      return pick(
+        lang,
+        `USA ${activeUsaSharePct.toFixed(0)}% · CN ${activeChinaSharePct.toFixed(0)}% · EU ${(activeEuSharePct ?? 0).toFixed(0)}% (in view)`,
+        `USA ${activeUsaSharePct.toFixed(0)}% · Hiina ${activeChinaSharePct.toFixed(0)}% · EL ${(activeEuSharePct ?? 0).toFixed(0)}% (vaates)`
+      );
+    }
+    return pick(
+      lang,
+      `USA ${usaSharePct.toFixed(0)}% · CN ${chinaSharePct.toFixed(0)}% · EU ${euSharePct.toFixed(0)}% · ${absentNote}`,
+      `USA ${usaSharePct.toFixed(0)}% · Hiina ${chinaSharePct.toFixed(0)}% · EL ${euSharePct.toFixed(0)}% · ${absentNote}`
+    );
+  })();
 
   return (
     <aside
@@ -226,30 +273,8 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
           </span>
           <span className="side-stat-cue" aria-hidden="true">↓</span>
         </span>
-        <span className="side-stat-num">
-          {blocFilter !== 'all'
-            ? `${(activeBlocSharePct ?? 0).toFixed(0)}%`
-            : `${((isFiltered ? activeUsaSharePct + activeChinaSharePct : usaSharePct + chinaSharePct)).toFixed(0)}%`}
-        </span>
-        <span className="side-stat-cap">
-          {blocFilter !== 'all'
-            ? pick(
-                lang,
-                `${activeBlocCount ?? 0} attributed ECI models · Global US ${usaSharePct.toFixed(0)}% · CN ${chinaSharePct.toFixed(0)}%`,
-                `${activeBlocCount ?? 0} riigiga ECI mudelit · Kokku US ${usaSharePct.toFixed(0)}% · CN ${chinaSharePct.toFixed(0)}%`
-              )
-            : isFiltered
-              ? pick(
-                  lang,
-                  `USA ${activeUsaSharePct.toFixed(0)}% · CN ${activeChinaSharePct.toFixed(0)}% · EU ${activeEuSharePct.toFixed(0)}% (in view)`,
-                  `USA ${activeUsaSharePct.toFixed(0)}% · CN ${activeChinaSharePct.toFixed(0)}% · EL ${activeEuSharePct.toFixed(0)}% (vaates)`
-                )
-              : pick(
-                  lang,
-                  `USA ${usaSharePct.toFixed(0)}% · CN ${chinaSharePct.toFixed(0)}% · EU ${euSharePct.toFixed(0)}% · ${absentNote}`,
-                  `USA ${usaSharePct.toFixed(0)}% · CN ${chinaSharePct.toFixed(0)}% · EL ${euSharePct.toFixed(0)}% · ${absentNote}`
-                )}
-        </span>
+        <span className="side-stat-num">{stat3Value}</span>
+        <span className="side-stat-cap">{stat3Caption}</span>
       </button>
 
       <div className="pareto-board-list">
@@ -292,15 +317,21 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
         <button
           type="button"
           className="board-row-btn"
-          style={{ borderBottom: 'none', color: 'var(--ink-secondary)', fontSize: 12 }}
+          style={{
+            borderTop: '1.5px solid var(--sign-black)',
+            borderBottom: 'none',
+            color: 'var(--ink-secondary)',
+            fontSize: 12,
+          }}
           onClick={() => scrollToSection('radar-section')}
         >
           <span>
+            {isFiltered ? pick(lang, 'All API · ', 'Kõik API · ') : ''}
             {formatDateShort(latestReleaseDate, lang)} · +{metrics.newLast30Days}{' '}
             {pick(lang, 'new', 'uut')}
           </span>
           <span className="mono" style={{ fontSize: 11.5 }}>
-            {counts.unbenchmarkedNewReleases} {pick(lang, 'pending', 'ootel')} →
+            {pendingCount} {pick(lang, 'pending', 'ootel')} →
           </span>
         </button>
       </div>

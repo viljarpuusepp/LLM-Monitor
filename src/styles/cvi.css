@@ -542,7 +542,7 @@ button.status-pill:hover {
   appearance: none;
   -webkit-appearance: none;
   background: transparent;
-  border: 1px solid #555c65;
+  border: 1px solid #707882;
   color: #ffffff;
   padding: 10px 12px;
   font-family: var(--font-body);
@@ -695,8 +695,15 @@ button.status-pill:hover {
 }
 
 .side-stat-block:disabled {
-  opacity: 0.62;
+  background: #eaedf0;
+  color: #3d4248;
   cursor: default;
+}
+
+.side-stat-block:disabled .side-stat-tag,
+.side-stat-block:disabled .side-stat-num,
+.side-stat-block:disabled .side-stat-cap {
+  color: #3d4248;
 }
 
 .side-stat-block.active-stat {
@@ -1281,6 +1288,19 @@ button.status-pill:hover {
   min-width: 880px;
   height: auto;
   display: block;
+}
+
+.race-mobile-legend {
+  display: none;
+}
+
+.chart-point:focus-visible,
+.race-period-hit:focus-visible {
+  outline: none;
+}
+
+.mobile-popover-cvi-row {
+  display: none;
 }
 
 .pipeline-svg {
@@ -2321,6 +2341,46 @@ button.status-pill:hover {
   .btn.mobile-popover-cvi {
     display: none;
   }
+  .mobile-popover-cvi-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--ink-secondary);
+  }
+  .race-svg {
+    min-width: 0;
+  }
+  .race-mobile-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 10px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .data-table th:first-child,
+  .data-table td:first-child {
+    position: sticky;
+    left: 0;
+    border-right: 2px solid var(--sign-black);
+    max-width: 175px;
+  }
+  .data-table th:first-child {
+    z-index: 4;
+    background: var(--sign-black);
+  }
+  .data-table td:first-child {
+    z-index: 2;
+    background: #ffffff;
+  }
+  .data-table tbody tr:hover td:first-child {
+    background: var(--bg-subtle);
+  }
   .overhead-nav-wrap {
     width: 100%;
   }
@@ -2404,5 +2464,33 @@ button.status-pill:hover {
     right: 14px;
     bottom: 14px;
     min-height: 44px;
+  }
+}
+
+@media (max-width: 395px) {
+  .overhead-bar {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .overhead-top-row {
+    gap: 4px;
+  }
+  .brand-lockup {
+    font-size: 14px;
+    gap: 5px;
+  }
+  .gate-mark {
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+  }
+  .mobile-row1-utils {
+    gap: 4px;
+  }
+  .mobile-compact-pill,
+  .mobile-row1-utils .seg-btn,
+  .oh-nav-link.mobile-pin-cta {
+    padding: 4px 5px;
+    font-size: 11px;
   }
 }

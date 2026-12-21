@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { BenchmarkDef, ModelRecord, OpenRouterRecentModel } from '../types/llm';
+import { resolveRecentMatchedModelId } from '../utils/analytics';
 import { type Lang, pick } from '../i18n/lang';
 import {
   downloadModelsCsv,
@@ -11,10 +12,6 @@ import {
 import { DownloadIcon, SearchIcon } from './Icons';
 
 const RADAR_STORAGE_KEY = 'frontierlens_radar_state';
-
-function normModelName(s: string): string {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, '');
-}
 
 // Localized Estonian & English country/bloc aliases for search (F9)
 function matchesCountryOrBlocAlias(country: string, q: string): boolean {
@@ -74,6 +71,12 @@ export const NewModelsRadar: React.FC<NewModelsRadarProps> = ({
       return '';
     }
   });
+
+  const [debouncedQuery, setDebouncedQuery] = useState(query);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQuery(query), 300);
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
   useEffect(() => {
     try {
@@ -191,17 +194,9 @@ export const NewModelsRadar: React.FC<NewModelsRadarProps> = ({
     return copy;
   }, [recentReleases, query, recentSortKey, recentSortDir]);
 
-  // Strict matching avoids linking a short base name to the wrong variant (F14)
-  const findMatchedModelId = (r: OpenRouterRecentModel): string | null => {
-    if (!r.matchedEciModel) return null;
-    const byOrId = models.find((m) => m.openRouterId && m.openRouterId === r.id);
-    if (byOrId) return byOrId.id;
-    const byId = models.find((m) => m.id === r.id);
-    if (byId) return byId.id;
-    const rNorm = normModelName(r.name);
-    const byExact = models.find((m) => normModelName(m.name) === rNorm);
-    return byExact ? byExact.id : null;
-  };
+  // Single source of truth shared with KpiStrip pending count (F6)
+  const findMatchedModelId = (r: OpenRouterRecentModel): string | null =>
+    resolveRecentMatchedModelId(r, models);
 
   const toggleRecentSort = (key: RecentSortKey) => {
     if (recentSortKey === key) {
@@ -353,7 +348,7 @@ export const NewModelsRadar: React.FC<NewModelsRadarProps> = ({
           <span className="sr-only" role="status" aria-live="polite">
             {csvFeedback
               ? pick(lang, `Exported ${models.length} models to CSV.`, `${models.length} mudelit eksporditi CSV-faili.`)
-              : query.trim()
+              : debouncedQuery.trim()
                 ? activeTab === 'recent'
                   ? pick(lang, `${filteredRecent.length} matching recent releases.`, `${filteredRecent.length} sobivat uut mudelit.`)
                   : pick(lang, `${filteredCatalogAll.length} matching benchmarked models.`, `${filteredCatalogAll.length} sobivat testitud mudelit.`)

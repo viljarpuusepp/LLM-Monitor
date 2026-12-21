@@ -94,7 +94,7 @@ export const PipelineDiagram: React.FC<PipelineDiagramProps> = ({ lang }) => {
               {pick(lang, 'Multi-tier name matching', 'Mitmetasandiline nimesobitus')}
             </text>
             <text x="284" y="147" fontFamily="Archivo, sans-serif" fontSize="13.5" fill="#3d4248">
-              {pick(lang, 'Client-side live API refresh', 'Live API värskendus brauseris')}
+              {pick(lang, 'Client-side live API refresh', 'Reaalaja API värskendus brauseris')}
             </text>
 
             <line x1="506" y1="96" x2="534" y2="96" stroke="#111214" strokeWidth="2" markerEnd="url(#schArrow)" />
@@ -125,13 +125,13 @@ export const PipelineDiagram: React.FC<PipelineDiagramProps> = ({ lang }) => {
               {pick(lang, '04 · PUBLICATION', '04 · VÄLJUND')}
             </text>
             <text x="812" y="74" fontFamily="Archivo, sans-serif" fontSize="16" fontWeight="800" fill="#111214">
-              {pick(lang, 'Live Link + ZIP', 'Live link + ZIP')}
+              {pick(lang, 'Live Link + ZIP', 'Otsevaade + ZIP')}
             </text>
             <text x="812" y="101" fontFamily="Archivo, sans-serif" fontSize="13.5" fill="#3d4248">
-              {pick(lang, 'GitHub Pages daily build', 'GitHub Pages igapäevane build')}
+              {pick(lang, 'GitHub Pages daily build', 'GitHub Pages igapäevane järk')}
             </text>
             <text x="812" y="124" fontFamily="Archivo, sans-serif" fontSize="13.5" fill="#3d4248">
-              {pick(lang, 'Bundled JSON offline fallback', 'Kaasa pandud offline JSON')}
+              {pick(lang, 'Bundled JSON offline fallback', 'Võrguühenduseta JSON varukoopia')}
             </text>
             <text x="812" y="147" fontFamily="Archivo, sans-serif" fontSize="13.5" fill="#3d4248">
               {pick(lang, 'Tidy CSV export for audit', 'Puhas CSV eksport auditiks')}
@@ -165,7 +165,7 @@ export const PipelineDiagram: React.FC<PipelineDiagramProps> = ({ lang }) => {
               <ul>
                 <li>{pick(lang, 'Cron rebuild daily 06:00 UTC', 'Igapäevane uuendus 06:00 UTC')}</li>
                 <li>{pick(lang, 'Multi-tier name matching', 'Mitmetasandiline nimesobitus')}</li>
-                <li>{pick(lang, 'Client-side live API refresh', 'Live API värskendus brauseris')}</li>
+                <li>{pick(lang, 'Client-side live API refresh', 'Reaalaja API värskendus brauseris')}</li>
               </ul>
             </div>
           </div>
@@ -189,10 +189,10 @@ export const PipelineDiagram: React.FC<PipelineDiagramProps> = ({ lang }) => {
               {pick(lang, '04 · PUBLICATION', '04 · VÄLJUND')}
             </div>
             <div className="pipeline-m-body">
-              <strong>{pick(lang, 'Live Link + ZIP', 'Live link + ZIP')}</strong>
+              <strong>{pick(lang, 'Live Link + ZIP', 'Otsevaade + ZIP')}</strong>
               <ul>
-                <li>{pick(lang, 'GitHub Pages daily build', 'GitHub Pages igapäevane build')}</li>
-                <li>{pick(lang, 'Bundled JSON offline fallback', 'Kaasa pandud offline JSON')}</li>
+                <li>{pick(lang, 'GitHub Pages daily build', 'GitHub Pages igapäevane järk')}</li>
+                <li>{pick(lang, 'Bundled JSON offline fallback', 'Võrguühenduseta JSON varukoopia')}</li>
                 <li>{pick(lang, 'Tidy CSV export for audit', 'Puhas CSV eksport auditiks')}</li>
               </ul>
             </div>
