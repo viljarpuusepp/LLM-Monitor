@@ -3,7 +3,7 @@ import rawSnapshot from '../data/models.json';
 import { pick, useLanguage } from '../i18n/lang';
 import type { LiveSyncState, MonitorDataset, OpenRouterApiModel } from '../types/llm';
 import { mergeLiveOpenRouter } from '../utils/analytics';
-import { formatDateFull } from '../utils/format';
+import { formatDateFull, scrollToSection } from '../utils/format';
 import type {
   BudgetTier,
   FocusedProviderFilter,
@@ -32,6 +32,16 @@ export const AdvisorApp: React.FC = () => {
   const [selectedUseCases, setSelectedUseCases] = useState<UseCaseId[]>(['study-research']);
   const [budget, setBudget] = useState<BudgetTier>('under20');
   const [focusedProvider, setFocusedProvider] = useState<FocusedProviderFilter>('all');
+  const [showBackToTop, setShowBackToTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setShowBackToTop(window.scrollY > 700);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const handleToggleUseCase = useCallback((id: UseCaseId) => {
     setSelectedUseCases((prev) => {
@@ -138,7 +148,18 @@ export const AdvisorApp: React.FC = () => {
         <RoutingWorkflowDiagram lang={lang} isStudent={isStudent} />
       </main>
 
-      <footer className="site-footer">
+      {showBackToTop && (
+        <button
+          type="button"
+          className="back-to-top-btn"
+          aria-label={pick(lang, 'Jump back to 01 Plan Picker', 'Tagasi 01 paketi valija juurde')}
+          onClick={() => scrollToSection('recommender')}
+        >
+          {pick(lang, '↑ 01 Picker', '↑ 01 Valija')}
+        </button>
+      )}
+
+      <footer className="site-footer has-back-to-top">
         <div>
           <strong>{pick(lang, 'Which LLM Should You Choose?', 'Milline LLM valida?')}</strong> —{' '}
           {pick(

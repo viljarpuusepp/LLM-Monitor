@@ -173,7 +173,7 @@ export const SuperpowerBalance: React.FC<SuperpowerBalanceProps> = ({
       }
     }
     return raw;
-  }, [timeline, minY, maxY, lang]);
+  }, [timeline, minY, maxY, lang, isMobile]);
 
   const activeIdx = hoveredIdx ?? pinnedIdx ?? timeline.length - 1;
   const activePt = timeline[activeIdx];

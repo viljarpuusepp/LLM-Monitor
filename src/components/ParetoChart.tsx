@@ -508,7 +508,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
         return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
       })
       .join(' ');
-  }, [frontier, priceMetric, minLogX, maxLogX, minY, maxY, yAxisMetric]);
+  }, [frontier, priceMetric, minLogX, maxLogX, minY, maxY, yAxisMetric, isMobile]);
 
   const frontierAreaPath = useMemo(() => {
     if (frontier.length < 2) return '';
@@ -521,7 +521,7 @@ export const ParetoChart: React.FC<ParetoChartProps> = ({
     const line = pts.map((p) => `L ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
     const closing = `L ${pad.left + plotW} ${pts[pts.length - 1].y.toFixed(1)} L ${pad.left + plotW} ${bottomY} L ${pts[0].x.toFixed(1)} ${bottomY} Z`;
     return `${topLeft} ${line} ${closing}`;
-  }, [frontier, priceMetric, minLogX, maxLogX, minY, maxY, yAxisMetric]);
+  }, [frontier, priceMetric, minLogX, maxLogX, minY, maxY, yAxisMetric, isMobile]);
 
   // F3: Clean whitespace callout placement with 2D point-avoidance (zero line/dot overlap!)
   const calloutLabels = useMemo(() => {

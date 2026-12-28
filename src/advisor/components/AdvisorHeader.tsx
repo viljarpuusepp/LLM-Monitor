@@ -29,13 +29,32 @@ export const AdvisorHeader: React.FC<AdvisorHeaderProps> = ({
         {pick(lang, 'Skip to main content', 'Liigu põhisisu juurde')}
       </a>
 
-      <div className="overhead-bar">
-        <div className="overhead-left">
+      <div className="overhead-bar advisor-overhead-bar">
+        <div className="overhead-top-row">
           <a href="#recommender" className="brand-lockup">
             <span className="gate-mark" aria-hidden="true">PA</span>
             <span>{pick(lang, 'Plan Advisor', 'Paketijuhend')}</span>
           </a>
 
+          <div className="mobile-row1-utils">
+            <button
+              type="button"
+              className="btn mobile-compact-pill"
+              onClick={onSync}
+              disabled={syncState.status === 'syncing'}
+              title={`${pick(lang, 'Snapshot', 'Andmete seis')}: ${formatDateFull(generatedAt, lang)} · ${syncState.message}`}
+            >
+              <SyncIcon size={12} className={syncState.status === 'syncing' ? 'spin' : undefined} />
+              <span>{syncState.status === 'live' ? 'LIVE' : pick(lang, 'Sync', 'Uuenda')}</span>
+            </button>
+            <LanguageSwitch lang={lang} onChange={onLangChange} />
+            <a href={`./index.html?lang=${lang}`} className="oh-nav-link cta-link mobile-pin-cta">
+              ← FL
+            </a>
+          </div>
+        </div>
+
+        <div className="overhead-nav-wrap">
           <nav
             className="overhead-nav"
             aria-label={pick(lang, 'Primary navigation', 'Peamenüü')}
@@ -52,10 +71,19 @@ export const AdvisorHeader: React.FC<AdvisorHeaderProps> = ({
             <a href="#routing-section" className="oh-nav-link">
               {pick(lang, '04 Strategy', '04 Strateegia')}
             </a>
-            <a href={`./index.html?lang=${lang}`} className="oh-nav-link cta-link">
+            <a href={`./index.html?lang=${lang}`} className="oh-nav-link cta-link desktop-nav-cta">
               ← FrontierLens
             </a>
+            <a
+              href="./seletuskiri-advisor.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="oh-nav-link mobile-only-cvi"
+            >
+              CVI ↗
+            </a>
           </nav>
+          <span className="nav-scroll-arrow" aria-hidden="true">›</span>
         </div>
 
         <div className="overhead-right">
@@ -94,7 +122,7 @@ export const AdvisorHeader: React.FC<AdvisorHeaderProps> = ({
       </div>
 
       {/* Dark control strip housing EDU / Standard status toggle */}
-      <div className="dark-filter-strip">
+      <div className="dark-filter-strip advisor-dark-strip">
         <div className="edu-switch-wrap">
           <span className="edu-switch-label">{pick(lang, 'Status', 'Staatus')}</span>
           <div className="segmented" role="group" aria-label={pick(lang, 'User status', 'Kasutaja staatus')}>

@@ -742,7 +742,7 @@ export const App: React.FC = () => {
         </button>
       )}
 
-      <footer className="site-footer">
+      <footer className="site-footer has-back-to-top">
         <div>
           <strong>FrontierLens</strong> —{' '}
           {pick(

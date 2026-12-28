@@ -134,6 +134,87 @@ export const RoutingWorkflowDiagram: React.FC<RoutingWorkflowDiagramProps> = ({ 
             </text>
           </svg>
         </div>
+
+        {/* Responsive stacked card view on narrow mobile screens (matches PipelineDiagram) */}
+        <div
+          className="pipeline-mobile-cards"
+          aria-label={pick(
+            lang,
+            'Four steps: start free, pick a daily model, keep chats short, and switch models for harder tasks',
+            'Neli sammu: alusta tasuta, vali igapäevamudel, hoia vestlused lühikesed ja vaheta raskema töö puhul mudelit'
+          )}
+        >
+          <div className="pipeline-m-card">
+            <div className="pipeline-m-head yellow">
+              {pick(lang, '01 · ZERO-COST BASE', '01 · NULLKULU BAAS')}
+            </div>
+            <div className="pipeline-m-body">
+              <strong>
+                {isStudent
+                  ? pick(lang, 'Check student offers', 'Vaata tudengipakkumisi')
+                  : pick(lang, 'Start with free plans', 'Alusta tasuta paketiga')}
+              </strong>
+              <ul>
+                <li>
+                  {isStudent
+                    ? pick(lang, 'Gemini AI Plus (12 mo, EU)', 'Gemini AI Plus (12 kuud, EL)')
+                    : 'ChatGPT Free'}
+                </li>
+                <li>{isStudent ? 'GitHub Copilot Student' : 'Claude Free'}</li>
+                <li>{pick(lang, 'DeepSeek as a backup', 'DeepSeek varuks')}</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="pipeline-m-card">
+            <div className="pipeline-m-head cobalt">
+              {pick(lang, '02 · 80% OF WORK', '02 · 80% TÖÖST')}
+            </div>
+            <div className="pipeline-m-body">
+              <strong>{pick(lang, 'Pick the Sweet Spot', 'Vali „Sweet Spot“')}</strong>
+              <ul>
+                <li>ChatGPT: GPT-6.1 Terra / Sol</li>
+                <li>
+                  {pick(lang, 'Claude: Sonnet 5.5 (not Fable)', 'Claude: Sonnet 5.5 (mitte Fable)')}
+                </li>
+                <li>Gemini: Hydrogen / 3.8 Flash</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="pipeline-m-card">
+            <div className="pipeline-m-head vermilion">
+              {pick(lang, '03 · CONTEXT HYGIENE', '03 · KONTEKSTI HÜGIEEN')}
+            </div>
+            <div className="pipeline-m-body">
+              <strong>{pick(lang, 'Avoid bloated chats', 'Väldi paisunud vestlusi')}</strong>
+              <ul>
+                <li>{pick(lang, 'New topic = new chat window', 'Uus teema = uus vestlusaken')}</li>
+                <li>{pick(lang, 'Store static PDFs in Projects', 'Pane püsifailid Projekti')}</li>
+                <li>{pick(lang, 'Batch small edits together', 'Ühenda küsimused üheks')}</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="pipeline-m-card">
+            <div className="pipeline-m-head black">
+              {pick(lang, '04 · 20% ESCALATION', '04 · 20% ESKALATSIOON')}
+            </div>
+            <div className="pipeline-m-body">
+              <strong>{pick(lang, 'Flagship + API backup', 'Tippmudel + API varu')}</strong>
+              <ul>
+                <li>
+                  {pick(
+                    lang,
+                    'Astra / Fable / Carbon only for hard bugs & final review',
+                    'Astra / Fable / Carbon ainult raskeks veaks & lõppkontrolliks'
+                  )}
+                </li>
+                <li>{pick(lang, '+ $5–10 OpenRouter reserve', '+ $5–10 OpenRouter hädavaru')}</li>
+              </ul>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );

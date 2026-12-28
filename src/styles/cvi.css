@@ -1895,7 +1895,7 @@ button.status-pill:hover {
   color: inherit;
   cursor: pointer;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .model-select-btn:hover {
@@ -1906,15 +1906,16 @@ button.status-pill:hover {
 
 .model-name-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px 8px;
 }
 
 .model-primary {
   font-weight: 700;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   color: var(--sign-black);
   font-size: 12.5px;
 }
@@ -2190,6 +2191,10 @@ button.status-pill:hover {
   justify-content: space-between;
   gap: 14px 24px;
   font-size: 12.5px;
+}
+
+.site-footer.has-back-to-top {
+  padding-bottom: 76px;
 }
 
 .site-footer strong {
@@ -2482,9 +2487,28 @@ button.status-pill:hover {
   }
   .matrix-table th.col-model,
   .matrix-table td.cell-model {
-    min-width: 148px;
-    max-width: 162px;
-    overflow-wrap: anywhere;
+    min-width: 156px;
+    max-width: 176px;
+    overflow-wrap: break-word;
+  }
+  .matrix-table td.cell-model .model-name-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .matrix-table td.cell-model .model-select-btn {
+    width: 100%;
+    min-height: 0;
+    line-height: 1.28;
+    padding: 2px 0;
+  }
+  .matrix-table td.cell-model .model-org {
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+  .controls-bar .control-group {
+    max-width: 100%;
+    min-width: 0;
   }
   .pipeline-svg-wrap {
     display: none;
