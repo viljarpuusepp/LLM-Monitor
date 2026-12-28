@@ -31,8 +31,8 @@ export const AdvisorKpiStrip: React.FC<AdvisorKpiStripProps> = ({ lang, isStuden
         <div className="side-stat-cap">
           {isStudent ? (
             <>
-              <strong>Gemini AI Plus (12m)</strong> + <strong>Copilot Student</strong> (
-              {pick(lang, 'until 31.12.2026', 'kuni 31.12.2026')})
+              <strong>Gemini AI Plus</strong> ({pick(lang, 'claim by 31.12.2026', 'taotle hiljemalt 31.12.2026')}) +{' '}
+              <strong>Copilot Student</strong>
             </>
           ) : (
             <>

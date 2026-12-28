@@ -142,7 +142,13 @@ export const NeedsRecommender: React.FC<NeedsRecommenderProps> = ({
                   onClick={() => onBudgetChange(opt.id)}
                 >
                   {lang === 'en' ? opt.labelEn : opt.labelEt}
-                  <span className="rec-chip-hint">{lang === 'en' ? opt.hintEn : opt.hintEt}</span>
+                  <span className="rec-chip-hint">
+                    {!isStudent && opt.id === 'free'
+                      ? pick(lang, 'Free plans only', 'Ainult tasuta paketid')
+                      : !isStudent && opt.id === 'under10'
+                        ? pick(lang, 'ChatGPT Go or Qwen Lite', 'ChatGPT Go või Qwen Lite')
+                        : pick(lang, opt.hintEn, opt.hintEt)}
+                  </span>
                 </button>
               ))}
             </div>

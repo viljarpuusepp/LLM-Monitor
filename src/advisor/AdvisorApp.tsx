@@ -135,7 +135,7 @@ export const AdvisorApp: React.FC = () => {
           pricedModelCount={dataset.counts.pricedBenchmarked}
         />
 
-        <RoutingWorkflowDiagram lang={lang} />
+        <RoutingWorkflowDiagram lang={lang} isStudent={isStudent} />
       </main>
 
       <footer className="site-footer">

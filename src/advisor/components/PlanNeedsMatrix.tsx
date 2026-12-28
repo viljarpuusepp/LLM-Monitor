@@ -327,7 +327,7 @@ export const PlanNeedsMatrix: React.FC<PlanNeedsMatrixProps> = ({
                 {selLoc.name}
               </strong>
               <p style={{ margin: '4px 0 0', color: 'var(--ink-secondary)' }}>
-                {selLoc.eduNote}
+                {isStudent ? selLoc.eduNote : selLoc.priceDisplay}
               </p>
             </div>
             <div>

@@ -3,9 +3,10 @@ import { type Lang, pick } from '../../i18n/lang';
 
 interface RoutingWorkflowDiagramProps {
   lang: Lang;
+  isStudent: boolean;
 }
 
-export const RoutingWorkflowDiagram: React.FC<RoutingWorkflowDiagramProps> = ({ lang }) => {
+export const RoutingWorkflowDiagram: React.FC<RoutingWorkflowDiagramProps> = ({ lang, isStudent }) => {
   return (
     <section className="editorial-section" id="routing-section" aria-labelledby="routing-heading">
       <div className="section-head-row">
@@ -13,16 +14,16 @@ export const RoutingWorkflowDiagram: React.FC<RoutingWorkflowDiagramProps> = ({ 
         <h2 id="routing-heading" className="h2-title">
           {pick(
             lang,
-            'How to work all day without hitting your paid plan limit mid-task',
-            'Kuidas töötada kogu päeva nii, et tasulise paketi limiit ei lõppeks keset ülesannet'
+            'How to make your usage allowance last longer',
+            'Kuidas paketi kasutuslimiiti säästa'
           )}
         </h2>
       </div>
       <p className="section-subtitle">
         {pick(
           lang,
-          'Four practical steps stretch 5-hour and weekly quotas 4× to 8× longer without paying for a $100+ tier.',
-          'Neli praktilist sammu hoiavad 5-tunni ja nädalalimiite 4× kuni 8× kauem, ilma et peaksid ostma $100+ kuupaketti.'
+          'Start with free tools, use an efficient model for routine work, and save the flagship for harder tasks.',
+          'Alusta tasuta tööriistadega, kasuta igapäevatööks säästlikumat mudelit ja jäta tippmudel raskemateks ülesanneteks.'
         )}
       </p>
 
@@ -34,8 +35,8 @@ export const RoutingWorkflowDiagram: React.FC<RoutingWorkflowDiagramProps> = ({ 
             role="img"
             aria-label={pick(
               lang,
-              'Four-step workflow combining free/EDU base, Sweet Spot daily model, context hygiene, and flagship escalation',
-              'Neljasammuline skeem, kuidas kombineerida tasuta/EDU baasi, Sweet Spot mudelit ja tippmudeli eskalatsiooni'
+              'Four steps: start free, pick a daily model, keep chats short, and switch models for harder tasks',
+              'Neli sammu: alusta tasuta, vali igapäevamudel, hoia vestlused lühikesed ja vaheta raskema töö puhul mudelit'
             )}
           >
             <defs>
@@ -58,16 +59,18 @@ export const RoutingWorkflowDiagram: React.FC<RoutingWorkflowDiagramProps> = ({ 
               {pick(lang, '01 · ZERO-COST BASE', '01 · NULLKULU BAAS')}
             </text>
             <text x="20" y="72" fontFamily="Archivo, sans-serif" fontSize="15.5" fontWeight="800" fill="#111214">
-              {pick(lang, 'Activate Free / EDU', 'Aktiveeri tasuta / EDU')}
+              {isStudent
+                ? pick(lang, 'Check student offers', 'Vaata tudengipakkumisi')
+                : pick(lang, 'Start with free plans', 'Alusta tasuta paketiga')}
             </text>
             <text x="20" y="96" fontFamily="Archivo, sans-serif" fontSize="12" fill="#3d4248">
-              {pick(lang, 'Gemini AI Plus (12m, EU)', 'Gemini AI Plus (12k, EL)')}
+              {isStudent ? pick(lang, 'Gemini AI Plus (12 mo, EU)', 'Gemini AI Plus (12 kuud, EL)') : 'ChatGPT Free'}
             </text>
             <text x="20" y="118" fontFamily="Archivo, sans-serif" fontSize="12" fill="#3d4248">
-              GitHub Copilot Student IDE
+              {isStudent ? 'GitHub Copilot Student' : 'Claude Free'}
             </text>
             <text x="20" y="140" fontFamily="Archivo, sans-serif" fontSize="12" fill="#3d4248">
-              {pick(lang, 'DeepSeek / Claude Free backup', 'DeepSeek / Claude Free varuks')}
+              {pick(lang, 'DeepSeek as a backup', 'DeepSeek varuks')}
             </text>
 
             <line x1="226" y1="90" x2="262" y2="90" stroke="#111214" strokeWidth="2" markerEnd="url(#routeArrow)" />

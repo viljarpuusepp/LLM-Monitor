@@ -19,53 +19,69 @@ export const AdvisorSummary: React.FC<AdvisorSummaryProps> = ({
           <h2 id="advisor-summary-heading" className="h2-title">
             {pick(
               lang,
-              'Picking the right model inside your plan saves more quota than switching to the cheapest tier',
-              'Kõige rohkem raha ja limiiti ei säästa odavaim pakett, vaid õige mudelivalik paketi sees'
+              'Choose a plan for your needs and a model for each task',
+              'Vali pakett oma vajaduste ja mudel ülesande järgi'
             )}
           </h2>
           {lang === 'et' ? (
             <>
               <p className="summary-prose">
-                Juhend ühendab <strong>19 LLM paketti</strong> (sh <strong>xAI Grok</strong>,{' '}
-                <strong>Meta Muse</strong> ja Hiina mudelid; tavakasutaja vaates 15 ilma EDU-ta),{' '}
-                <strong>{pricedModelCount} teksti-mudeli</strong> Epoch AI ECI ja OpenRouteri API
-                andmed ning <strong>EKI Keelemudelite mõõdupuu</strong> eesti keele skoorid. Kuna
-                täpseid sõnumipiiranguid ei avaldata, mõõdab 3:1 segahind limiidikulu.
+                Selles vaates võrdleme <strong>{isStudent ? 19 : 15} paketti</strong>.
+                Tekstimudelite võimekust näitab Epoch AI ECI ja eesti keele oskust{' '}
+                <strong>EKI Keelemudelite mõõdupuu</strong>. Hinnaandmed on olemas{' '}
+                <strong>{pricedModelCount} tekstimudeli</strong> kohta. Kuna täpsed sõnumilimiidid
+                pole alati avalikud, kasutame mudelite võrdlemiseks API segahinda: kolm
+                sisendtokenit ühe väljundtokeni kohta. See ei näita, mitu sõnumit pakett lubab.
+                Kuuhind ja mudeli API hind vastavad eri küsimustele: esimene näitab tellimuse
+                maksumust, teine aitab võrrelda sama mahuga päringuid.
               </p>
               <p className="summary-prose">
-                Peamine leid on kaheosaline. Esiteks muudab <strong>tudengistaatus (EDU)</strong>{' '}
-                valiku järsult: Euroopas tasuta <strong>Gemini AI Plus</strong> ja{' '}
-                <strong>GitHub Copilot Student</strong> katavad enamiku õppetööst nullkuluga,
-                samas kui ChatGPT ja Claude eraisiku allahindlust ei paku. Teiseks põletavad
-                tippmudelid (nt <strong>GPT-6.3 Astra</strong>, <strong>Claude Fable 5.2</strong>)
-                limiiti <strong>4× kuni 8× kiiremini</strong> kui kesktaseme mudelid (
-                <strong>GPT-6.1 Terra</strong>, <strong>GPT-6.2 Sol</strong>,{' '}
-                <strong>Claude Sonnet 5.5</strong>), kuigi ECI vahe jääb alla viie protsendi.
-                Videoloome mudelit <strong>Muse Video 2</strong> ($0.08/sek) võrreldakse maatriksis,
-                kuna sellel puudub teksti-ECI skoor.
+                {isStudent ? (
+                  <>
+                    Tingimustele vastav tudeng saab Eestis 12 kuuks tasuta{' '}
+                    <strong>Gemini AI Plusi</strong> ning võib kooditööks kasutada tasuta{' '}
+                    <strong>GitHub Copilot Studenti</strong>. Mõlemal pakkumisel on oma tingimused.
+                  </>
+                ) : (
+                  <>
+                    Proovi enne tellimist tasuta paketti oma tavapäraste ülesannetega. Tasuline
+                    pakett võib olla mõistlik, kui kasutuspiir segab tööd või vajad funktsiooni,
+                    mida tasuta paketis pole.
+                  </>
+                )}{' '}
+                Vali igapäevatööks säästlikum mudel ja jäta tippmudel ülesanneteks, kus lisavõimekus
+                aitab. Eesti keele tööde puhul vaata eraldi EKI tulemusi. Videomudelit{' '}
+                <strong>Muse Video 2</strong> võrdleme maatriksis, mitte teksti-ECI graafikul.
               </p>
             </>
           ) : (
             <>
               <p className="summary-prose">
-                This guide combines <strong>19 LLM plans</strong> (including{' '}
-                <strong>xAI Grok</strong>, <strong>Meta Muse</strong>, and major Chinese platforms;
-                15 non-EDU plans in Standard view) with live Epoch AI ECI scores, OpenRouter API
-                pricing for <strong>{pricedModelCount} text models</strong>, and{' '}
-                <strong>EKI Mõõdupuu</strong> Estonian benchmarks. Because exact soft caps are
-                unpublished, 3:1 blended token cost proxies quota burn speed.
+                This view compares <strong>{isStudent ? 19 : 15} plans</strong>. Epoch AI ECI measures
+                text model capability, while <strong>EKI Mõõdupuu</strong> tests Estonian language
+                performance. Price data is available for <strong>{pricedModelCount} text models</strong>.
+                Because exact message limits are not always public, we compare models using a
+                blended API price: three input tokens for every output token. This does not tell
+                you how many messages a subscription allows. The monthly fee tells you what you
+                pay for the subscription; the API price helps compare requests of the same size.
               </p>
               <p className="summary-prose">
-                Two findings stand out. First, <strong>student status (EDU)</strong> shifts the
-                value ranking sharply: in Europe, free <strong>Gemini AI Plus</strong> and{' '}
-                <strong>GitHub Copilot Student</strong> cover most coursework at $0, whereas OpenAI
-                and Anthropic offer no individual student discount. Second, flagship models such as{' '}
-                <strong>GPT-6.3 Astra</strong> and <strong>Claude Fable 5.2</strong> burn quota{' '}
-                <strong>4× to 8× faster</strong> than mid-tier models (
-                <strong>GPT-6.1 Terra</strong>, <strong>GPT-6.2 Sol</strong>,{' '}
-                <strong>Claude Sonnet 5.5</strong>) for less than 5% extra ECI score. Video model{' '}
-                <strong>Muse Video 2</strong> ($0.08/sec) is compared in the matrix rather than the
-                text-ECI chart.
+                {isStudent ? (
+                  <>
+                    Eligible students in Estonia can claim 12 months of <strong>Gemini AI Plus</strong>{' '}
+                    at no charge and use <strong>GitHub Copilot Student</strong> for coding. Each
+                    offer has its own eligibility rules.
+                  </>
+                ) : (
+                  <>
+                    Try a free plan on your usual tasks before subscribing. A paid plan may be
+                    worth it if the usage cap interrupts your work or you need a feature the free
+                    plan lacks.
+                  </>
+                )}{' '}
+                Use an efficient model for routine work and save the flagship for tasks that need
+                it. For Estonian tasks, check the EKI results separately. The matrix covers{' '}
+                <strong>Muse Video 2</strong>; the text ECI chart does not.
               </p>
             </>
           )}
@@ -108,18 +124,22 @@ export const AdvisorSummary: React.FC<AdvisorSummaryProps> = ({
               </span>
               <span className="summary-meta-val mono">API $/1M (3:1)</span>
             </li>
-            <li>
-              <span className="summary-meta-key">
-                {pick(lang, 'Google EDU Deadline', 'EDU tähtaeg (Google)')}
-              </span>
-              <span className="summary-meta-val mono">31.12.2026</span>
-            </li>
-            <li>
-              <span className="summary-meta-key">
-                {pick(lang, 'EU vs US Google EDU', 'EL-i vs USA Google EDU')}
-              </span>
-              <span className="summary-meta-val">AI Plus (2×) / AI Pro (4×)</span>
-            </li>
+            {isStudent && (
+              <>
+                <li>
+                  <span className="summary-meta-key">
+                    {pick(lang, 'Google offer: claim by', 'Google’i pakkumise taotlustähtaeg')}
+                  </span>
+                  <span className="summary-meta-val mono">31.12.2026</span>
+                </li>
+                <li>
+                  <span className="summary-meta-key">
+                    {pick(lang, 'Google student offer: Estonia / US', 'Google’i tudengipakkumine: Eesti / USA')}
+                  </span>
+                  <span className="summary-meta-val">AI Plus / AI Pro</span>
+                </li>
+              </>
+            )}
             <li>
               <span className="summary-meta-key">
                 {pick(lang, 'Estonian Tests', 'Eesti keele testid')}
